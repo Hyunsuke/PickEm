@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: API PickEm
+  version: 0.1.0
+  description: |
+    API Express de PickEm. Toutes les écritures de la plateforme passent par cette API ;
+    les clients lisent Firestore directement pour le temps réel.
+
+    Authentification : jeton Firebase de l'utilisateur connecté, dans l'en-tête
+    `Authorization: Bearer <idToken>`. Le rôle est le custom claim `role`.
+
+    Erreurs : toutes les erreurs ont la forme `{ "error": "message lisible" }`.
+servers:
+  - url: http://localhost:3000
+    description: Développement local
+
+tags:
+  - name: Système
+  - name: Imports
+    description: Import de tournois depuis une plateforme externe (start.gg). Réservé aux administrateurs.
+
+paths:
+  /health:
+    get:
+      tags: [Système]
+      summary: Vérifier que l'API et Firestore répondent
+      responses:
+        '200':
+          description: API opérationnelle
+          content:
+            application/json:
+              example: { ok: true }
+
+  /imports/search:
+    get:
+      tags: [Imports]
+      summary: Chercher un tournoi par nom ou par URL
+      security: [{ firebaseToken: [] }]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Nom du tournoi, ou URL de sa page sur la source.
+          schema: { type: string }
+          example: https://www.start.gg/tournament/power-grid-10/event/ultimate-singles
+        - name: source
+          in: query
+          required: false
+          schema: { type: string, default: startgg }
+      responses:
+        '200':
+          description: Tournois importables (liste vide si rien n'est trouvé)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SearchResult' }
+              example:
+                - externalId: '1766075'
+                  name: Power Grid 10 – Ultimate Singles
+                  game: Super Smash Bros. Ultimate
+                  startAt: '2026-12-03T02:00:00.000Z'
+                  sourceUrl: https://www.start.gg/tournament/power-grid-10/event/ultimate-singles
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '502': { $ref: '#/components/responses/SourceError' }
+
+  /imports:
+    post:
+      tags: [Imports]
+      summary: Importer un tournoi
+      description: |
+        Récupère le tournoi complet et l'enregistre dans `tournaments/<source>-<externalId>`.
+        Réimporter un tournoi le met à jour sans créer de doublon. La réponse arrive quand
+        l'import est terminé (quelques secondes pour un tournoi de démo).
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [externalId]
+              properties:
+                externalId:
+                  type: string
+                  description: Valeur `externalId` renvoyée par la recherche.
+                source: { type: string, default: startgg }
+            example: { externalId: '1766075' }
+      responses:
+        '201':
+          description: Tournoi importé
+          content:
+            application/json:
+              example: { tournamentId: startgg-1766075 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Tournoi introuvable sur la source
+          content:
+            application/json:
+              example: { error: Tournoi start.gg 999999999 introuvable }
+        '502': { $ref: '#/components/responses/SourceError' }
+
+  /imports/{tournamentId}/sync:
+    post:
+      tags: [Imports]
+      summary: Synchroniser un tournoi importé maintenant
+      description: |
+        Récupère à nouveau le tournoi depuis sa source. En cas d'échec de la source, les données
+        déjà enregistrées sont gardées et l'erreur est notée dans le champ `syncError` du tournoi.
+      security: [{ firebaseToken: [] }]
+      parameters:
+        - name: tournamentId
+          in: path
+          required: true
+          schema: { type: string }
+          example: startgg-1766075
+      responses:
+        '200':
+          description: Tournoi à jour
+          content:
+            application/json:
+              example: { ok: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Aucun tournoi importé avec cet identifiant
+          content:
+            application/json:
+              example: { error: Tournoi importé startgg-1 introuvable }
+        '502': { $ref: '#/components/responses/SourceError' }
+
+components:
+  securitySchemes:
+    firebaseToken:
+      type: http
+      scheme: bearer
+      description: Jeton d'identité Firebase (`getIdToken()`) d'un compte avec `role = admin`.
+
+  schemas:
+    SearchResult:
+      type: object
+      properties:
+        externalId: { type: string }
+        name: { type: string }
+        game: { type: string }
+        startAt: { type: [string, 'null'], format: date-time }
+        sourceUrl: { type: string, format: uri }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+  responses:
+    BadRequest:
+      description: Paramètre manquant ou invalide
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Indiquez le nom ou l’URL du tournoi (paramètre q) }
+    Unauthorized:
+      description: Pas de jeton, ou jeton invalide ou expiré
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Connexion requise }
+    Forbidden:
+      description: Le compte n'est pas administrateur
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Réservé aux administrateurs }
+    SourceError:
+      description: La source (start.gg) ne répond pas, refuse la requête ou limite les requêtes
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: start.gg limite les requêtes, réessayez plus tard }

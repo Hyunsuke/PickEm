@@ -1,0 +1,111 @@
+# Modèle de données (Firestore)
+
+> **Statut : proposition à valider par l'équipe.** Les parties marquées « à préciser » seront complétées par la personne qui développe la fonctionnalité. Toute modification du modèle se fait dans ce fichier **et** dans le code dans la même PR.
+
+## Principes
+
+- **Un seul modèle pour tous les tournois.** Un tournoi interne et un tournoi importé (start.gg ou autre) ont exactement la même forme. Seuls les champs `source`, `readOnly`, `externalId` et `sourceUrl` les distinguent. Les arbres, les pronostics, les Pick'em et les classements n'ont donc jamais besoin de savoir d'où viennent les données.
+- **Les clients ne font que lire** Firestore (écoutes en temps réel). Toutes les écritures passent par l'API. Les collections lisibles par les clients sont listées dans [`firestore.rules`](../../firestore.rules).
+- **Dates** : type `Timestamp` Firestore (`Date` côté code).
+- **Identifiants** : pour un tournoi importé, l'id des sous-documents (phase, participant, match) est **l'id de la source**. Une synchronisation réécrit donc les mêmes documents au lieu d'en créer de nouveaux.
+
+## Vue d'ensemble
+
+```text
+users/{uid}
+games/{gameId}
+tournaments/{tournamentId}
+  ├── phases/{phaseId}
+  ├── participants/{participantId}
+  └── matches/{matchId}            (les manches sont dans le match)
+auditLog/{entryId}
+```
+
+Les collections pour les pronostics, les Pick'em, les classements et les groupes sont à préciser (voir la fin du document).
+
+## `tournaments/{tournamentId}`
+
+| Champ          | Type                                    | Description                                                                         |
+| -------------- | --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `name`         | string                                  | Nom affiché.                                                                        |
+| `game`         | string                                  | Nom du jeu. Pour un tournoi interne, `gameId` pointe en plus vers `games/{gameId}`. |
+| `status`       | `'upcoming' \| 'ongoing' \| 'finished'` | État du tournoi.                                                                    |
+| `startAt`      | Timestamp \| null                       | Début prévu.                                                                        |
+| `source`       | `'internal' \| 'startgg'`               | Origine des données. Un nouveau connecteur ajoute sa valeur ici.                    |
+| `readOnly`     | boolean                                 | `true` pour un import : les résultats ne viennent que de la source.                 |
+| `externalId`   | string \| null                          | Id du tournoi chez la source (pour start.gg, l'id de l'_event_).                    |
+| `sourceUrl`    | string \| null                          | Lien vers la page d'origine, **affiché obligatoirement** (règle d'or n° 3).         |
+| `lastSyncedAt` | Timestamp \| null                       | Dernière synchronisation réussie (imports seulement).                               |
+| `syncError`    | string \| null                          | Dernière erreur de synchronisation, affichée à l'admin (imports seulement).         |
+
+Champs des tournois internes (lieu, visibilité, règlement, solo/équipe, inscriptions, check-in…) : **à préciser** par la personne 1.
+
+## `tournaments/{id}/phases/{phaseId}`
+
+Une phase = une étape du tournoi (poules, puis arbre final…).
+
+| Champ    | Type                                                                                           | Description                             |
+| -------- | ---------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `name`   | string                                                                                         | Ex. « Poules », « Arbre final ».        |
+| `order`  | number                                                                                         | Ordre de la phase dans le tournoi.      |
+| `format` | `'single_elimination' \| 'double_elimination' \| 'round_robin' \| 'swiss' \| 'ffa' \| 'other'` | `'other'` = format importé non reconnu. |
+
+Réglages (BO, barème, départage, seeding, qualifications) : **à préciser** par la personne 1.
+
+## `tournaments/{id}/participants/{participantId}`
+
+Un participant = un joueur solo **ou** une équipe.
+
+| Champ       | Type           | Description                       |
+| ----------- | -------------- | --------------------------------- |
+| `name`      | string         | Pseudo ou nom d'équipe.           |
+| `seed`      | number \| null | Tête de série.                    |
+| `placement` | number \| null | Classement final (1 = vainqueur). |
+
+Lien vers les comptes et les équipes (`userId`, `teamId`…) : **à préciser** par la personne 1.
+
+## `tournaments/{id}/matches/{matchId}`
+
+| Champ       | Type                                                         | Description                                                                                                         |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `phaseId`   | string                                                       | Phase du match.                                                                                                     |
+| `group`     | string \| null                                               | Poule du match dans sa phase (ex. « A1 »). Une phase sans poules n'en a qu'une.                                     |
+| `round`     | number                                                       | Numéro du tour. **Négatif = tableau des perdants** en double élimination (même convention que start.gg).            |
+| `roundName` | string                                                       | Ex. « Demi-finale ».                                                                                                |
+| `status`    | `'upcoming' \| 'ongoing' \| 'finished'`                      | État du match.                                                                                                      |
+| `startAt`   | Timestamp \| null                                            | Horaire prévu. Sert aussi au **verrouillage des pronostics**.                                                       |
+| `slots`     | `{ participantId: string \| null, score: number \| null }[]` | Un emplacement par participant : 2 en duel, plus en FFA. `participantId: null` = place pas encore connue ou exempt. |
+| `winnerId`  | string \| null                                               | Participant vainqueur.                                                                                              |
+| `forfeit`   | boolean                                                      | Forfait ou disqualification.                                                                                        |
+| `games`     | `Game[]`                                                     | Les manches, dans le document du match (au plus quelques-unes par match).                                           |
+
+### Manche (`Game`, dans `matches.games`)
+
+| Champ      | Type                                                                | Description                                                                      |
+| ---------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `number`   | number                                                              | Numéro de la manche (1, 2, 3…).                                                  |
+| `winnerId` | string \| null                                                      | Vainqueur de la manche.                                                          |
+| `map`      | string \| null                                                      | Carte ou terrain.                                                                |
+| `stats`    | `{ participantId: string, key: string, value: string \| number }[]` | Statistiques relevées. `key` reprend la clé définie dans `games/{gameId}.stats`. |
+
+Clés connues : `character` (personnage joué), fournie par start.gg quand l'organisateur l'a saisie. Les jeux internes ajoutent leurs propres clés (`kills`, `goals`, `mvp`…). Les Pick'em s'appuient sur ces clés : une question n'est proposée que si la clé existe dans les données du tournoi.
+
+## `games/{gameId}`
+
+Les jeux déclarés par l'admin et leurs statistiques. **À préciser** par la personne 1. Une stat doit au minimum avoir une `key` (celle qu'on retrouve dans `Game.stats`), un `label` et un type (liste de choix ou nombre).
+
+## `users/{uid}`
+
+Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'` ou `'spectator'`). L'API le lit avec `requireAdmin` (`backend/src/auth.ts`). Le document contient le profil public (`displayName`…). **À préciser** par la personne 1.
+
+## `auditLog/{entryId}`
+
+Journal des actions sensibles (correction de score, décision de litige, création et résolution de Pick'em) : `action`, `userId`, `at`, `details`. **À préciser.**
+
+## À préciser plus tard
+
+| Données                                      | Responsable |
+| -------------------------------------------- | ----------- |
+| Inscriptions, équipes, invitations, check-in | Personne 1  |
+| Pronostics, classements, groupes, badges     | Personne 3  |
+| Questions et réponses Pick'em                | Personne 2  |

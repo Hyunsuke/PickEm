@@ -110,6 +110,24 @@ cd backend && npm run dev
 cd frontend && npm run dev
 ```
 
+Première fois, depuis `backend/` :
+
+```bash
+# Créer un compte administrateur (ou donner le rôle admin à un compte existant)
+npm run create-admin -- <email> <mot de passe>
+
+# Importer les 2 tournois start.gg de la démo
+npm run import-demo
+```
+
+Se connecter sur http://localhost:5173/connexion, puis ouvrir **Importer un tournoi**.
+
+| Commande (dans `backend/`)              | Effet                                                        |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `npm run create-admin -- <email> <mdp>` | Crée un compte administrateur                                |
+| `npm run import-demo`                   | Importe les tournois start.gg de la démo                     |
+| `npm run deploy-rules`                  | Déploie les règles de sécurité Firestore (`firestore.rules`) |
+
 ## Tests
 
 Tous les tests se lancent en une seule commande, depuis la racine, et passent sans connexion (Firebase et start.gg simulés) :
@@ -129,25 +147,26 @@ npm test
 
 Copier `.env.example` en `.env` dans chaque dossier concerné. Aucun secret (jeton start.gg, clé de compte de service Firebase…) ne doit être commité.
 
-| Variable                | Où       | Description                                                 |
-| ----------------------- | -------- | ----------------------------------------------------------- |
-| `PORT`                  | backend  | Port de l'API (défaut `3000`)                               |
-| `FIREBASE_PROJECT_ID`   | backend  | Identifiant du projet Firebase                              |
-| `FIREBASE_CLIENT_EMAIL` | backend  | E-mail du compte de service (Firebase Admin SDK)            |
-| `FIREBASE_PRIVATE_KEY`  | backend  | Clé privée du compte de service (Firebase Admin SDK)        |
-| `PUBLIC_FIREBASE_*`     | frontend | Configuration web Firebase (apiKey, authDomain, projectId…) |
-| `STARTGG_API_TOKEN`     | backend  | Jeton de l'API publique start.gg                            |
+| Variable                | Où       | Description                                                                                   |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `PORT`                  | backend  | Port de l'API (défaut `3000`)                                                                 |
+| `FIREBASE_PROJECT_ID`   | backend  | Identifiant du projet Firebase                                                                |
+| `FIREBASE_CLIENT_EMAIL` | backend  | E-mail du compte de service (Firebase Admin SDK)                                              |
+| `FIREBASE_PRIVATE_KEY`  | backend  | Clé privée du compte de service (Firebase Admin SDK)                                          |
+| `PUBLIC_FIREBASE_*`     | frontend | Configuration web Firebase (apiKey, authDomain, projectId…)                                   |
+| `STARTGG_API_TOKEN`     | backend  | Jeton de l'API publique start.gg ([créer un jeton](https://start.gg/admin/profile/developer)) |
+| `PUBLIC_API_URL`        | frontend | URL de l'API (`http://localhost:3000` en local)                                               |
 
 > **Les variables du frontend (`PUBLIC_*`) ne sont pas des secrets.** Elles sont envoyées au navigateur de chaque visiteur, donc visibles par tous : elles peuvent être commitées, et `frontend/.env.example` contient déjà les valeurs du projet. La sécurité repose sur les règles Firestore et sur les vérifications faites par l'API, pas sur ces clés. Les variables du **backend**, elles, sont secrètes et ne doivent jamais être commitées.
 
 ## Documentation
 
-_À venir dans [`/docs`](docs/)._
+Tout est dans [`/docs`](docs/) :
 
-- Documentation utilisateur (administrateur, joueur, spectateur)
-- Documentation technique (architecture, ADR, modèle de données, API, temps réel, mobile, exploitation)
-- Guide du développeur de connecteurs
-- Déclaration d'accessibilité
+- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
+- **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
+- **Utilisateur** : [importer un tournoi start.gg (admin)](docs/utilisateur/admin/importer-un-tournoi-startgg.md)
+- _À venir_ : reste de la documentation utilisateur (joueur, spectateur), ADR, temps réel, mobile, exploitation, déclaration d'accessibilité
 
 ## Contribuer
 
@@ -160,9 +179,9 @@ Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) _(à venir)_. En bref :
 
 ## Usage de l'IA
 
-| Outil                   | Usage               |
-| ----------------------- | ------------------- |
-| Claude Code (Anthropic) | Rédaction du README |
+| Outil                   | Usage                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Claude Code (Anthropic) | Rédaction du README ; code, tests et documentation du connecteur start.gg et de l'import (backend et web) |
 
 Tout contenu généré est relu, testé et passe par une pull request comme le reste du code. Chaque membre du groupe doit pouvoir expliquer n'importe quelle partie du projet.
 
