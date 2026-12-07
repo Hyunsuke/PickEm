@@ -129,6 +129,16 @@ export interface Game {
   stats: GameStat[];
 }
 
+export interface Notification {
+  id: string;
+  type: string;
+  message: string;
+  tournamentId: string;
+  matchId: string | null;
+  read: boolean;
+  at: Timestamp;
+}
+
 export const STATUS_LABELS: Record<Status, string> = {
   upcoming: 'À venir',
   ongoing: 'En cours',
