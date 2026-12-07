@@ -20,7 +20,10 @@
     <a class="brand" href="/">PickEm</a>
     <ul>
       <li><a href="/">Accueil</a></li>
-      <li><a href="/admin/imports">Importer un tournoi</a></li>
+      {#if session.role === 'admin'}
+        <li><a href="/admin/jeux">Jeux</a></li>
+        <li><a href="/admin/imports">Importer de start.gg</a></li>
+      {/if}
     </ul>
     <div class="user">
       {#if session.user}
