@@ -16,6 +16,7 @@ import {
   type EngineMatch,
   type EnginePhase,
 } from './engine/index.js';
+import { fileImportRouter } from './fileImport/routes.js';
 import { matchesRouter } from './matches.js';
 import { phasesSchema, tournamentSchema, type ParticipantDoc } from './model.js';
 import { closeCheckIn, registrationsRouter } from './registrations.js';
@@ -30,6 +31,7 @@ import {
 export const tournamentsRouter = Router();
 tournamentsRouter.use('/:tournamentId', registrationsRouter);
 tournamentsRouter.use('/:tournamentId/matches', matchesRouter);
+tournamentsRouter.use('/:tournamentId/file-imports', fileImportRouter);
 
 async function gameName(gameId: string) {
   const game = await db.collection('games').doc(gameId).get();
