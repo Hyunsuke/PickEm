@@ -43,6 +43,20 @@ export interface Match {
   slots: { participantId: string | null; score: number | null }[];
 }
 
+export interface GameStat {
+  key: string;
+  label: string;
+  type: 'choice' | 'number' | 'boolean';
+  choices: string[];
+}
+
+export interface Game {
+  id: string;
+  name: string;
+  kind: 'esport' | 'board' | 'sport' | 'other';
+  stats: GameStat[];
+}
+
 export const STATUS_LABELS: Record<Status, string> = {
   upcoming: 'À venir',
   ongoing: 'En cours',

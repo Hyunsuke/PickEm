@@ -92,7 +92,15 @@ Clés connues : `character` (personnage joué), fournie par start.gg quand l'org
 
 ## `games/{gameId}`
 
-Les jeux déclarés par l'admin et leurs statistiques. **À préciser** par la personne 1. Une stat doit au minimum avoir une `key` (celle qu'on retrouve dans `Game.stats`), un `label` et un type (liste de choix ou nombre).
+Les jeux déclarés par l'admin et leurs statistiques (schéma : `gameSchema` dans `backend/src/games/routes.ts`). Lisibles par tous.
+
+| Champ   | Type                                                                           | Description                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `name`  | string                                                                         | Nom du jeu.                                                                                                                         |
+| `kind`  | `'esport' \| 'board' \| 'sport' \| 'other'`                                    |                                                                                                                                     |
+| `stats` | `{ key, label, type: 'choice' \| 'number' \| 'boolean', choices: string[] }[]` | Statistiques relevées à chaque manche. `key` = clé dans `Game.stats`. `boolean` (MVP…) : présent avec la valeur 1 quand c'est vrai. |
+
+L'API vérifie chaque statistique envoyée dans un résultat : clé déclarée, nombre pour `number`, valeur de la liste pour `choice`.
 
 ## `users/{uid}`
 
