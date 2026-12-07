@@ -8,9 +8,11 @@ import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { parse } from '../validation.js';
 import { phasesSchema, tournamentSchema } from './model.js';
+import { registrationsRouter } from './registrations.js';
 import { assertInternal, loadTournament, tournamentRef } from './store.js';
 
 export const tournamentsRouter = Router();
+tournamentsRouter.use('/:tournamentId', registrationsRouter);
 
 async function gameName(gameId: string) {
   const game = await db.collection('games').doc(gameId).get();

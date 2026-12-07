@@ -52,3 +52,22 @@ export function docsOf(tournamentId: string, collection: string) {
     .filter(([key]) => key.startsWith(prefix) && !key.slice(prefix.length).includes('/'))
     .map(([key, value]) => ({ id: key.slice(prefix.length), ...(value as Record<string, any>) }));
 }
+
+/** Inscrit ces joueurs (pseudo = jeton en majuscules). */
+export async function register(
+  tournamentId: string,
+  users: string[],
+  body: Record<string, unknown> = {},
+) {
+  for (const user of users) {
+    await store.db.collection('users').doc(user).set({ displayName: user.toUpperCase() });
+    const res = await request(app)
+      .post(`/tournaments/${tournamentId}/registrations`)
+      .set(as(user))
+      .send(body);
+    if (res.status !== 201) throw new Error(JSON.stringify(res.body));
+  }
+}
+
+export const participantId = (tournamentId: string, name: string) =>
+  docsOf(tournamentId, 'participants').find((p) => p.name === name)!.id as string;

@@ -20,6 +20,32 @@ const customFieldSchema = z
 
 export type CustomField = z.infer<typeof customFieldSchema>;
 
+/** Valide les champs personnalisés : obligatoires, nombres, listes de choix. */
+export function validateFields(definitions: CustomField[], values: Record<string, unknown>) {
+  const errors: Record<string, string> = {};
+  const clean: Record<string, string | number> = {};
+  for (const field of definitions) {
+    const raw = values[field.key];
+    const empty = raw === undefined || raw === null || String(raw).trim() === '';
+    if (empty) {
+      if (field.required) errors[`fields.${field.key}`] = `« ${field.label} » est obligatoire`;
+      continue;
+    }
+    if (field.type === 'number') {
+      const value = Number(raw);
+      if (!Number.isFinite(value))
+        errors[`fields.${field.key}`] = `« ${field.label} » doit être un nombre`;
+      else clean[field.key] = value;
+    } else if (field.type === 'choice' && !field.choices.includes(String(raw))) {
+      errors[`fields.${field.key}`] =
+        `Choisissez une valeur de la liste : ${field.choices.join(', ')}`;
+    } else {
+      clean[field.key] = String(raw).trim().slice(0, 100);
+    }
+  }
+  return { clean, errors };
+}
+
 export const tournamentSchema = z
   .object({
     name: z.string().trim().min(3, 'Le nom doit faire au moins 3 caractères').max(120),
