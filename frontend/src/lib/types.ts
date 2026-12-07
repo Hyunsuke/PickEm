@@ -66,11 +66,35 @@ export interface Phase {
   status?: 'pending' | 'ongoing' | 'finished';
 }
 
+export type ParticipantStatus =
+  | 'pending'
+  | 'registered'
+  | 'waitlist'
+  | 'checked_in'
+  | 'absent'
+  | 'withdrawn'
+  | 'rejected'
+  | 'disqualified';
+
+export interface Member {
+  userId: string | null;
+  name: string;
+  role: 'starter' | 'sub';
+}
+
 export interface Participant {
   id: string;
   name: string;
   seed: number | null;
   placement: number | null;
+  // Tournois internes
+  status?: ParticipantStatus;
+  memberIds?: string[];
+  captainId?: string | null;
+  members?: Member[];
+  fields?: Record<string, string | number>;
+  registeredAt?: Timestamp;
+  checkedInAt?: Timestamp | null;
 }
 
 export interface Slot {
@@ -120,6 +144,17 @@ export const FORMAT_LABELS: Record<string, string> = {
   swiss: 'Ronde suisse',
   ffa: 'FFA (chacun pour soi)',
   other: 'Autre format',
+};
+
+export const PARTICIPANT_STATUS_LABELS: Record<ParticipantStatus, string> = {
+  pending: 'En attente de validation',
+  registered: 'Inscrit',
+  waitlist: 'Liste d’attente',
+  checked_in: 'Check-in fait',
+  absent: 'Absent (check-in manqué)',
+  withdrawn: 'Désinscrit',
+  rejected: 'Refusé',
+  disqualified: 'Disqualifié',
 };
 
 export const LOCATION_LABELS = { online: 'En ligne', onsite: 'En présentiel', hybrid: 'Mixte' };
