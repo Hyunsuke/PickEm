@@ -14,6 +14,11 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // Jeux et statistiques suivies : publics.
+    match /games/{gameId} {
+      allow read: if true;
+    }
+
     function isAdmin() {
       return request.auth != null && request.auth.token.role == 'admin';
     }

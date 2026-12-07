@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import { db } from './firebase.js';
 import { HttpError } from './errors.js';
+import { gamesRouter } from './games/routes.js';
 import { importsRouter } from './imports/routes.js';
 import { usersRouter } from './users/routes.js';
 
@@ -15,6 +16,7 @@ app.get('/health', async (_req, res) => {
 });
 
 app.use('/imports', importsRouter);
+app.use('/games', gamesRouter);
 app.use(usersRouter);
 
 // Gestionnaire d'erreurs : une HttpError garde son code, le reste devient une erreur 500.
