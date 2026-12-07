@@ -49,13 +49,13 @@ _À venir._
 
 ## Stack technique
 
-| Composant                    | Technologie                                                      | Statut     |
-| ---------------------------- | ---------------------------------------------------------------- | ---------- |
-| Web                          | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript            | Initialisé |
-| API                          | [Express](https://expressjs.com) + TypeScript                    | À venir    |
-| Base de données & temps réel | [Cloud Firestore](https://firebase.google.com/docs/firestore)    | À venir    |
-| Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth) | À venir    |
-| Mobile                       | _à définir_                                                      | À venir    |
+| Composant                    | Technologie                                                                      | Statut     |
+| ---------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| Web                          | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript                            | Initialisé |
+| API                          | [Express](https://expressjs.com) + TypeScript, validation [zod](https://zod.dev) | En place   |
+| Base de données & temps réel | [Cloud Firestore](https://firebase.google.com/docs/firestore)                    | En place   |
+| Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                 | En place   |
+| Mobile                       | _à définir_                                                                      | À venir    |
 
 Les choix de stack sont justifiés dans les ADR (`docs/adr/`, à venir).
 
@@ -110,6 +110,26 @@ cd backend && npm run dev
 cd frontend && npm run dev
 ```
 
+Première fois, depuis `backend/` :
+
+```bash
+# Créer un compte administrateur (ou donner le rôle admin à un compte existant)
+npm run create-admin -- <email> <mot de passe>
+
+# Importer les 2 tournois start.gg de la démo
+npm run import-demo
+```
+
+Se connecter sur http://localhost:5173/connexion avec ce compte : le menu propose **Jeux**, **Gérer les tournois** et **Importer de start.gg**. Les joueurs et spectateurs créent leur compte sur http://localhost:5173/inscription.
+
+Pour un premier tournoi interne : **Jeux** → déclarer un jeu, **Gérer les tournois** → **Créer un tournoi**, inscrire des joueurs (ou importer [`docs/exemples/import-participants.csv`](docs/exemples/import-participants.csv) depuis **Import de fichier**), puis **Lancer le tournoi**.
+
+| Commande (dans `backend/`)              | Effet                                                        |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `npm run create-admin -- <email> <mdp>` | Crée un compte administrateur                                |
+| `npm run import-demo`                   | Importe les tournois start.gg de la démo                     |
+| `npm run deploy-rules`                  | Déploie les règles de sécurité Firestore (`firestore.rules`) |
+
 ## Tests
 
 Tous les tests se lancent en une seule commande, depuis la racine, et passent sans connexion (Firebase et start.gg simulés) :
@@ -118,36 +138,39 @@ Tous les tests se lancent en une seule commande, depuis la racine, et passent sa
 npm test
 ```
 
-| Commande                                            | Effet                                    |
-| --------------------------------------------------- | ---------------------------------------- |
-| `npm test` (racine)                                 | Tests du backend puis du frontend        |
-| `cd backend && npx vitest run tests/health.test.ts` | Un seul fichier de test                  |
-| `cd frontend && npm run check`                      | Vérification des types Svelte/TypeScript |
-| `npm run format` (racine)                           | Formate tout le dépôt avec Prettier      |
+| Commande                                            | Effet                                                                 |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| `npm test` (racine)                                 | Tests du backend puis du frontend                                     |
+| `cd backend && npx vitest run tests/health.test.ts` | Un seul fichier de test                                               |
+| `cd backend && npx vitest run tests/tournaments`    | Tests des tournois internes (moteur d'arbres, API, import de fichier) |
+| `cd frontend && npm run check`                      | Vérification des types Svelte/TypeScript                              |
+| `npm run format` (racine)                           | Formate tout le dépôt avec Prettier                                   |
 
 ## Variables d'environnement
 
 Copier `.env.example` en `.env` dans chaque dossier concerné. Aucun secret (jeton start.gg, clé de compte de service Firebase…) ne doit être commité.
 
-| Variable                | Où       | Description                                                 |
-| ----------------------- | -------- | ----------------------------------------------------------- |
-| `PORT`                  | backend  | Port de l'API (défaut `3000`)                               |
-| `FIREBASE_PROJECT_ID`   | backend  | Identifiant du projet Firebase                              |
-| `FIREBASE_CLIENT_EMAIL` | backend  | E-mail du compte de service (Firebase Admin SDK)            |
-| `FIREBASE_PRIVATE_KEY`  | backend  | Clé privée du compte de service (Firebase Admin SDK)        |
-| `PUBLIC_FIREBASE_*`     | frontend | Configuration web Firebase (apiKey, authDomain, projectId…) |
-| `STARTGG_API_TOKEN`     | backend  | Jeton de l'API publique start.gg                            |
+| Variable                | Où       | Description                                                                                   |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `PORT`                  | backend  | Port de l'API (défaut `3000`)                                                                 |
+| `FIREBASE_PROJECT_ID`   | backend  | Identifiant du projet Firebase                                                                |
+| `FIREBASE_CLIENT_EMAIL` | backend  | E-mail du compte de service (Firebase Admin SDK)                                              |
+| `FIREBASE_PRIVATE_KEY`  | backend  | Clé privée du compte de service (Firebase Admin SDK)                                          |
+| `PUBLIC_FIREBASE_*`     | frontend | Configuration web Firebase (apiKey, authDomain, projectId…)                                   |
+| `STARTGG_API_TOKEN`     | backend  | Jeton de l'API publique start.gg ([créer un jeton](https://start.gg/admin/profile/developer)) |
+| `PUBLIC_API_URL`        | frontend | URL de l'API (`http://localhost:3000` en local)                                               |
 
 > **Les variables du frontend (`PUBLIC_*`) ne sont pas des secrets.** Elles sont envoyées au navigateur de chaque visiteur, donc visibles par tous : elles peuvent être commitées, et `frontend/.env.example` contient déjà les valeurs du projet. La sécurité repose sur les règles Firestore et sur les vérifications faites par l'API, pas sur ces clés. Les variables du **backend**, elles, sont secrètes et ne doivent jamais être commitées.
 
 ## Documentation
 
-_À venir dans [`/docs`](docs/)._
+Tout est dans [`/docs`](docs/) :
 
-- Documentation utilisateur (administrateur, joueur, spectateur)
-- Documentation technique (architecture, ADR, modèle de données, API, temps réel, mobile, exploitation)
-- Guide du développeur de connecteurs
-- Déclaration d'accessibilité
+- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
+- **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
+- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md)
+- **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
+- _À venir_ : documentation spectateur, ADR, temps réel, mobile, exploitation, déclaration d'accessibilité
 
 ## Contribuer
 
@@ -160,9 +183,10 @@ Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) _(à venir)_. En bref :
 
 ## Usage de l'IA
 
-| Outil                   | Usage               |
-| ----------------------- | ------------------- |
-| Claude Code (Anthropic) | Rédaction du README |
+| Outil                   | Usage                                                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code (Anthropic) | Rédaction du README ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                               |
+| Claude (Anthropic)      | Code, tests et documentation des tournois internes : comptes et rôles, jeux, moteur des formats, inscriptions, équipes, check-in, matchs et litiges, import de fichier (backend et web) |
 
 Tout contenu généré est relu, testé et passe par une pull request comme le reste du code. Chaque membre du groupe doit pouvoir expliquer n'importe quelle partie du projet.
 

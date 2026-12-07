@@ -1,0 +1,816 @@
+openapi: 3.1.0
+info:
+  title: API PickEm
+  version: 0.1.0
+  description: |
+    API Express de PickEm. Toutes les écritures de la plateforme passent par cette API ;
+    les clients lisent Firestore directement pour le temps réel.
+
+    Authentification : jeton Firebase de l'utilisateur connecté, dans l'en-tête
+    `Authorization: Bearer <idToken>`. Le rôle est le custom claim `role`.
+
+    Erreurs : toutes les erreurs ont la forme `{ "error": "message lisible" }`. Une erreur de
+    validation (400) ajoute `fields` : un message par champ du formulaire, ex.
+    `{ "error": "…", "fields": { "teamSize.max": "…" } }`.
+
+    Après chaque écriture de résultat, l'API lance la chaîne de recalcul
+    (arbre, qualifiés, pronostics, classements). Les clients voient le résultat en temps réel
+    dans Firestore.
+servers:
+  - url: http://localhost:3000
+    description: Développement local
+
+tags:
+  - name: Système
+  - name: Imports
+    description: Import de tournois depuis une plateforme externe (start.gg). Réservé aux administrateurs.
+  - name: Comptes
+  - name: Jeux
+    description: Jeux et statistiques relevées à chaque manche. Réservé aux administrateurs.
+  - name: Tournois
+    description: Tournois internes (création, étapes, modèles, lancement). Réservé aux administrateurs.
+  - name: Inscriptions
+    description: Inscriptions solo ou en équipe, liste d'attente, invitations, check-in.
+  - name: Matchs
+    description: Planning, scores, double confirmation, litiges, forfaits.
+  - name: Import de fichier
+    description: Import CSV / JSON dans un tournoi interne. Réservé aux administrateurs.
+
+paths:
+  /health:
+    get:
+      tags: [Système]
+      summary: Vérifier que l'API et Firestore répondent
+      responses:
+        '200':
+          description: API opérationnelle
+          content:
+            application/json:
+              example: { ok: true }
+
+  /imports/search:
+    get:
+      tags: [Imports]
+      summary: Chercher un tournoi par nom ou par URL
+      security: [{ firebaseToken: [] }]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Nom du tournoi, ou URL de sa page sur la source.
+          schema: { type: string }
+          example: https://www.start.gg/tournament/power-grid-10/event/ultimate-singles
+        - name: source
+          in: query
+          required: false
+          schema: { type: string, default: startgg }
+      responses:
+        '200':
+          description: Tournois importables (liste vide si rien n'est trouvé)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SearchResult' }
+              example:
+                - externalId: '1766075'
+                  name: Power Grid 10 – Ultimate Singles
+                  game: Super Smash Bros. Ultimate
+                  startAt: '2026-12-03T02:00:00.000Z'
+                  sourceUrl: https://www.start.gg/tournament/power-grid-10/event/ultimate-singles
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '502': { $ref: '#/components/responses/SourceError' }
+
+  /imports:
+    post:
+      tags: [Imports]
+      summary: Importer un tournoi
+      description: |
+        Récupère le tournoi complet et l'enregistre dans `tournaments/<source>-<externalId>`.
+        Réimporter un tournoi le met à jour sans créer de doublon. La réponse arrive quand
+        l'import est terminé (quelques secondes pour un tournoi de démo).
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [externalId]
+              properties:
+                externalId:
+                  type: string
+                  description: Valeur `externalId` renvoyée par la recherche.
+                source: { type: string, default: startgg }
+            example: { externalId: '1766075' }
+      responses:
+        '201':
+          description: Tournoi importé
+          content:
+            application/json:
+              example: { tournamentId: startgg-1766075 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Tournoi introuvable sur la source
+          content:
+            application/json:
+              example: { error: Tournoi start.gg 999999999 introuvable }
+        '502': { $ref: '#/components/responses/SourceError' }
+
+  /imports/{tournamentId}/sync:
+    post:
+      tags: [Imports]
+      summary: Synchroniser un tournoi importé maintenant
+      description: |
+        Récupère à nouveau le tournoi depuis sa source. En cas d'échec de la source, les données
+        déjà enregistrées sont gardées et l'erreur est notée dans le champ `syncError` du tournoi.
+      security: [{ firebaseToken: [] }]
+      parameters:
+        - name: tournamentId
+          in: path
+          required: true
+          schema: { type: string }
+          example: startgg-1766075
+      responses:
+        '200':
+          description: Tournoi à jour
+          content:
+            application/json:
+              example: { ok: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Aucun tournoi importé avec cet identifiant
+          content:
+            application/json:
+              example: { error: Tournoi importé startgg-1 introuvable }
+        '502': { $ref: '#/components/responses/SourceError' }
+
+  /me:
+    get:
+      tags: [Comptes]
+      summary: Profil de l'utilisateur connecté
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              example: { uid: abc123, role: player, displayName: Alice }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Comptes]
+      summary: Terminer l'inscription ou modifier son profil (pseudo, joueur ou spectateur)
+      description: Pose le rôle (custom claim). Le client doit ensuite rafraîchir son jeton. Un admin garde son rôle.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: { displayName: Alice, role: player }
+      responses:
+        '200': { description: Profil enregistré }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /users/{uid}/role:
+    put:
+      tags: [Comptes]
+      summary: Changer le rôle d'un compte (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      parameters: [{ name: uid, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            example: { role: admin }
+      responses:
+        '200': { description: Rôle modifié }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /games:
+    post:
+      tags: [Jeux]
+      summary: Déclarer un jeu et ses statistiques
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              name: Jeu de combat
+              kind: esport
+              stats:
+                - { key: character, label: Personnage, type: choice, choices: [Ryu, Ken] }
+                - { key: kills, label: Kills, type: number }
+                - { key: mvp, label: MVP, type: boolean }
+      responses:
+        '201': { description: 'Jeu créé : { id }' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /games/{gameId}:
+    parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
+    put:
+      tags: [Jeux]
+      summary: Modifier un jeu (même corps que la création)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Jeu modifié }
+    delete:
+      tags: [Jeux]
+      summary: Supprimer un jeu (refusé s'il est utilisé par un tournoi, 409)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Supprimé }
+
+  /tournaments:
+    post:
+      tags: [Tournois]
+      summary: Créer un tournoi interne
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              name: LAN d'hiver
+              gameId: abc
+              startAt: '2027-01-20T18:00:00Z'
+              endAt: null
+              location: { mode: onsite, address: '12 rue de la Paix, Lille' }
+              visibility: public
+              description: ''
+              rules: ''
+              participantType: team
+              teamSize: { min: 5, max: 7 }
+              registration: { mode: open, maxParticipants: 16, closesAt: null }
+              customFields:
+                [{ key: rang, label: Rang, type: choice, required: true, choices: [Or, Platine] }]
+              checkIn: { opensAt: '2027-01-20T17:00:00Z', closesAt: '2027-01-20T17:45:00Z' }
+              isTemplate: false
+      responses:
+        '201':
+          description: Tournoi créé (inviteCode si sur invitation)
+          content:
+            application/json:
+              example: { id: Xb12, inviteCode: null }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /tournaments/{tournamentId}:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    put:
+      tags: [Tournois]
+      summary: Modifier la configuration (même corps que la création)
+      description: Après le lancement, le type de participants et la taille des équipes ne changent plus (409).
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Modifié }
+        '403': { description: Tournoi importé (lecture seule) }
+    delete:
+      tags: [Tournois]
+      summary: Supprimer un tournoi pas encore lancé
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Supprimé }
+        '409': { description: Déjà lancé }
+
+  /tournaments/{tournamentId}/admin:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    get:
+      tags: [Tournois]
+      summary: Code d'invitation d'un tournoi sur invitation
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Code
+          content:
+            application/json:
+              example: { inviteCode: k3Jx9QaZ }
+
+  /tournaments/{tournamentId}/phases:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    put:
+      tags: [Tournois]
+      summary: Remplacer les étapes (avant le lancement)
+      description: |
+        Formats : single_elimination, double_elimination, round_robin, swiss, ffa (détail : docs/technique/formats.md).
+        `qualification.fromPhase` = index d'une étape précédente de la liste (poules, suisse ou FFA).
+        Erreurs par champ : `fields["1.qualification"]`…
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example:
+              - name: Poules
+                format: round_robin
+                settings:
+                  {
+                    bestOf: 1,
+                    groupCount: 4,
+                    points: { win: 3, draw: 1, loss: 0 },
+                    tiebreakers: [head_to_head, game_difference, seed],
+                    seeding: auto,
+                  }
+                qualification: null
+              - name: Phase finale
+                format: single_elimination
+                settings: { bestOf: 3, bestOfByRound: { '3': 5 } }
+                qualification: { fromPhase: 0, perGroup: 2, pairing: cross }
+      responses:
+        '200':
+          description: Étapes enregistrées
+          content:
+            application/json:
+              example: { phaseIds: [phase1, phase2] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /tournaments/{tournamentId}/duplicate:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Tournois]
+      summary: Dupliquer (ou créer depuis un modèle, ou enregistrer comme modèle)
+      description: Copie la configuration et les étapes, sans participants ni matchs.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { name: LAN de février, startAt: '2027-02-20T18:00:00Z', asTemplate: false }
+      responses:
+        '201': { description: 'Nouveau tournoi : { id }' }
+
+  /tournaments/{tournamentId}/start:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Tournois]
+      summary: Lancer le tournoi
+      description: Clôt le check-in (absents remplacés par la liste d'attente), fixe les seeds, génère tous les matchs de toutes les étapes.
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Lancé
+          content:
+            application/json:
+              example: { matches: 15 }
+        '409': { description: Déjà lancé, modèle, pas d'étape ou moins de 2 participants }
+
+  /tournaments/{tournamentId}/registrations:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: S'inscrire (solo) ou inscrire son équipe (capitaine)
+      description: Statut renvoyé — registered, waitlist (complet) ou pending (validation par l'admin). Réservé aux joueurs.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { teamName: Les Rapides, fields: { rang: Or }, inviteCode: null }
+      responses:
+        '201':
+          description: Inscrit
+          content:
+            application/json:
+              example: { participantId: p1, status: registered, inviteToken: 'q8Zk…' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { description: Spectateur, ou code d'invitation incorrect }
+        '409': { description: Déjà inscrit, inscriptions closes ou tournoi commencé }
+
+  /tournaments/{tournamentId}/registrations/me:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    get:
+      tags: [Inscriptions]
+      summary: Mon inscription (avec le lien d'invitation si je suis capitaine)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Participant + inviteToken }
+        '404': { description: Pas inscrit }
+    delete:
+      tags: [Inscriptions]
+      summary: Se désinscrire (capitaine) ou quitter l'équipe (membre)
+      description: La place libérée revient au premier de la liste d'attente.
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Fait }
+
+  /tournaments/{tournamentId}/teams/join:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: Rejoindre une équipe avec le lien d'invitation
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { token: 'q8Zk…' }
+      responses:
+        '200':
+          description: Membre ajouté (titulaire tant qu'il manque des titulaires, puis remplaçant)
+          content:
+            application/json:
+              example: { participantId: p1, role: starter }
+        '409': { description: Équipe complète ou déjà inscrit }
+
+  /tournaments/{tournamentId}/teams/{participantId}/members/{userId}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+      - { name: userId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Inscriptions]
+      summary: Le capitaine passe un membre titulaire ou remplaçant
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { role: sub }
+      responses:
+        '200': { description: Effectif mis à jour }
+    delete:
+      tags: [Inscriptions]
+      summary: Le capitaine retire un membre
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Retiré }
+
+  /tournaments/{tournamentId}/check-in:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: Faire son check-in (pendant la plage horaire ; capitaine pour une équipe)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Check-in enregistré (waitlist si en liste d'attente)
+          content:
+            application/json:
+              example: { status: checked_in }
+        '409': { description: Check-in fermé, ou pas assez de titulaires }
+
+  /tournaments/{tournamentId}/check-in/close:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: Clore le check-in (admin) — absents remplacés par la liste d'attente
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Clos }
+
+  /tournaments/{tournamentId}/participants/{participantId}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Inscriptions]
+      summary: Corriger un nom ou fixer un seed (admin ; seed avant le lancement)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { seed: 1 }
+      responses:
+        '200': { description: Modifié }
+
+  /tournaments/{tournamentId}/participants/{participantId}/decision:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Inscriptions]
+      summary: Accepter ou refuser une inscription en attente (admin)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { decision: approve }
+      responses:
+        '200':
+          description: Nouveau statut
+          content:
+            application/json:
+              example: { status: registered }
+
+  /tournaments/{tournamentId}/participants/{participantId}/disqualify:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Inscriptions]
+      summary: Retirer (avant le lancement) ou disqualifier (après) un participant — journalisé
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { reason: Triche avérée }
+      responses:
+        '200': { description: Fait ; ses matchs restants sont perdus par forfait }
+
+  /tournaments/{tournamentId}/matches/{matchId}:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    patch:
+      tags: [Matchs]
+      summary: Planning d'un match (admin) — participants notifiés
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { startAt: '2027-01-20T19:30:00Z', durationMinutes: 30, station: Table 4 }
+      responses:
+        '200': { description: Enregistré }
+
+  /tournaments/{tournamentId}/matches/rounds/{phaseId}/{round}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: phaseId, in: path, required: true, schema: { type: string } }
+      - { name: round, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [Matchs]
+      summary: Horaire de tout un tour (admin)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { startAt: '2027-01-20T19:00:00Z', durationMinutes: 45 }
+      responses:
+        '200':
+          description: Nombre de matchs modifiés
+          content:
+            application/json:
+              example: { updated: 4 }
+
+  /tournaments/{tournamentId}/matches/{matchId}/call:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Appeler un match (il passe « en cours », participants notifiés)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Appelé }
+
+  /tournaments/{tournamentId}/matches/{matchId}/result:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    put:
+      tags: [Matchs]
+      summary: Saisir ou corriger un résultat (admin)
+      description: |
+        Duel : `scores` = manches gagnées par chaque emplacement (dans l'ordre de `slots`).
+        FFA : `ranking` = participantId dans l'ordre d'arrivée. `games` (facultatif) : détail des manches
+        et statistiques, vérifiées avec la définition du jeu. Une correction est journalisée et
+        recalculée en cascade.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Result' }
+            example:
+              scores: [2, 1]
+              games:
+                - number: 1
+                  winnerId: p1
+                  map: Dojo
+                  stats:
+                    [
+                      { participantId: p1, key: character, value: Ryu },
+                      { participantId: p2, key: character, value: Ken },
+                    ]
+      responses:
+        '200': { description: Enregistré }
+        '400':
+          { description: 'Résultat incohérent (ex. « En BO3, le vainqueur doit avoir 2 manches »)' }
+        '403': { description: Tournoi importé (lecture seule) }
+
+  /tournaments/{tournamentId}/matches/{matchId}/report:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Déclarer le score (participant du match ; capitaine pour une équipe)
+      description: Validé quand tous les participants déclarent le même résultat ; sinon un litige s'ouvre.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Result' }
+            example: { scores: [2, 1] }
+      responses:
+        '200':
+          description: confirmed, waiting_confirmation ou disputed
+          content:
+            application/json:
+              example: { status: waiting_confirmation }
+
+  /tournaments/{tournamentId}/matches/{matchId}/dispute:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Ouvrir un litige (participant du match)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example:
+              {
+                reason: 'Déconnexion pendant la manche 3',
+                evidenceUrl: 'https://exemple.fr/capture.png',
+              }
+      responses:
+        '201': { description: Litige ouvert }
+
+  /tournaments/{tournamentId}/matches/{matchId}/dispute/resolve:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Trancher un litige (admin, journalisé) — result null = résultat maintenu
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { decision: Capture fournie par Alpha, result: { scores: [2, 1] } }
+      responses:
+        '200': { description: Tranché }
+
+  /tournaments/{tournamentId}/matches/{matchId}/forfeit:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Forfait, retard ou disqualification (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { participantId: p2, reason: late }
+      responses:
+        '200': { description: Enregistré }
+
+  /tournaments/{tournamentId}/file-imports/preview:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Import de fichier]
+      summary: Aperçu d'un import CSV / JSON (rien n'est écrit)
+      description: 'Format du fichier : docs/utilisateur/admin/importer-un-fichier.md'
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { format: csv, content: "type,name,seed\nparticipant,Alpha,1\n" }
+      responses:
+        '200':
+          description: Erreurs ligne par ligne et changements
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportPreview' }
+
+  /tournaments/{tournamentId}/file-imports:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Import de fichier]
+      summary: Importer (refusé en 400 avec l'aperçu s'il reste des erreurs)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example:
+              {
+                format: json,
+                content: '{"results":[{"phase":"Arbre","participants":["A","B"],"scores":[2,0]}]}',
+              }
+      responses:
+        '201':
+          description: Importé
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ImportPreview' }
+                  - { type: object, properties: { importId: { type: string } } }
+
+  /tournaments/{tournamentId}/file-imports/{importId}/undo:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: importId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Import de fichier]
+      summary: Annuler le dernier import (retour à l'état d'avant)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Annulé }
+        '409':
+          {
+            description: Ce n'est pas le dernier import,
+            ou le tournoi a été lancé depuis l'ajout de participants,
+          }
+
+components:
+  parameters:
+    tournamentId: { name: tournamentId, in: path, required: true, schema: { type: string } }
+    matchId: { name: matchId, in: path, required: true, schema: { type: string } }
+  securitySchemes:
+    firebaseToken:
+      type: http
+      scheme: bearer
+      description: Jeton d'identité Firebase (`getIdToken()`) d'un compte avec `role = admin`.
+
+  schemas:
+    SearchResult:
+      type: object
+      properties:
+        externalId: { type: string }
+        name: { type: string }
+        game: { type: string }
+        startAt: { type: [string, 'null'], format: date-time }
+        sourceUrl: { type: string, format: uri }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        fields:
+          type: object
+          additionalProperties: { type: string }
+          description: Message par champ (erreurs de validation)
+    Result:
+      type: object
+      properties:
+        scores: { type: array, items: { type: integer }, minItems: 2, maxItems: 2, nullable: true }
+        ranking: { type: array, items: { type: string }, nullable: true }
+        games:
+          type: array
+          items:
+            type: object
+            properties:
+              number: { type: integer }
+              winnerId: { type: string, nullable: true }
+              map: { type: string, nullable: true }
+              stats:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    participantId: { type: string }
+                    key: { type: string }
+                    value: { oneOf: [{ type: string }, { type: number }] }
+    ImportPreview:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            { type: object, properties: { location: { type: string }, message: { type: string } } }
+        participantsAdded: { type: array, items: { type: string } }
+        participantsUpdated: { type: array, items: { type: string } }
+        results:
+          type: array
+          items:
+            { type: object, properties: { location: { type: string }, summary: { type: string } } }
+
+  responses:
+    BadRequest:
+      description: Paramètre manquant ou invalide
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Indiquez le nom ou l’URL du tournoi (paramètre q) }
+    Unauthorized:
+      description: Pas de jeton, ou jeton invalide ou expiré
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Connexion requise }
+    Forbidden:
+      description: Le compte n'est pas administrateur
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Réservé aux administrateurs }
+    SourceError:
+      description: La source (start.gg) ne répond pas, refuse la requête ou limite les requêtes
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: start.gg limite les requêtes, réessayez plus tard }

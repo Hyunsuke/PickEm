@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Règles de sécurité Firestore. Déploiement : cd backend && npm run deploy-rules
+//
+// Les clients (web, mobile) ne font que LIRE Firestore. Toutes les écritures passent
+// par l'API, qui utilise le SDK Admin : ces règles ne s'appliquent pas à elle.
+// Tout ce qui n'est pas listé ici est interdit.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Tournois et leurs sous-collections (phases, participants, matchs) : publics.
+    match /tournaments/{tournamentId}/{document=**} {
+      allow read: if true;
+    }
+
+    // Jeux et statistiques suivies : publics.
+    match /games/{gameId} {
+      allow read: if true;
+    }
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // Profil : lisible par son propriétaire et par les admins.
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Notifications : chacun lit uniquement les siennes.
+    match /notifications/{notificationId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Journal d'audit : admins uniquement.
+    match /auditLog/{entryId} {
+      allow read: if isAdmin();
+    }
+
+    // Historique des imports de fichiers : admins uniquement.
+    match /fileImports/{importId} {
+      allow read: if isAdmin();
+    }
+
+    // tournamentSecrets (codes d'invitation) et teamInvites (liens d'équipe) : jamais lus
+    // directement, uniquement à travers l'API.
+  }
+}
