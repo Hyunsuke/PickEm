@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { signInWithEmailAndPassword } from 'firebase/auth';
   import { auth } from '#lib/firebase.ts';
 
@@ -14,7 +15,7 @@
     loading = true;
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      await goto('/');
+      await goto(page.url.searchParams.get('redirect') ?? '/');
     } catch (e) {
       const code = (e as { code?: string }).code;
       error =
@@ -65,10 +66,9 @@
     <button type="submit" disabled={loading}>{loading ? 'Connexion…' : 'Se connecter'}</button>
   </form>
 
-  <!-- À remplacer par un lien « Créer un compte » quand l'inscription existera. -->
-  <p class="hint">
-    Pas encore de compte ? L’inscription arrive bientôt. En attendant, un compte administrateur se
-    crée avec <code>npm run create-admin</code> (voir le README).
+  <p>
+    Pas encore de compte ?
+    <a href="/inscription{page.url.search}">Créer un compte</a>
   </p>
 </div>
 

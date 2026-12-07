@@ -24,12 +24,12 @@
     </ul>
     <div class="user">
       {#if session.user}
-        {session.user.email}
+        <a href="/profil">Mon profil</a>
         <button type="button" class="secondary" onclick={() => signOut(auth)}>
           Se déconnecter
         </button>
       {:else}
-        <a href="/connexion">Se connecter</a>
+        <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a>
       {/if}
     </div>
   </nav>
