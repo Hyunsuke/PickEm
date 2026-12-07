@@ -55,6 +55,19 @@ export interface PhaseSettings {
   grandFinalReset: boolean;
 }
 
+export interface StandingRow {
+  participantId: string;
+  rank: number;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  points: number;
+  gamesWon: number;
+  gamesLost: number;
+  buchholz: number;
+}
+
 export interface Phase {
   id: string;
   name: string;
@@ -64,6 +77,7 @@ export interface Phase {
   settings?: PhaseSettings;
   qualification?: { fromPhaseId: string; perGroup: number; pairing: 'cross' | 'standard' } | null;
   status?: 'pending' | 'ongoing' | 'finished';
+  standings?: { group: string | null; rows: StandingRow[] }[] | null;
 }
 
 export type ParticipantStatus =
