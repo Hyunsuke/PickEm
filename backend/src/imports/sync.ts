@@ -9,6 +9,7 @@ import { getConnector } from '../connectors/index.js';
 import type { ImportedTournament } from '../connectors/types.js';
 import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
+import { onResultsChanged } from '../results/onResultsChanged.js';
 
 const SYNC_INTERVAL_MS = 2 * 60_000;
 
@@ -82,6 +83,8 @@ export async function syncTournament(tournamentId: string) {
     await ref.update({ syncError: (error as Error).message });
     throw error;
   }
+  // Même chaîne qu'une saisie : pronostics, Pick'em et classements suivent la source.
+  await onResultsChanged(tournamentId);
 }
 
 /** Synchronise tous les tournois importés qui ne sont pas terminés. */

@@ -71,3 +71,24 @@ export async function register(
 
 export const participantId = (tournamentId: string, name: string) =>
   docsOf(tournamentId, 'participants').find((p) => p.name === name)!.id as string;
+
+/** Tournoi lancé : élimination simple en BO3, joueurs u1…un avec les seeds 1…n. */
+export async function startedTournament(players = 4) {
+  const id = await createTournament({}, [
+    { name: 'Arbre', format: 'single_elimination', settings: { bestOf: 3, seeding: 'manual' } },
+  ]);
+  const users = Array.from({ length: players }, (_, i) => `u${i + 1}`);
+  await register(id, users);
+  for (const [i, user] of users.entries()) {
+    await request(app)
+      .put(`/tournaments/${id}/participants/${participantId(id, user.toUpperCase())}`)
+      .set(as('admin'))
+      .send({ seed: i + 1 });
+  }
+  await request(app).post(`/tournaments/${id}/start`).set(as('admin'));
+  return id;
+}
+
+/** Match d'un tour, par position. */
+export const matchAt = (id: string, round: number, position = 0) =>
+  docsOf(id, 'matches').find((m) => m.round === round && m.position === position)!;
