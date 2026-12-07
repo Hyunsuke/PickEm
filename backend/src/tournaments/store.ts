@@ -218,3 +218,8 @@ function liveStandings(phase: EnginePhase, matches: EngineMatch[], seeds: Map<st
   }
   return groups;
 }
+
+/** Tous les comptes liés à ces participants (pour les notifications). */
+export function userIdsOf(participants: Stored<ParticipantDoc>[], ids: (string | null)[]) {
+  return participants.filter((p) => ids.includes(p.id)).flatMap((p) => p.memberIds ?? []);
+}

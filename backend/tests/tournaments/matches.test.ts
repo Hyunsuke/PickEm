@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { app, as, hours, store } from '../helpers/api.js';
+import { app, as, auditActions, hours, store } from '../helpers/api.js';
 import {
   createTournament,
   docsOf,
@@ -62,5 +62,147 @@ describe('lancement', () => {
       bracket.every((m) => m.slots.every((s: { participantId: null }) => s.participantId === null)),
     ).toBe(true);
     expect(docsOf(id, 'matches').filter((m) => m.phaseId !== finalPhase.id)).toHaveLength(12);
+  });
+});
+
+describe('saisie et correction des scores', () => {
+  it('un résultat fait avancer l’arbre ; une correction recalcule et est journalisée', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const [p1, p4] = semi.slots.map((s: { participantId: string }) => s.participantId);
+
+    const bad = await request(app)
+      .put(`/tournaments/${id}/matches/${semi.id}/result`)
+      .set(as('admin'))
+      .send({ scores: [1, 0] });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toMatch(/BO3/);
+
+    await request(app)
+      .put(`/tournaments/${id}/matches/${semi.id}/result`)
+      .set(as('admin'))
+      .send({ scores: [2, 1] });
+    await request(app)
+      .put(`/tournaments/${id}/matches/${match(id, 1, 1).id}/result`)
+      .set(as('admin'))
+      .send({ scores: [2, 0] });
+    const final = match(id, 2);
+    expect(final.slots[0].participantId).toBe(p1);
+    await request(app)
+      .put(`/tournaments/${id}/matches/${final.id}/result`)
+      .set(as('admin'))
+      .send({ scores: [2, 0] });
+    expect(store.docs.get(`tournaments/${id}`)!.status).toBe('finished');
+    expect(docsOf(id, 'participants').find((p) => p.id === p1)!.placement).toBe(1);
+
+    // Correction de la demi-finale : p4 l'avait en fait gagnée.
+    await request(app)
+      .put(`/tournaments/${id}/matches/${semi.id}/result`)
+      .set(as('admin'))
+      .send({ scores: [1, 2] });
+    const corrected = match(id, 2);
+    expect(corrected.slots[0].participantId).toBe(p4);
+    expect(corrected.status).toBe('upcoming');
+    expect(store.docs.get(`tournaments/${id}`)!.status).toBe('ongoing');
+    expect(auditActions()).toEqual(
+      expect.arrayContaining(['score_correction', 'result_invalidated']),
+    );
+  });
+
+  it('statistiques de manche vérifiées avec la définition du jeu', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const [a] = semi.slots.map((s: { participantId: string }) => s.participantId);
+    const res = await request(app)
+      .put(`/tournaments/${id}/matches/${semi.id}/result`)
+      .set(as('admin'))
+      .send({
+        scores: [2, 0],
+        games: [
+          {
+            number: 1,
+            winnerId: a,
+            stats: [{ participantId: a, key: 'character', value: 'Zangief' }],
+          },
+        ],
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Zangief/);
+  });
+
+  it('un tournoi importé est en lecture seule', async () => {
+    await store.db
+      .collection('tournaments')
+      .doc('startgg-1')
+      .set({ readOnly: true, name: 'Import' });
+    await store.db
+      .collection('tournaments')
+      .doc('startgg-1')
+      .collection('matches')
+      .doc('m1')
+      .set({ phaseId: 'p', slots: [] });
+    const res = await request(app)
+      .put('/tournaments/startgg-1/matches/m1/result')
+      .set(as('admin'))
+      .send({ scores: [1, 0] });
+    expect(res.status).toBe(403);
+  });
+
+  it('ronde suisse : la ronde suivante est générée quand la précédente est finie', async () => {
+    const id = await createTournament({}, [
+      { name: 'Suisse', format: 'swiss', settings: { swissRounds: 2 } },
+    ]);
+    await register(id, ['u1', 'u2', 'u3', 'u4']);
+    await request(app).post(`/tournaments/${id}/start`).set(as('admin'));
+    for (const m of docsOf(id, 'matches')) {
+      await request(app)
+        .put(`/tournaments/${id}/matches/${m.id}/result`)
+        .set(as('admin'))
+        .send({ scores: [1, 0] });
+    }
+    const standings = docsOf(id, 'phases')[0]!.standings;
+    expect(standings[0].rows).toHaveLength(4);
+    expect(standings[0].rows[0].points).toBe(3);
+    const round2 = docsOf(id, 'matches').filter((m) => m.round === 2);
+    expect(round2).toHaveLength(2);
+    expect(round2.every((m) => m.roundName === 'Ronde 2' && m.reports && m.dispute === null)).toBe(
+      true,
+    );
+  });
+
+  it('poules puis arbre final : les qualifiés arrivent quand les poules sont finies', async () => {
+    const id = await createTournament({}, [
+      { name: 'Poules', format: 'round_robin', settings: { groupCount: 2 } },
+      {
+        name: 'Phase finale',
+        format: 'single_elimination',
+        qualification: { fromPhase: 0, perGroup: 2, pairing: 'cross' },
+      },
+    ]);
+    await register(id, ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8']);
+    await request(app).post(`/tournaments/${id}/start`).set(as('admin'));
+    const phases = docsOf(id, 'phases');
+    const finalPhase = phases.find((p) => p.name === 'Phase finale')!;
+    expect(finalPhase.qualification.fromPhaseId).toBe(phases.find((p) => p.name === 'Poules')!.id);
+    const bracket = () => docsOf(id, 'matches').filter((m) => m.phaseId === finalPhase.id);
+    expect(bracket()).toHaveLength(3);
+    expect(
+      bracket().every((m) =>
+        m.slots.every((s: { participantId: null }) => s.participantId === null),
+      ),
+    ).toBe(true);
+
+    for (const m of docsOf(id, 'matches').filter((m) => m.phaseId !== finalPhase.id)) {
+      await request(app)
+        .put(`/tournaments/${id}/matches/${m.id}/result`)
+        .set(as('admin'))
+        .send({ scores: [1, 0] });
+    }
+    expect(
+      bracket()
+        .filter((m) => m.round === 1)
+        .every((m) => m.slots.every((s: { participantId: string }) => s.participantId)),
+    ).toBe(true);
+    expect(docsOf(id, 'phases').find((p) => p.name === 'Poules')!.status).toBe('finished');
   });
 });
