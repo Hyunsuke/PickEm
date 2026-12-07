@@ -16,7 +16,7 @@ Ce document décrit comment le code est organisé et **ce qui existe déjà et p
 
 - **Toutes les écritures passent par l'API Express.** C'est elle qui vérifie les permissions, verrouille les pronostics sur l'horloge du serveur, écrit le journal d'audit et lance les recalculs.
 - **Les clients (web, mobile, dashboard) ne font que lire Firestore**, avec des écoutes en temps réel (`onSnapshot`).
-- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections (publics) ; profil (son propriétaire) ; journal d'audit (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
+- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics) ; profil (son propriétaire) ; journal d'audit (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
 - Les données externes entrent par des **connecteurs** (dossier `backend/src/connectors/`).
 
 ## Arborescence
@@ -33,6 +33,7 @@ backend/
 │   ├── validation.ts         parse(schéma zod) → erreurs par champ en français, toDate
 │   ├── audit.ts              audit() : journal des actions sensibles
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
+│   ├── games/routes.ts       Jeux et statistiques (admin)
 │   ├── imports/
 │   │   ├── routes.ts         Routes admin /imports
 │   │   └── sync.ts           Import, synchronisation, mode dégradé
@@ -63,6 +64,7 @@ frontend/src/
     ├── +layout.svelte        Navigation, lien d'évitement, focus visible
     ├── connexion/, inscription/, profil/  Comptes
     ├── admin/imports/        Import start.gg (admin)
+    ├── admin/jeux/           Jeux et statistiques (admin)
     └── tournois/[id]/        Page d'un tournoi en vue liste (minimale, à compléter par la personne 1)
 ```
 

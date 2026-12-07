@@ -21,6 +21,8 @@ tags:
   - name: Imports
     description: Import de tournois depuis une plateforme externe (start.gg). Réservé aux administrateurs.
   - name: Comptes
+  - name: Jeux
+    description: Jeux et statistiques relevées à chaque manche. Réservé aux administrateurs.
 
 paths:
   /health:
@@ -175,6 +177,41 @@ paths:
       responses:
         '200': { description: Rôle modifié }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /games:
+    post:
+      tags: [Jeux]
+      summary: Déclarer un jeu et ses statistiques
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              name: Jeu de combat
+              kind: esport
+              stats:
+                - { key: character, label: Personnage, type: choice, choices: [Ryu, Ken] }
+                - { key: kills, label: Kills, type: number }
+                - { key: mvp, label: MVP, type: boolean }
+      responses:
+        '201': { description: 'Jeu créé : { id }' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /games/{gameId}:
+    parameters: [{ name: gameId, in: path, required: true, schema: { type: string } }]
+    put:
+      tags: [Jeux]
+      summary: Modifier un jeu (même corps que la création)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Jeu modifié }
+    delete:
+      tags: [Jeux]
+      summary: Supprimer un jeu (refusé s'il est utilisé par un tournoi, 409)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Supprimé }
 
 components:
   securitySchemes:
