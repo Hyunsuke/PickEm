@@ -1,4 +1,5 @@
-// Inscriptions (solo ou équipe), liste d'attente, validation par l'admin.
+// Inscriptions (solo ou équipe), liste d'attente, validation par l'admin, équipes et
+// invitations par lien.
 
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
@@ -9,7 +10,7 @@ import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { notify } from '../notifications.js';
 import { parse, toDate } from '../validation.js';
-import { validateFields, type ParticipantDoc } from './model.js';
+import { validateFields, type Member, type ParticipantDoc } from './model.js';
 import { assertInternal, loadTournament, tournamentRef, type Stored } from './store.js';
 
 export const registrationsRouter = Router({ mergeParams: true });
@@ -200,6 +201,98 @@ registrationsRouter.delete<Params>('/registrations/me', requireUser, async (req,
   }
   res.status(204).end();
 });
+
+// POST /tournaments/:id/teams/join { token } → rejoindre une équipe avec le lien d'invitation
+registrationsRouter.post<Params>('/teams/join', requireUser, async (req, res) => {
+  const user = currentUser(res);
+  const { token } = parse(
+    z.object({ token: z.string().min(1, 'Lien d’invitation invalide') }),
+    req.body,
+  );
+  const invite = (await db.collection('teamInvites').doc(token).get()).data();
+  if (!invite || invite.tournamentId !== req.params.tournamentId) {
+    throw new HttpError(
+      404,
+      'Lien d’invitation invalide ou expiré : demandez-en un nouveau au capitaine',
+    );
+  }
+  const tournament = await openTournament(req.params.tournamentId);
+  if (mine(tournament.participants, user.uid))
+    throw new HttpError(409, 'Vous êtes déjà inscrit à ce tournoi');
+  const team = tournament.participants.find((p) => p.id === invite.participantId);
+  if (!team || ['withdrawn', 'rejected'].includes(team.status))
+    throw new HttpError(404, 'Équipe introuvable');
+  const size = tournament.data.teamSize!;
+  if (team.members.length >= size.max)
+    throw new HttpError(409, `L’équipe est complète (${size.max} membres)`);
+
+  const starters = team.members.filter((m) => m.role === 'starter').length;
+  const member: Member = {
+    userId: user.uid,
+    name: await displayName(user),
+    role: starters < size.min ? 'starter' : 'sub',
+  };
+  await tournamentRef(tournament.id)
+    .collection('participants')
+    .doc(team.id)
+    .set(
+      { members: [...team.members, member], memberIds: [...team.memberIds, user.uid] },
+      { merge: true },
+    );
+  res.json({ participantId: team.id, role: member.role });
+});
+
+/** Équipe dont l'utilisateur est capitaine (ou 403). */
+function captainTeam(participants: Stored<ParticipantDoc>[], uid: string, participantId: string) {
+  const team = participants.find((p) => p.id === participantId);
+  if (!team) throw new HttpError(404, 'Équipe introuvable');
+  if (team.captainId !== uid) throw new HttpError(403, 'Réservé au capitaine de l’équipe');
+  return team;
+}
+
+// PUT /tournaments/:id/teams/:participantId/members/:userId { role } → titulaire / remplaçant
+registrationsRouter.put<Params & { participantId: string; userId: string }>(
+  '/teams/:participantId/members/:userId',
+  requireUser,
+  async (req, res) => {
+    const user = currentUser(res);
+    const { role } = parse(z.object({ role: z.enum(['starter', 'sub']) }), req.body);
+    const tournament = await openTournament(req.params.tournamentId);
+    const team = captainTeam(tournament.participants, user.uid, req.params.participantId);
+    if (!team.memberIds.includes(req.params.userId)) throw new HttpError(404, 'Membre introuvable');
+    const members = team.members.map((m) => (m.userId === req.params.userId ? { ...m, role } : m));
+    await tournamentRef(tournament.id)
+      .collection('participants')
+      .doc(team.id)
+      .set({ members }, { merge: true });
+    res.json({ members });
+  },
+);
+
+// DELETE /tournaments/:id/teams/:participantId/members/:userId → le capitaine retire un membre
+registrationsRouter.delete<Params & { participantId: string; userId: string }>(
+  '/teams/:participantId/members/:userId',
+  requireUser,
+  async (req, res) => {
+    const user = currentUser(res);
+    const tournament = await openTournament(req.params.tournamentId);
+    const team = captainTeam(tournament.participants, user.uid, req.params.participantId);
+    if (req.params.userId === user.uid) {
+      throw new HttpError(400, 'Le capitaine ne peut pas se retirer : désinscrivez l’équipe');
+    }
+    await tournamentRef(tournament.id)
+      .collection('participants')
+      .doc(team.id)
+      .set(
+        {
+          members: team.members.filter((m) => m.userId !== req.params.userId),
+          memberIds: team.memberIds.filter((id) => id !== req.params.userId),
+        },
+        { merge: true },
+      );
+    res.status(204).end();
+  },
+);
 
 // --- Admin ---------------------------------------------------------------
 

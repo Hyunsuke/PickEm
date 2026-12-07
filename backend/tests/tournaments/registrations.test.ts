@@ -103,3 +103,72 @@ describe('inscriptions', () => {
     expect(auditActions()).toEqual(['participant_removed']);
   });
 });
+
+describe('équipes', () => {
+  it('équipes : capitaine, invitation par lien, effectif maximum', async () => {
+    const id = await createTournament({ participantType: 'team', teamSize: { min: 2, max: 3 } });
+    const created = await request(app)
+      .post(`/tournaments/${id}/registrations`)
+      .set(as('cap'))
+      .send({ teamName: 'Les Rapides' });
+    const token = created.body.inviteToken;
+    expect(token).toBeTruthy();
+
+    for (const user of ['m1', 'm2']) {
+      const res = await request(app)
+        .post(`/tournaments/${id}/teams/join`)
+        .set(as(user))
+        .send({ token });
+      expect(res.status).toBe(200);
+    }
+    const team = docsOf(id, 'participants')[0]!;
+    expect(team.members.map((m: { role: string }) => m.role)).toEqual([
+      'starter',
+      'starter',
+      'sub',
+    ]);
+    const full = await request(app)
+      .post(`/tournaments/${id}/teams/join`)
+      .set(as('m3'))
+      .send({ token });
+    expect(full.status).toBe(409);
+  });
+
+  it('le capitaine passe un membre remplaçant et peut le retirer ; un membre peut partir', async () => {
+    const id = await createTournament({ participantType: 'team', teamSize: { min: 1, max: 3 } });
+    const { inviteToken: token } = (
+      await request(app)
+        .post(`/tournaments/${id}/registrations`)
+        .set(as('cap'))
+        .send({ teamName: 'Nova' })
+    ).body;
+    await request(app).post(`/tournaments/${id}/teams/join`).set(as('m1')).send({ token });
+    await request(app).post(`/tournaments/${id}/teams/join`).set(as('m2')).send({ token });
+    const teamId = docsOf(id, 'participants')[0]!.id;
+
+    const forbidden = await request(app)
+      .put(`/tournaments/${id}/teams/${teamId}/members/m2`)
+      .set(as('m1'))
+      .send({ role: 'sub' });
+    expect(forbidden.status).toBe(403);
+    await request(app)
+      .put(`/tournaments/${id}/teams/${teamId}/members/m1`)
+      .set(as('cap'))
+      .send({ role: 'starter' });
+    await request(app).delete(`/tournaments/${id}/teams/${teamId}/members/m1`).set(as('cap'));
+    await request(app).delete(`/tournaments/${id}/registrations/me`).set(as('m2'));
+    const team = docsOf(id, 'participants')[0]!;
+    expect(team.memberIds).toEqual(['cap']);
+    expect(team.status).toBe('registered');
+  });
+
+  it('lien d’invitation invalide : message clair', async () => {
+    const id = await createTournament({ participantType: 'team', teamSize: { min: 1, max: 3 } });
+    const res = await request(app)
+      .post(`/tournaments/${id}/teams/join`)
+      .set(as('m1'))
+      .send({ token: 'faux' });
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/capitaine/);
+  });
+});
