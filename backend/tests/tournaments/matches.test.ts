@@ -206,3 +206,61 @@ describe('saisie et correction des scores', () => {
     expect(docsOf(id, 'phases').find((p) => p.name === 'Poules')!.status).toBe('finished');
   });
 });
+
+describe('déclarations des joueurs et litiges', () => {
+  it('double confirmation par les joueurs', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const first = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/report`)
+      .set(as('u1'))
+      .send({ scores: [2, 1] });
+    expect(first.body.status).toBe('waiting_confirmation');
+    const outsider = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/report`)
+      .set(as('u2'))
+      .send({ scores: [2, 1] });
+    expect(outsider.status).toBe(403);
+    const second = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/report`)
+      .set(as('u4'))
+      .send({ scores: [2, 1] });
+    expect(second.body.status).toBe('confirmed');
+    expect(match(id, 1, 0).status).toBe('finished');
+  });
+
+  it('désaccord → litige, puis l’admin tranche', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/report`)
+      .set(as('u1'))
+      .send({ scores: [2, 1] });
+    const res = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/report`)
+      .set(as('u4'))
+      .send({ scores: [1, 2] });
+    expect(res.body.status).toBe('disputed');
+    expect(match(id, 1, 0).dispute.status).toBe('open');
+
+    const resolved = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/dispute/resolve`)
+      .set(as('admin'))
+      .send({ decision: 'Capture d’écran fournie par U1', result: { scores: [2, 1] } });
+    expect(resolved.status).toBe(200);
+    expect(match(id, 1, 0).dispute.status).toBe('resolved');
+    expect(match(id, 1, 0).status).toBe('finished');
+    expect(auditActions()).toContain('dispute_decision');
+  });
+
+  it('litige : la preuve doit être un lien http(s)', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const res = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/dispute`)
+      .set(as('u1'))
+      .send({ reason: 'Adversaire déconnecté', evidenceUrl: 'javascript:alert(1)' });
+    expect(res.status).toBe(400);
+    expect(res.body.fields.evidenceUrl).toBeDefined();
+  });
+});

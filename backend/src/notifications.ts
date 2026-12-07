@@ -4,7 +4,12 @@
 
 import { db } from './firebase.js';
 
-export type NotificationType = 'registration_update' | 'match_called' | 'result_confirmed';
+export type NotificationType =
+  | 'registration_update'
+  | 'match_called'
+  | 'result_confirmed'
+  | 'dispute_opened'
+  | 'dispute_resolved';
 
 export async function notify(
   userIds: (string | null | undefined)[],

@@ -1,8 +1,10 @@
-// Déroulement des matchs : saisie et correction des scores par l'admin.
+// Déroulement des matchs : saisie des scores par l'admin, déclaration par les participants
+// avec double confirmation, litiges.
 
 import { Router } from 'express';
+import { z } from 'zod';
 import { audit } from '../audit.js';
-import { currentUser, requireAdmin } from '../auth.js';
+import { currentUser, requireAdmin, requireUser } from '../auth.js';
 import { HttpError } from '../errors.js';
 import { notify } from '../notifications.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
@@ -95,6 +97,156 @@ matchesRouter.put<Params>('/:matchId/result', requireAdmin, async (req, res) => 
     dispute: match.dispute
       ? { ...match.dispute, status: 'resolved', decision: 'Score saisi par l’admin' }
       : null,
+  });
+  res.json({ ok: true });
+});
+
+// POST /tournaments/:id/matches/:matchId/report { scores | ranking } → déclaration d'un participant.
+// Quand tous les participants ont déclaré le même résultat, il est validé ; sinon un litige s'ouvre.
+matchesRouter.post<Params>('/:matchId/report', requireUser, async (req, res) => {
+  const user = currentUser(res);
+  const input = parse(resultSchema, req.body);
+  const { tournament, match, phase } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  if (match.status === 'finished')
+    throw new HttpError(409, 'Résultat déjà validé : ouvrez un litige pour le contester');
+  if (match.dispute?.status === 'open')
+    throw new HttpError(409, 'Un litige est en cours : l’admin va trancher');
+
+  const reporter = tournament.participants.find(
+    (p) => participantsOf(match).includes(p.id) && p.memberIds.includes(user.uid),
+  );
+  if (!reporter)
+    throw new HttpError(403, 'Seuls les participants du match peuvent déclarer le score');
+  if (reporter.captainId && reporter.captainId !== user.uid) {
+    throw new HttpError(403, 'C’est le capitaine qui déclare le score de l’équipe');
+  }
+  // Vérifie le résultat tout de suite (BO, format…) pour donner une erreur claire.
+  try {
+    recordResult(
+      match,
+      input,
+      phase.format as EngineFormat,
+      phase.settings,
+      await loadGame(tournament.data.gameId),
+    );
+  } catch (error) {
+    if (error instanceof ResultError) throw new HttpError(400, error.message);
+    throw error;
+  }
+
+  const reports = {
+    ...match.reports,
+    [reporter.id]: { scores: input.scores, ranking: input.ranking, by: user.uid, at: new Date() },
+  };
+  const ids = participantsOf(match);
+  const all = ids.every((id) => reports[id]);
+  const key = (r: (typeof reports)[string]) => JSON.stringify([r.scores, r.ranking]);
+  const agree = all && new Set(ids.map((id) => key(reports[id]!))).size === 1;
+
+  if (agree) {
+    // Les manches et statistiques détaillées sont celles de la dernière déclaration.
+    await applyResult(tournament, match, phase, input, user.uid, { reports });
+    res.json({ status: 'confirmed' });
+    return;
+  }
+  if (all) {
+    const dispute = {
+      status: 'open' as const,
+      reason: 'Les participants ont déclaré des scores différents',
+      evidenceUrl: null,
+      openedBy: 'system',
+      openedAt: new Date(),
+      decision: null,
+    };
+    await matchRef(tournament.id, match.id).set({ reports, dispute }, { merge: true });
+    await notify(userIdsOf(tournament.participants, ids), {
+      type: 'dispute_opened',
+      message: `Scores différents — ${label(tournament, match)} : un admin va trancher`,
+      tournamentId: tournament.id,
+      matchId: match.id,
+    });
+    res.json({ status: 'disputed' });
+    return;
+  }
+  await matchRef(tournament.id, match.id).set({ reports }, { merge: true });
+  res.json({ status: 'waiting_confirmation' });
+});
+
+// POST /tournaments/:id/matches/:matchId/dispute { reason, evidenceUrl? } → ouvrir un litige
+matchesRouter.post<Params>('/:matchId/dispute', requireUser, async (req, res) => {
+  const user = currentUser(res);
+  const body = parse(
+    z.object({
+      reason: z
+        .string()
+        .trim()
+        .min(10, 'Expliquez le problème en au moins 10 caractères')
+        .max(1000),
+      evidenceUrl: z
+        .url({ protocol: /^https?$/, error: 'Lien de preuve invalide (ex. https://…/capture.png)' })
+        .nullable()
+        .default(null),
+    }),
+    req.body,
+  );
+  const { tournament, match } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  const isPlayer = tournament.participants.some(
+    (p) => participantsOf(match).includes(p.id) && p.memberIds.includes(user.uid),
+  );
+  if (!isPlayer)
+    throw new HttpError(403, 'Seuls les participants du match peuvent ouvrir un litige');
+  if (match.dispute?.status === 'open')
+    throw new HttpError(409, 'Un litige est déjà ouvert sur ce match');
+
+  const dispute = {
+    status: 'open',
+    ...body,
+    openedBy: user.uid,
+    openedAt: new Date(),
+    decision: null,
+  };
+  await matchRef(tournament.id, match.id).set({ dispute }, { merge: true });
+  await notify(userIdsOf(tournament.participants, participantsOf(match)), {
+    type: 'dispute_opened',
+    message: `Litige ouvert — ${label(tournament, match)}`,
+    tournamentId: tournament.id,
+    matchId: match.id,
+  });
+  res.status(201).json({ ok: true });
+});
+
+// POST /tournaments/:id/matches/:matchId/dispute/resolve { decision, result? } → l'admin tranche
+matchesRouter.post<Params>('/:matchId/dispute/resolve', requireAdmin, async (req, res) => {
+  const admin = currentUser(res);
+  const body = parse(
+    z.object({
+      decision: z.string().trim().min(3, 'Expliquez la décision').max(1000),
+      result: resultSchema.nullable().default(null),
+    }),
+    req.body,
+  );
+  const { tournament, match, phase } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  if (match.dispute?.status !== 'open')
+    throw new HttpError(404, 'Aucun litige ouvert sur ce match');
+
+  const dispute = { ...match.dispute, status: 'resolved' as const, decision: body.decision };
+  await audit('dispute_decision', admin.uid, tournament.id, {
+    matchId: match.id,
+    reason: match.dispute.reason,
+    decision: body.decision,
+    result: body.result,
+  });
+  if (body.result) {
+    await applyResult(tournament, match, phase, body.result, admin.uid, { dispute, reports: {} });
+  } else {
+    // Résultat maintenu : on ferme simplement le litige.
+    await matchRef(tournament.id, match.id).set({ dispute }, { merge: true });
+  }
+  await notify(userIdsOf(tournament.participants, participantsOf(match)), {
+    type: 'dispute_resolved',
+    message: `Litige tranché — ${label(tournament, match)} : ${body.decision}`,
+    tournamentId: tournament.id,
+    matchId: match.id,
   });
   res.json({ ok: true });
 });
