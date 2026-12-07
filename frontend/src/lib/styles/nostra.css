@@ -145,6 +145,14 @@ data {
 }
 
 /* Bouton principal : aplat sodium, survol = inversion franche, sans transition */
+/* Conteneur de page : largeur maximale et marges latérales */
+.wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -158,6 +166,7 @@ data {
   font: 700 var(--text-sm) / 1 var(--font-body);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -182,6 +191,72 @@ data {
   background: var(--pattern-locked);
   color: var(--color-text-muted);
   cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Libellé technique : métadonnées, en-têtes de colonnes, horaires */
+.label {
+  font: 600 0.75rem / 1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Étiquette : format, source, statut. .tag-mine = ton pronostic */
+.tag {
+  display: inline-block;
+  padding: 4px 7px;
+  border: var(--border) solid var(--color-line-strong);
+  color: var(--color-text-muted);
+  font: 600 0.6875rem / 1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tag-mine {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* En direct : carré plein + texte, jamais la couleur seule */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 600 0.75rem / 1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.live::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--color-danger);
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sr-only-focusable:focus {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
