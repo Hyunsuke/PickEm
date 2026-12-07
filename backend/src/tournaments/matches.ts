@@ -1,5 +1,5 @@
-// Déroulement des matchs : saisie des scores par l'admin, déclaration par les participants
-// avec double confirmation, litiges, forfaits.
+// Déroulement des matchs : planning, appel, saisie des scores par l'admin, déclaration
+// par les participants avec double confirmation, litiges, forfaits.
 
 import { Router } from 'express';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import { currentUser, requireAdmin, requireUser } from '../auth.js';
 import { HttpError } from '../errors.js';
 import { notify } from '../notifications.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
-import { parse } from '../validation.js';
+import { isoDate, parse } from '../validation.js';
 import type { EngineFormat, EnginePhase } from './engine/index.js';
 import type { MatchDoc } from './model.js';
 import {
@@ -296,5 +296,79 @@ matchesRouter.post<Params>('/:matchId/forfeit', requireAdmin, async (req, res) =
     },
   );
   await onResultsChanged(tournament.id, admin.uid);
+  res.json({ ok: true });
+});
+
+const scheduleSchema = z.object({
+  startAt: isoDate.nullable().optional(),
+  durationMinutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 60)
+    .nullable()
+    .optional(),
+  station: z.string().trim().max(60).nullable().optional(),
+});
+
+// PATCH /tournaments/:id/matches/:matchId { startAt?, durationMinutes?, station? } → planning
+matchesRouter.patch<Params>('/:matchId', requireAdmin, async (req, res) => {
+  const body = parse(scheduleSchema, req.body);
+  const { tournament, match } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  await matchRef(tournament.id, match.id).set(body, { merge: true });
+  if (body.startAt !== undefined || body.station !== undefined) {
+    const when = body.startAt
+      ? body.startAt.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })
+      : 'à définir';
+    await notify(userIdsOf(tournament.participants, participantsOf(match)), {
+      type: 'schedule_changed',
+      message: `Horaire modifié — ${label(tournament, match)} : ${when}${body.station ? `, ${body.station}` : ''}`,
+      tournamentId: tournament.id,
+      matchId: match.id,
+    });
+  }
+  res.json({ ok: true });
+});
+
+// PATCH /tournaments/:id/matches/rounds/:phaseId/:round { startAt?, durationMinutes? } → tout un tour
+matchesRouter.patch<{ tournamentId: string; phaseId: string; round: string }>(
+  '/rounds/:phaseId/:round',
+  requireAdmin,
+  async (req, res) => {
+    const body = parse(scheduleSchema.omit({ station: true }), req.body);
+    const tournament = await loadTournament(req.params.tournamentId);
+    assertInternal(tournament);
+    const matches = tournament.matches.filter(
+      (m) => m.phaseId === req.params.phaseId && m.round === Number(req.params.round),
+    );
+    if (matches.length === 0) throw new HttpError(404, 'Aucun match dans ce tour');
+    for (const match of matches) await matchRef(tournament.id, match.id).set(body, { merge: true });
+    if (body.startAt !== undefined) {
+      await notify(userIdsOf(tournament.participants, matches.flatMap(participantsOf)), {
+        type: 'schedule_changed',
+        message: `Horaire modifié pour ${matches[0]!.roundName}`,
+        tournamentId: tournament.id,
+      });
+    }
+    res.json({ updated: matches.length });
+  },
+);
+
+// POST /tournaments/:id/matches/:matchId/call → le match est appelé (il passe « en cours »)
+matchesRouter.post<Params>('/:matchId/call', requireAdmin, async (req, res) => {
+  const { tournament, match } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  if (match.status !== 'upcoming' || participantsOf(match).length < 2) {
+    throw new HttpError(
+      409,
+      'Seul un match à venir dont les participants sont connus peut être appelé',
+    );
+  }
+  await matchRef(tournament.id, match.id).set({ status: 'ongoing' }, { merge: true });
+  await notify(userIdsOf(tournament.participants, participantsOf(match)), {
+    type: 'match_called',
+    message: `Votre match est appelé — ${label(tournament, match)}${match.station ? ` (${match.station})` : ''}`,
+    tournamentId: tournament.id,
+    matchId: match.id,
+  });
   res.json({ ok: true });
 });

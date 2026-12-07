@@ -306,3 +306,41 @@ describe('forfaits et disqualifications', () => {
     expect(auditActions()).toContain('forfeit');
   });
 });
+
+describe('planning', () => {
+  it('planning : changement d’horaire notifié aux participants', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    await request(app)
+      .patch(`/tournaments/${id}/matches/${semi.id}`)
+      .set(as('admin'))
+      .send({ startAt: hours(3), station: 'Table 4', durationMinutes: 30 });
+    const notes = [...store.docs.entries()]
+      .filter(([k]) => k.startsWith('notifications/'))
+      .map(([, v]) => v);
+    expect(
+      notes
+        .filter((n) => n.type === 'schedule_changed')
+        .map((n) => n.userId)
+        .sort(),
+    ).toEqual(['u1', 'u4']);
+    expect(match(id, 1, 0).station).toBe('Table 4');
+  });
+
+  it('horaire de tout un tour, appel d’un match', async () => {
+    const id = await startedTournament();
+    const res = await request(app)
+      .patch(`/tournaments/${id}/matches/rounds/${match(id, 1).phaseId}/1`)
+      .set(as('admin'))
+      .send({ startAt: hours(1) });
+    expect(res.body.updated).toBe(2);
+    await request(app)
+      .post(`/tournaments/${id}/matches/${match(id, 1).id}/call`)
+      .set(as('admin'));
+    expect(match(id, 1).status).toBe('ongoing');
+    const final = await request(app)
+      .post(`/tournaments/${id}/matches/${match(id, 2).id}/call`)
+      .set(as('admin'));
+    expect(final.status).toBe(409);
+  });
+});
