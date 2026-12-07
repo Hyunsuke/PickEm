@@ -8,6 +8,7 @@
     { href: `/admin/tournois/${id}`, label: 'Configuration' },
     { href: `/admin/tournois/${id}/participants`, label: 'Participants' },
     { href: `/admin/tournois/${id}/matchs`, label: 'Matchs et litiges' },
+    { href: `/admin/tournois/${id}/import`, label: 'Import de fichier' },
     { href: `/tournois/${id}`, label: 'Page publique' },
   ]);
 </script>

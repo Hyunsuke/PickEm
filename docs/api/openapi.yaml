@@ -33,6 +33,8 @@ tags:
     description: Inscriptions solo ou en équipe, liste d'attente, invitations, check-in.
   - name: Matchs
     description: Planning, scores, double confirmation, litiges, forfaits.
+  - name: Import de fichier
+    description: Import CSV / JSON dans un tournoi interne. Réservé aux administrateurs.
 
 paths:
   /health:
@@ -338,6 +340,21 @@ paths:
       responses:
         '201': { description: 'Nouveau tournoi : { id }' }
 
+  /tournaments/{tournamentId}/start:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Tournois]
+      summary: Lancer le tournoi
+      description: Clôt le check-in (absents remplacés par la liste d'attente), fixe les seeds, génère tous les matchs de toutes les étapes.
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Lancé
+          content:
+            application/json:
+              example: { matches: 15 }
+        '409': { description: Déjà lancé, modèle, pas d'étape ou moins de 2 participants }
+
   /tournaments/{tournamentId}/registrations:
     parameters: [{ $ref: '#/components/parameters/tournamentId' }]
     post:
@@ -486,25 +503,7 @@ paths:
           application/json:
             example: { reason: Triche avérée }
       responses:
-        '200':
-          {
-            description: "Fait : avant le lancement, sa place revient à la liste d'attente ; après, ses matchs restants sont perdus par forfait",
-          }
-
-  /tournaments/{tournamentId}/start:
-    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
-    post:
-      tags: [Tournois]
-      summary: Lancer le tournoi
-      description: Clôt le check-in (absents remplacés par la liste d'attente), fixe les seeds, génère tous les matchs de toutes les étapes.
-      security: [{ firebaseToken: [] }]
-      responses:
-        '200':
-          description: Lancé
-          content:
-            application/json:
-              example: { matches: 15 }
-        '409': { description: Déjà lancé, modèle, pas d'étape ou moins de 2 participants }
+        '200': { description: Fait ; ses matchs restants sont perdus par forfait }
 
   /tournaments/{tournamentId}/matches/{matchId}:
     parameters:
@@ -670,6 +669,64 @@ paths:
       responses:
         '200': { description: Enregistré }
 
+  /tournaments/{tournamentId}/file-imports/preview:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Import de fichier]
+      summary: Aperçu d'un import CSV / JSON (rien n'est écrit)
+      description: 'Format du fichier : docs/utilisateur/admin/importer-un-fichier.md'
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { format: csv, content: "type,name,seed\nparticipant,Alpha,1\n" }
+      responses:
+        '200':
+          description: Erreurs ligne par ligne et changements
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportPreview' }
+
+  /tournaments/{tournamentId}/file-imports:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Import de fichier]
+      summary: Importer (refusé en 400 avec l'aperçu s'il reste des erreurs)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example:
+              {
+                format: json,
+                content: '{"results":[{"phase":"Arbre","participants":["A","B"],"scores":[2,0]}]}',
+              }
+      responses:
+        '201':
+          description: Importé
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ImportPreview' }
+                  - { type: object, properties: { importId: { type: string } } }
+
+  /tournaments/{tournamentId}/file-imports/{importId}/undo:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: importId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Import de fichier]
+      summary: Annuler le dernier import (retour à l'état d'avant)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Annulé }
+        '409':
+          {
+            description: Ce n'est pas le dernier import,
+            ou le tournoi a été lancé depuis l'ajout de participants,
+          }
+
 components:
   parameters:
     tournamentId: { name: tournamentId, in: path, required: true, schema: { type: string } }
@@ -718,6 +775,19 @@ components:
                     participantId: { type: string }
                     key: { type: string }
                     value: { oneOf: [{ type: string }, { type: number }] }
+    ImportPreview:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            { type: object, properties: { location: { type: string }, message: { type: string } } }
+        participantsAdded: { type: array, items: { type: string } }
+        participantsUpdated: { type: array, items: { type: string } }
+        results:
+          type: array
+          items:
+            { type: object, properties: { location: { type: string }, summary: { type: string } } }
 
   responses:
     BadRequest:

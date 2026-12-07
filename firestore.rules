@@ -38,6 +38,11 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Historique des imports de fichiers : admins uniquement.
+    match /fileImports/{importId} {
+      allow read: if isAdmin();
+    }
+
     // tournamentSecrets (codes d'invitation) et teamInvites (liens d'équipe) : jamais lus
     // directement, uniquement à travers l'API.
   }

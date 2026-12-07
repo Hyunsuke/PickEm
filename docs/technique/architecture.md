@@ -16,7 +16,7 @@ Ce document décrit comment le code est organisé et **ce qui existe déjà et p
 
 - **Toutes les écritures passent par l'API Express.** C'est elle qui vérifie les permissions, verrouille les pronostics sur l'horloge du serveur, écrit le journal d'audit et lance les recalculs.
 - **Les clients (web, mobile, dashboard) ne font que lire Firestore**, avec des écoutes en temps réel (`onSnapshot`).
-- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics) ; profil et notifications (leur propriétaire) ; journal d'audit (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
+- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics) ; profil et notifications (leur propriétaire) ; journal d'audit et imports de fichiers (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
 - Les données externes entrent par des **connecteurs** (dossier `backend/src/connectors/`).
 
 ## Arborescence
@@ -44,7 +44,8 @@ backend/
 │   │   ├── store.ts          Chargement d'un tournoi, refreshTournament (recalcul)
 │   │   ├── routes.ts         Création, étapes, duplication / modèles, lancement
 │   │   ├── registrations.ts  Inscriptions, liste d'attente, équipes, check-in, modération
-│   │   └── matches.ts        Planning, appel, scores, double confirmation, litiges, forfaits
+│   │   ├── matches.ts        Planning, appel, scores, double confirmation, litiges, forfaits
+│   │   └── fileImport/       Import CSV / JSON : lecture, aperçu, import, annulation
 │   ├── imports/
 │   │   ├── routes.ts         Routes admin /imports
 │   │   └── sync.ts           Import, synchronisation, mode dégradé
@@ -82,11 +83,11 @@ frontend/src/
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
     ├── +layout.svelte        Navigation, lien d'évitement, focus visible
-    ├── connexion/, inscription/, profil/, notifications/  Comptes
+    ├── connexion/, inscription/, profil/, notifications/
+    ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
-    ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
-    └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants, matchs
+    └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants, matchs, import
 ```
 
 À savoir sur **SvelteKit 3** : on importe `#lib/fichier.ts` (avec l'extension, `$lib` n'existe plus) et les variables d'environnement se déclarent dans `src/env.ts`, puis s'importent depuis `$app/env/public`.
@@ -119,7 +120,7 @@ résultat enregistré
 
 **Règle :** cette suite sera regroupée dans **une seule fonction** (par exemple `onResultsChanged(tournamentId)`), que tout le monde appelle après avoir écrit un résultat. Personne ne réimplémente la chaîne dans son coin. Si une étape change (par exemple l'ajout des badges), on ne la modifie qu'à un seul endroit.
 
-C'est `onResultsChanged(tournamentId, actorId?)` dans [`backend/src/results/onResultsChanged.ts`](../../backend/src/results/onResultsChanged.ts). Elle est appelée par toutes les routes qui écrivent un résultat (saisie, double confirmation, litige, forfait, disqualification, lancement) et à la fin de `syncTournament`. Étape 1 en place : l'arbre (`refreshTournament`, qui ne fait rien pour un tournoi importé). Les étapes pronostics / Pick'em / classements s'y ajoutent.
+C'est `onResultsChanged(tournamentId, actorId?)` dans [`backend/src/results/onResultsChanged.ts`](../../backend/src/results/onResultsChanged.ts). Elle est appelée par toutes les routes qui écrivent un résultat (saisie, double confirmation, litige, forfait, disqualification, import de fichier, lancement) et à la fin de `syncTournament`. Étape 1 en place : l'arbre (`refreshTournament`, qui ne fait rien pour un tournoi importé). Les étapes pronostics / Pick'em / classements s'y ajoutent.
 
 ## Tournois importés : lecture seule
 
