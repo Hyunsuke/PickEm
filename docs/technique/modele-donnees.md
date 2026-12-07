@@ -19,6 +19,7 @@ tournaments/{tournamentId}
   ├── participants/{participantId}
   └── matches/{matchId}            (les manches sont dans le match)
 auditLog/{entryId}
+tournamentSecrets/{tournamentId}   (code d'invitation — jamais lu par les clients)
 ```
 
 Les collections pour les pronostics, les Pick'em, les classements et les groupes sont à préciser (voir la fin du document).
@@ -38,7 +39,26 @@ Les collections pour les pronostics, les Pick'em, les classements et les groupes
 | `lastSyncedAt` | Timestamp \| null                       | Dernière synchronisation réussie (imports seulement).                               |
 | `syncError`    | string \| null                          | Dernière erreur de synchronisation, affichée à l'admin (imports seulement).         |
 
-Champs des tournois internes (lieu, visibilité, règlement, solo/équipe, inscriptions, check-in…) : **à préciser** par la personne 1.
+Champs des tournois internes (`source: 'internal'`, `readOnly: false`). Schéma de validation : `tournamentSchema` dans [`backend/src/tournaments/model.ts`](../../backend/src/tournaments/model.ts).
+
+| Champ             | Type                                                                        | Description                                                                                 |
+| ----------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `gameId`          | string                                                                      | Jeu (`games/{gameId}`) ; `game` reprend son nom.                                            |
+| `endAt`           | Timestamp \| null                                                           | Fin prévue.                                                                                 |
+| `location`        | `{ mode: 'online' \| 'onsite' \| 'hybrid', address: string \| null }`       | Lieu. Adresse obligatoire en présentiel ou mixte.                                           |
+| `visibility`      | `'public' \| 'invite'`                                                      | Sur invitation : non listé, inscription avec le code de `tournamentSecrets/{id}`.           |
+| `description`     | string                                                                      | Présentation.                                                                               |
+| `rules`           | string                                                                      | Règlement.                                                                                  |
+| `participantType` | `'solo' \| 'team'`                                                          |                                                                                             |
+| `teamSize`        | `{ min, max }` \| null                                                      | Équipes : `min` titulaires, `max` membres au total (titulaires + remplaçants).              |
+| `registration`    | `{ mode: 'open' \| 'approval', maxParticipants: number, closesAt }`         | Au-delà de `maxParticipants` : liste d'attente.                                             |
+| `customFields`    | `{ key, label, type: 'text' \| 'number' \| 'choice', required, choices }[]` | Champs demandés à l'inscription (pseudo en jeu, rang…). Valeurs dans `participants.fields`. |
+| `checkIn`         | `{ opensAt, closesAt }` \| null                                             | Plage de check-in, avant `startAt`.                                                         |
+| `isTemplate`      | boolean                                                                     | Modèle pour tournois récurrents : jamais lancé ni listé ; on le duplique.                   |
+| `createdBy`       | string                                                                      | uid de l'admin.                                                                             |
+| `startedAt`       | Timestamp                                                                   | Date du lancement (génération des matchs).                                                  |
+
+`status` : `upcoming` jusqu'au lancement, `ongoing` ensuite, `finished` quand toutes les étapes sont terminées (calculé par le moteur).
 
 ## `tournaments/{id}/phases/{phaseId}`
 
@@ -50,7 +70,13 @@ Une phase = une étape du tournoi (poules, puis arbre final…).
 | `order`  | number                                                                                         | Ordre de la phase dans le tournoi.      |
 | `format` | `'single_elimination' \| 'double_elimination' \| 'round_robin' \| 'swiss' \| 'ffa' \| 'other'` | `'other'` = format importé non reconnu. |
 
-Réglages (BO, barème, départage, seeding, qualifications) : **à préciser** par la personne 1.
+Champs supplémentaires des tournois internes (schéma : `phaseSchema` dans `model.ts`, détail des formats dans [formats.md](formats.md)) :
+
+| Champ           | Type                                                                | Description                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `settings`      | objet                                                               | `bestOf`, `bestOfByRound` (`{ "3": 5 }`), `points` (`win`/`draw`/`loss`), `placementPoints` (FFA), `tiebreakers`, `seeding` (`auto`/`manual`), `groupCount`, `swissRounds`, `lobbySize`, `ffaRounds`, `grandFinalReset`. |
+| `qualification` | `{ fromPhaseId, perGroup, pairing: 'cross' \| 'standard' }` \| null | D'où viennent les participants de l'étape (null pour la première).                                                                                                                                                       |
+| `status`        | `'pending' \| 'ongoing' \| 'finished'`                              | Calculé par le moteur.                                                                                                                                                                                                   |
 
 ## `tournaments/{id}/participants/{participantId}`
 

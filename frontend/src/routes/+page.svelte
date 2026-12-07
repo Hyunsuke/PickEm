@@ -3,4 +3,7 @@
 </svelte:head>
 
 <h1>PickEm</h1>
-<p class="card">Tournois et pronostics en direct.</p>
+<div class="card">
+  <p>Tournois et pronostics en direct.</p>
+  <p><a href="/tournois">Voir les tournois</a></p>
+</div>

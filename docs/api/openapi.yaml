@@ -23,6 +23,8 @@ tags:
   - name: Comptes
   - name: Jeux
     description: Jeux et statistiques relevées à chaque manche. Réservé aux administrateurs.
+  - name: Tournois
+    description: Tournois internes (création, étapes, modèles, lancement). Réservé aux administrateurs.
 
 paths:
   /health:
@@ -213,7 +215,124 @@ paths:
       responses:
         '204': { description: Supprimé }
 
+  /tournaments:
+    post:
+      tags: [Tournois]
+      summary: Créer un tournoi interne
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              name: LAN d'hiver
+              gameId: abc
+              startAt: '2027-01-20T18:00:00Z'
+              endAt: null
+              location: { mode: onsite, address: '12 rue de la Paix, Lille' }
+              visibility: public
+              description: ''
+              rules: ''
+              participantType: team
+              teamSize: { min: 5, max: 7 }
+              registration: { mode: open, maxParticipants: 16, closesAt: null }
+              customFields:
+                [{ key: rang, label: Rang, type: choice, required: true, choices: [Or, Platine] }]
+              checkIn: { opensAt: '2027-01-20T17:00:00Z', closesAt: '2027-01-20T17:45:00Z' }
+              isTemplate: false
+      responses:
+        '201':
+          description: Tournoi créé (inviteCode si sur invitation)
+          content:
+            application/json:
+              example: { id: Xb12, inviteCode: null }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /tournaments/{tournamentId}:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    put:
+      tags: [Tournois]
+      summary: Modifier la configuration (même corps que la création)
+      description: Après le lancement, le type de participants et la taille des équipes ne changent plus (409).
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Modifié }
+        '403': { description: Tournoi importé (lecture seule) }
+    delete:
+      tags: [Tournois]
+      summary: Supprimer un tournoi pas encore lancé
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Supprimé }
+        '409': { description: Déjà lancé }
+
+  /tournaments/{tournamentId}/admin:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    get:
+      tags: [Tournois]
+      summary: Code d'invitation d'un tournoi sur invitation
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Code
+          content:
+            application/json:
+              example: { inviteCode: k3Jx9QaZ }
+
+  /tournaments/{tournamentId}/phases:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    put:
+      tags: [Tournois]
+      summary: Remplacer les étapes (avant le lancement)
+      description: |
+        Formats : single_elimination, double_elimination, round_robin, swiss, ffa (détail : docs/technique/formats.md).
+        `qualification.fromPhase` = index d'une étape précédente de la liste (poules, suisse ou FFA).
+        Erreurs par champ : `fields["1.qualification"]`…
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example:
+              - name: Poules
+                format: round_robin
+                settings:
+                  {
+                    bestOf: 1,
+                    groupCount: 4,
+                    points: { win: 3, draw: 1, loss: 0 },
+                    tiebreakers: [head_to_head, game_difference, seed],
+                    seeding: auto,
+                  }
+                qualification: null
+              - name: Phase finale
+                format: single_elimination
+                settings: { bestOf: 3, bestOfByRound: { '3': 5 } }
+                qualification: { fromPhase: 0, perGroup: 2, pairing: cross }
+      responses:
+        '200':
+          description: Étapes enregistrées
+          content:
+            application/json:
+              example: { phaseIds: [phase1, phase2] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /tournaments/{tournamentId}/duplicate:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Tournois]
+      summary: Dupliquer (ou créer depuis un modèle, ou enregistrer comme modèle)
+      description: Copie la configuration et les étapes, sans participants ni matchs.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { name: LAN de février, startAt: '2027-02-20T18:00:00Z', asTemplate: false }
+      responses:
+        '201': { description: 'Nouveau tournoi : { id }' }
+
 components:
+  parameters:
+    tournamentId: { name: tournamentId, in: path, required: true, schema: { type: string } }
   securitySchemes:
     firebaseToken:
       type: http

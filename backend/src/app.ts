@@ -4,6 +4,7 @@ import { db } from './firebase.js';
 import { HttpError } from './errors.js';
 import { gamesRouter } from './games/routes.js';
 import { importsRouter } from './imports/routes.js';
+import { tournamentsRouter } from './tournaments/routes.js';
 import { usersRouter } from './users/routes.js';
 
 export const app = express();
@@ -17,6 +18,7 @@ app.get('/health', async (_req, res) => {
 
 app.use('/imports', importsRouter);
 app.use('/games', gamesRouter);
+app.use('/tournaments', tournamentsRouter);
 app.use(usersRouter);
 
 // Gestionnaire d'erreurs : une HttpError garde son code, le reste devient une erreur 500.

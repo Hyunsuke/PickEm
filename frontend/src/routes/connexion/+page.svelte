@@ -15,7 +15,7 @@
     loading = true;
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      await goto(page.url.searchParams.get('redirect') ?? '/');
+      await goto(page.url.searchParams.get('redirect') ?? '/tournois');
     } catch (e) {
       const code = (e as { code?: string }).code;
       error =

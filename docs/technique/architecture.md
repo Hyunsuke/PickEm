@@ -35,7 +35,10 @@ backend/
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
 │   ├── games/routes.ts       Jeux et statistiques (admin)
 │   ├── tournaments/
-│   │   └── engine/           Moteur des formats (fonctions pures) — voir formats.md
+│   │   ├── engine/           Moteur des formats (fonctions pures) — voir formats.md
+│   │   ├── model.ts          Schémas de validation et forme des documents
+│   │   ├── store.ts          Chargement d'un tournoi complet
+│   │   └── routes.ts         Création, étapes, duplication / modèles
 │   ├── imports/
 │   │   ├── routes.ts         Routes admin /imports
 │   │   └── sync.ts           Import, synchronisation, mode dégradé
@@ -59,15 +62,19 @@ frontend/src/
 │   ├── api.ts                Appels à l'API avec le jeton de l'utilisateur
 │   ├── types.ts              Forme des documents Firestore + libellés + formatDate
 │   ├── matches.ts            Rangement des matchs par phase → poule → tour (fonction pure, testée)
+│   ├── live.svelte.ts        LiveTournament : écoute en temps réel d'un tournoi complet
+│   ├── tournamentForm.ts     Formulaire de tournoi ↔ corps de l'API (testé)
 │   └── components/
-│       └── SourceInfo.svelte Lien vers la source + état de synchro d'un tournoi importé
+│       ├── SourceInfo.svelte Lien vers la source + état de synchro d'un tournoi importé
+│       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte  Administration
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
     ├── +layout.svelte        Navigation, lien d'évitement, focus visible
     ├── connexion/, inscription/, profil/  Comptes
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
-    └── tournois/[id]/        Page d'un tournoi en vue liste (minimale, à compléter par la personne 1)
+    ├── tournois/             Liste publique ; [id]/ page d'un tournoi
+    └── admin/tournois/       Tournois internes : création, [id]/ configuration
 ```
 
 À savoir sur **SvelteKit 3** : on importe `#lib/fichier.ts` (avec l'extension, `$lib` n'existe plus) et les variables d'environnement se déclarent dans `src/env.ts`, puis s'importent depuis `$app/env/public`.
@@ -164,6 +171,7 @@ Fonctionnement :
 | `requireAdmin`, `requireUser`, `currentUser`   | `backend/src/auth.ts`                      | Middlewares à mettre sur toute route protégée ; `currentUser(res)` dans la route.                                                                                                                                |
 | `parse(schema, body)`                          | `backend/src/validation.ts`                | Valider un corps de requête avec zod : erreur 400 avec un message par champ (`fields`), en français.                                                                                                             |
 | `audit(action, userId, tournamentId, details)` | `backend/src/audit.ts`                     | Journaliser une action sensible.                                                                                                                                                                                 |
+| `loadTournament`                               | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs).                                                                                                                                                       |
 | Moteur de formats                              | `backend/src/tournaments/engine/`          | `generatePhase`, `resolveTournament`, `computeStandings` : fonctions pures (utiles au simulateur).                                                                                                               |
 | `HttpError`                                    | `backend/src/errors.ts`                    | Renvoyer une erreur avec un code HTTP depuis une route (voir « Gestion des erreurs »).                                                                                                                           |
 | Types du modèle importé                        | `backend/src/connectors/types.ts`          | `TournamentStatus`, `PhaseFormat`, `ImportedMatch`… plutôt que redéfinir ces types.                                                                                                                              |
@@ -176,6 +184,7 @@ Fonctionnement :
 | `auth`, `db` (navigateur)                      | `frontend/src/lib/firebase.ts`             | Lire Firestore en temps réel, se connecter.                                                                                                                                                                      |
 | `session`                                      | `frontend/src/lib/session.svelte.ts`       | Savoir qui est connecté (`session.user`, `session.ready`).                                                                                                                                                       |
 | `api(path, { method, body })`                  | `frontend/src/lib/api.ts`                  | Tout appel à l'API (ajoute le jeton, renvoie des erreurs lisibles). `fieldError(error, 'champ')` : message à afficher sous un champ.                                                                             |
+| `LiveTournament`                               | `frontend/src/lib/live.svelte.ts`          | Écouter un tournoi complet en temps réel (`live.watch(id)` dans un `$effect`), `live.nameOf(id)`.                                                                                                                |
 | Types, `STATUS_LABELS`, `formatDate`           | `frontend/src/lib/types.ts`                | Typer les documents Firestore et afficher statuts et dates en français.                                                                                                                                          |
 | `groupMatches(phases, matches)`                | `frontend/src/lib/matches.ts`              | Ranger les matchs par phase → poule → tour (vue liste d'un arbre, dashboard…).                                                                                                                                   |
 | `SourceInfo`                                   | `frontend/src/lib/components/`             | Sur toute page qui affiche un tournoi importé.                                                                                                                                                                   |
