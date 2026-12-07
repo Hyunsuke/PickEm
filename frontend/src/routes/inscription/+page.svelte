@@ -29,7 +29,7 @@
       }
       await api('/me', { method: 'PUT', body: { displayName, role } });
       await refreshRole();
-      await goto(page.url.searchParams.get('redirect') ?? '/');
+      await goto(page.url.searchParams.get('redirect') ?? '/tournois');
     } catch (e) {
       const code = (e as { code?: string }).code;
       if (code === 'auth/email-already-in-use') {

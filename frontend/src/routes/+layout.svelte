@@ -19,8 +19,9 @@
   <nav class="container" aria-label="Navigation principale">
     <a class="brand" href="/">PickEm</a>
     <ul>
-      <li><a href="/">Accueil</a></li>
+      <li><a href="/tournois">Tournois</a></li>
       {#if session.role === 'admin'}
+        <li><a href="/admin/tournois">Gérer les tournois</a></li>
         <li><a href="/admin/jeux">Jeux</a></li>
         <li><a href="/admin/imports">Importer de start.gg</a></li>
       {/if}

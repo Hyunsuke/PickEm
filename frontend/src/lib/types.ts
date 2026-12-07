@@ -1,8 +1,17 @@
 // Forme des documents Firestore lus par le web.
 // Référence : docs/technique/modele-donnees.md (même forme que backend/src/connectors/types.ts).
+// Les champs facultatifs (?) n'existent que pour les tournois internes.
 import type { Timestamp } from 'firebase/firestore';
 
 export type Status = 'upcoming' | 'ongoing' | 'finished';
+
+export interface CustomField {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'choice';
+  required: boolean;
+  choices: string[];
+}
 
 export interface Tournament {
   id: string;
@@ -15,6 +24,35 @@ export interface Tournament {
   sourceUrl: string | null;
   lastSyncedAt: Timestamp | null;
   syncError: string | null;
+  // Tournois internes
+  gameId?: string;
+  endAt?: Timestamp | null;
+  location?: { mode: 'online' | 'onsite' | 'hybrid'; address: string | null };
+  visibility?: 'public' | 'invite';
+  description?: string;
+  rules?: string;
+  participantType?: 'solo' | 'team';
+  teamSize?: { min: number; max: number } | null;
+  registration?: { mode: 'open' | 'approval'; maxParticipants: number; closesAt: Timestamp | null };
+  customFields?: CustomField[];
+  checkIn?: { opensAt: Timestamp; closesAt: Timestamp } | null;
+  isTemplate?: boolean;
+}
+
+export type Tiebreaker = 'head_to_head' | 'game_difference' | 'games_won' | 'buchholz' | 'seed';
+
+export interface PhaseSettings {
+  bestOf: number;
+  bestOfByRound: Record<string, number>;
+  points: { win: number; draw: number; loss: number };
+  placementPoints: number[];
+  tiebreakers: Tiebreaker[];
+  seeding: 'auto' | 'manual';
+  groupCount: number;
+  swissRounds: number | null;
+  lobbySize: number | null;
+  ffaRounds: number;
+  grandFinalReset: boolean;
 }
 
 export interface Phase {
@@ -22,6 +60,10 @@ export interface Phase {
   name: string;
   order: number;
   format: string;
+  // Tournois internes
+  settings?: PhaseSettings;
+  qualification?: { fromPhaseId: string; perGroup: number; pairing: 'cross' | 'standard' } | null;
+  status?: 'pending' | 'ongoing' | 'finished';
 }
 
 export interface Participant {
@@ -29,6 +71,11 @@ export interface Participant {
   name: string;
   seed: number | null;
   placement: number | null;
+}
+
+export interface Slot {
+  participantId: string | null;
+  score: number | null;
 }
 
 export interface Match {
@@ -40,7 +87,8 @@ export interface Match {
   status: Status;
   winnerId: string | null;
   forfeit: boolean;
-  slots: { participantId: string | null; score: number | null }[];
+  slots: Slot[];
+  startAt?: Timestamp | null;
 }
 
 export interface GameStat {
@@ -63,7 +111,37 @@ export const STATUS_LABELS: Record<Status, string> = {
   finished: 'Terminé',
 };
 
-export const SOURCE_LABELS: Record<string, string> = { startgg: 'start.gg' };
+export const SOURCE_LABELS: Record<string, string> = { startgg: 'start.gg', internal: 'PickEm' };
 
-export const formatDate = (date: Timestamp | null) =>
+export const FORMAT_LABELS: Record<string, string> = {
+  single_elimination: 'Élimination simple',
+  double_elimination: 'Double élimination',
+  round_robin: 'Poules (round robin)',
+  swiss: 'Ronde suisse',
+  ffa: 'FFA (chacun pour soi)',
+  other: 'Autre format',
+};
+
+export const LOCATION_LABELS = { online: 'En ligne', onsite: 'En présentiel', hybrid: 'Mixte' };
+
+export const TIEBREAKER_LABELS: Record<Tiebreaker, string> = {
+  head_to_head: 'Confrontation directe',
+  game_difference: 'Différence de manches',
+  games_won: 'Manches gagnées',
+  buchholz: 'Buchholz (force des adversaires)',
+  seed: 'Seed',
+};
+
+export const formatDate = (date: Timestamp | null | undefined) =>
   date ? date.toDate().toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+
+/** Valeur pour un champ <input type="datetime-local"> (heure locale). */
+export function toLocalInput(date: Timestamp | Date | null | undefined) {
+  if (!date) return '';
+  const d = date instanceof Date ? date : date.toDate();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Valeur d'un champ datetime-local → date ISO pour l'API (null si vide). */
+export const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null);
