@@ -1,4 +1,4 @@
-<!-- Configuration d'un tournoi interne, code d'invitation (admin). -->
+<!-- Configuration d'un tournoi interne, lancement, code d'invitation (admin). -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -29,6 +29,10 @@
 
   const t = $derived(live.tournament);
   const started = $derived(live.matches.length > 0);
+  const players = $derived(
+    live.participants.filter((p) => ['registered', 'checked_in'].includes(p.status ?? '')).length,
+  );
+
   async function run(action: () => Promise<string>) {
     busy = true;
     error = '';
@@ -41,6 +45,17 @@
       busy = false;
     }
   }
+
+  const start = () => {
+    const warning = t?.checkIn
+      ? 'Le check-in sera clos : les inscrits sans check-in seront remplacés par la liste d’attente. '
+      : '';
+    if (!confirm(`${warning}Lancer le tournoi et générer les matchs ?`)) return;
+    return run(async () => {
+      const r = await api<{ matches: number }>(`/tournaments/${id}/start`, { method: 'POST' });
+      return `Tournoi lancé : ${r.matches} matchs générés.`;
+    });
+  };
 
   const remove = () => {
     if (!confirm('Supprimer définitivement ce tournoi ?')) return;
@@ -72,22 +87,37 @@
     </h1>
     <AdminTournamentNav {id} name={t.name} />
 
-    <section class="card" aria-labelledby="manage-title">
-      <h2 id="manage-title">Gestion</h2>
-      {#if inviteCode}
-        <p>
-          Tournoi sur invitation. Lien à partager :
-          <code>{page.url.origin}/tournois/{id}?code={inviteCode}</code>
-        </p>
-      {/if}
-      {#if !started}
-        <button type="button" class="secondary" disabled={busy} onclick={remove}
-          >Supprimer le tournoi</button
-        >
-      {/if}
-      <p role="status">{message}</p>
-      {#if error}<p class="error" role="alert">{error}</p>{/if}
-    </section>
+    {#if !t.isTemplate}
+      <section class="card" aria-labelledby="launch-title">
+        <h2 id="launch-title">Lancement</h2>
+        {#if started}
+          <p>
+            Tournoi lancé. Suivez les matchs dans <a href="/admin/tournois/{id}/matchs"
+              >Matchs et litiges</a
+            >.
+          </p>
+        {:else}
+          <p>
+            {players} participant(s) inscrit(s). Le lancement clôt les inscriptions et génère toutes les
+            étapes.
+          </p>
+          <div class="actions">
+            <button type="button" disabled={busy} onclick={start}>Lancer le tournoi</button>
+            <button type="button" class="secondary" disabled={busy} onclick={remove}
+              >Supprimer le tournoi</button
+            >
+          </div>
+        {/if}
+        {#if inviteCode}
+          <p>
+            Tournoi sur invitation. Lien à partager :
+            <code>{page.url.origin}/tournois/{id}?code={inviteCode}</code>
+          </p>
+        {/if}
+        <p role="status">{message}</p>
+        {#if error}<p class="error" role="alert">{error}</p>{/if}
+      </section>
+    {/if}
 
     {#key t.id}
       <TournamentEditor
