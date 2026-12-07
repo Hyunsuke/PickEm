@@ -25,6 +25,8 @@ tags:
     description: Jeux et statistiques relevées à chaque manche. Réservé aux administrateurs.
   - name: Tournois
     description: Tournois internes (création, étapes, modèles, lancement). Réservé aux administrateurs.
+  - name: Inscriptions
+    description: Inscriptions solo ou en équipe, liste d'attente, invitations, check-in.
 
 paths:
   /health:
@@ -329,6 +331,156 @@ paths:
             example: { name: LAN de février, startAt: '2027-02-20T18:00:00Z', asTemplate: false }
       responses:
         '201': { description: 'Nouveau tournoi : { id }' }
+
+  /tournaments/{tournamentId}/registrations:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: S'inscrire (solo) ou inscrire son équipe (capitaine)
+      description: Statut renvoyé — registered, waitlist (complet) ou pending (validation par l'admin). Réservé aux joueurs.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { teamName: Les Rapides, fields: { rang: Or }, inviteCode: null }
+      responses:
+        '201':
+          description: Inscrit
+          content:
+            application/json:
+              example: { participantId: p1, status: registered, inviteToken: 'q8Zk…' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { description: Spectateur, ou code d'invitation incorrect }
+        '409': { description: Déjà inscrit, inscriptions closes ou tournoi commencé }
+
+  /tournaments/{tournamentId}/registrations/me:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    get:
+      tags: [Inscriptions]
+      summary: Mon inscription (avec le lien d'invitation si je suis capitaine)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Participant + inviteToken }
+        '404': { description: Pas inscrit }
+    delete:
+      tags: [Inscriptions]
+      summary: Se désinscrire (capitaine) ou quitter l'équipe (membre)
+      description: La place libérée revient au premier de la liste d'attente.
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Fait }
+
+  /tournaments/{tournamentId}/teams/join:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: Rejoindre une équipe avec le lien d'invitation
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { token: 'q8Zk…' }
+      responses:
+        '200':
+          description: Membre ajouté (titulaire tant qu'il manque des titulaires, puis remplaçant)
+          content:
+            application/json:
+              example: { participantId: p1, role: starter }
+        '409': { description: Équipe complète ou déjà inscrit }
+
+  /tournaments/{tournamentId}/teams/{participantId}/members/{userId}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+      - { name: userId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Inscriptions]
+      summary: Le capitaine passe un membre titulaire ou remplaçant
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { role: sub }
+      responses:
+        '200': { description: Effectif mis à jour }
+    delete:
+      tags: [Inscriptions]
+      summary: Le capitaine retire un membre
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Retiré }
+
+  /tournaments/{tournamentId}/check-in:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: Faire son check-in (pendant la plage horaire ; capitaine pour une équipe)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Check-in enregistré (waitlist si en liste d'attente)
+          content:
+            application/json:
+              example: { status: checked_in }
+        '409': { description: Check-in fermé, ou pas assez de titulaires }
+
+  /tournaments/{tournamentId}/check-in/close:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Inscriptions]
+      summary: Clore le check-in (admin) — absents remplacés par la liste d'attente
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Clos }
+
+  /tournaments/{tournamentId}/participants/{participantId}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Inscriptions]
+      summary: Corriger un nom ou fixer un seed (admin ; seed avant le lancement)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { seed: 1 }
+      responses:
+        '200': { description: Modifié }
+
+  /tournaments/{tournamentId}/participants/{participantId}/decision:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Inscriptions]
+      summary: Accepter ou refuser une inscription en attente (admin)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { decision: approve }
+      responses:
+        '200':
+          description: Nouveau statut
+          content:
+            application/json:
+              example: { status: registered }
+
+  /tournaments/{tournamentId}/participants/{participantId}/disqualify:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: participantId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Inscriptions]
+      summary: Retirer un participant avant le lancement — journalisé
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { reason: Triche avérée }
+      responses:
+        '200': { description: Retiré ; sa place revient à la liste d'attente }
 
 components:
   parameters:

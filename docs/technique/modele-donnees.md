@@ -19,7 +19,9 @@ tournaments/{tournamentId}
   ├── participants/{participantId}
   └── matches/{matchId}            (les manches sont dans le match)
 auditLog/{entryId}
+notifications/{notificationId}
 tournamentSecrets/{tournamentId}   (code d'invitation — jamais lu par les clients)
+teamInvites/{token}                (liens d'invitation d'équipe — jamais lus par les clients)
 ```
 
 Les collections pour les pronostics, les Pick'em, les classements et les groupes sont à préciser (voir la fin du document).
@@ -88,7 +90,19 @@ Un participant = un joueur solo **ou** une équipe.
 | `seed`      | number \| null | Tête de série.                    |
 | `placement` | number \| null | Classement final (1 = vainqueur). |
 
-Lien vers les comptes et les équipes (`userId`, `teamId`…) : **à préciser** par la personne 1.
+Champs supplémentaires des tournois internes (`ParticipantDoc` dans `model.ts`). **Une équipe est un participant** : ses membres sont dans le document.
+
+| Champ          | Type                                                           | Description                                                                                       |
+| -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `status`       | voir ci-dessous                                                | État de l'inscription.                                                                            |
+| `memberIds`    | string[]                                                       | uid des comptes liés (le joueur solo, ou les membres de l'équipe). Pour retrouver « mes » matchs. |
+| `captainId`    | string \| null                                                 | Capitaine (équipes).                                                                              |
+| `members`      | `{ userId: string \| null, name, role: 'starter' \| 'sub' }[]` | Effectif. `userId` null pour un participant importé par fichier (sans compte).                    |
+| `fields`       | `{ [key]: string \| number }`                                  | Valeurs des champs personnalisés.                                                                 |
+| `registeredAt` | Timestamp                                                      | Ordre de la liste d'attente.                                                                      |
+| `checkedInAt`  | Timestamp \| null                                              |                                                                                                   |
+
+Statuts : `pending` (attend la validation de l'admin), `registered`, `waitlist`, `checked_in`, `absent` (check-in manqué, remplacé), `withdrawn`, `rejected`, `disqualified`. Seuls `registered` et `checked_in` occupent une place ; au lancement, seuls les `checked_in` jouent si un check-in est prévu.
 
 ## `tournaments/{id}/matches/{matchId}`
 
@@ -134,12 +148,15 @@ Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'`
 
 ## `auditLog/{entryId}`
 
-Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement. Actions : `role_change`. Chaque fonctionnalité ajoute les siennes dans le type `AuditAction` (correction de score, décision de litige, création et résolution de Pick'em…).
+Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement. Actions : `role_change`, `participant_removed`. Chaque fonctionnalité ajoute les siennes dans le type `AuditAction` (correction de score, décision de litige, création et résolution de Pick'em…).
+
+## `notifications/{notificationId}`
+
+`userId`, `tournamentId`, `matchId`, `type` (`registration_update` : inscription acceptée, refusée, place libérée), `message` (en français, prêt à afficher), `read`, `at`. Écrites avec `notify()` (`backend/src/notifications.ts`). Chacun ne lit que les siennes ; l'application mobile peut s'en servir pour ses notifications.
 
 ## À préciser plus tard
 
-| Données                                      | Responsable |
-| -------------------------------------------- | ----------- |
-| Inscriptions, équipes, invitations, check-in | Personne 1  |
-| Pronostics, classements, groupes, badges     | Personne 3  |
-| Questions et réponses Pick'em                | Personne 2  |
+| Données                                  | Responsable |
+| ---------------------------------------- | ----------- |
+| Pronostics, classements, groupes, badges | Personne 3  |
+| Questions et réponses Pick'em            | Personne 2  |
