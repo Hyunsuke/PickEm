@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { app, as, auditActions, store } from '../helpers/api.js';
+import { app, as, auditActions, hours, store } from '../helpers/api.js';
 import { createTournament, docsOf, participantId, register } from './apiHelpers.js';
 
 beforeEach(() => store.docs.clear());
@@ -170,5 +170,43 @@ describe('équipes', () => {
       .send({ token: 'faux' });
     expect(res.status).toBe(404);
     expect(res.body.error).toMatch(/capitaine/);
+  });
+});
+
+describe('check-in', () => {
+  it('à la clôture, les absents sont remplacés par la liste d’attente qui a fait son check-in', async () => {
+    const id = await createTournament({
+      registration: { mode: 'open', maxParticipants: 2 },
+      checkIn: { opensAt: hours(-1), closesAt: hours(1) },
+    });
+    await register(id, ['u1', 'u2', 'u3', 'u4']);
+    await request(app).post(`/tournaments/${id}/check-in`).set(as('u1'));
+    await request(app).post(`/tournaments/${id}/check-in`).set(as('u4')); // en liste d'attente
+    const res = await request(app).post(`/tournaments/${id}/check-in/close`).set(as('admin'));
+    expect(res.status).toBe(200);
+    const status = Object.fromEntries(docsOf(id, 'participants').map((p) => [p.name, p.status]));
+    expect(status).toEqual({ U1: 'checked_in', U2: 'absent', U3: 'waitlist', U4: 'checked_in' });
+  });
+
+  it('check-in refusé en dehors de la plage horaire', async () => {
+    const id = await createTournament({ checkIn: { opensAt: hours(0.5), closesAt: hours(1) } });
+    await register(id, ['u1']);
+    const res = await request(app).post(`/tournaments/${id}/check-in`).set(as('u1'));
+    expect(res.status).toBe(409);
+  });
+
+  it('équipe : check-in refusé sans assez de titulaires', async () => {
+    const id = await createTournament({
+      participantType: 'team',
+      teamSize: { min: 2, max: 3 },
+      checkIn: { opensAt: hours(-1), closesAt: hours(1) },
+    });
+    await request(app)
+      .post(`/tournaments/${id}/registrations`)
+      .set(as('cap'))
+      .send({ teamName: 'Solo' });
+    const res = await request(app).post(`/tournaments/${id}/check-in`).set(as('cap'));
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/au moins 2 titulaires/);
   });
 });

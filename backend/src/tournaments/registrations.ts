@@ -1,5 +1,5 @@
 // Inscriptions (solo ou équipe), liste d'attente, validation par l'admin, équipes et
-// invitations par lien.
+// invitations par lien, check-in et remplacement des absents.
 
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
@@ -65,6 +65,21 @@ async function fillFromWaitlist(
  * Clôt le check-in : les inscrits sans check-in deviennent absents et sont remplacés par
  * les premiers de la liste d'attente qui ont fait leur check-in. Appelé au lancement.
  */
+export async function closeCheckIn(tournamentId: string) {
+  const tournament = await loadTournament(tournamentId);
+  const absent = tournament.participants.filter((p) => p.status === 'registered');
+  const batch = db.batch();
+  for (const p of absent) {
+    batch.set(
+      tournamentRef(tournamentId).collection('participants').doc(p.id),
+      { status: 'absent' },
+      { merge: true },
+    );
+  }
+  await batch.commit();
+  await fillFromWaitlist(tournamentId, 'checked_in');
+}
+
 function mine(participants: Stored<ParticipantDoc>[], uid: string) {
   return participants.find(
     (p) => p.memberIds?.includes(uid) && !['withdrawn', 'rejected'].includes(p.status),
@@ -294,7 +309,48 @@ registrationsRouter.delete<Params & { participantId: string; userId: string }>(
   },
 );
 
+// POST /tournaments/:id/check-in → check-in pendant la plage horaire
+registrationsRouter.post<Params>('/check-in', requireUser, async (req, res) => {
+  const user = currentUser(res);
+  const tournament = await openTournament(req.params.tournamentId);
+  const window = tournament.data.checkIn;
+  if (!window) throw new HttpError(409, 'Ce tournoi n’a pas de check-in');
+  const now = new Date();
+  if (now < toDate(window.opensAt)! || now > toDate(window.closesAt)!) {
+    throw new HttpError(409, 'Le check-in n’est pas ouvert en ce moment');
+  }
+  const participant = mine(tournament.participants, user.uid);
+  if (!participant || !['registered', 'waitlist', 'checked_in'].includes(participant.status)) {
+    throw new HttpError(404, 'Vous n’êtes pas inscrit (ou pas encore validé) à ce tournoi');
+  }
+  if (participant.captainId && participant.captainId !== user.uid) {
+    throw new HttpError(403, 'C’est le capitaine qui fait le check-in de l’équipe');
+  }
+  const size = tournament.data.teamSize;
+  const starters = participant.members.filter((m) => m.role === 'starter').length;
+  if (size && starters < size.min) {
+    throw new HttpError(
+      409,
+      `Il faut au moins ${size.min} titulaires pour faire le check-in (vous en avez ${starters})`,
+    );
+  }
+  // En liste d'attente, le check-in rend éligible au remplacement d'un absent.
+  const status = participant.status === 'waitlist' ? 'waitlist' : 'checked_in';
+  await tournamentRef(tournament.id)
+    .collection('participants')
+    .doc(participant.id)
+    .set({ status, checkedInAt: now }, { merge: true });
+  res.json({ status });
+});
+
 // --- Admin ---------------------------------------------------------------
+
+// POST /tournaments/:id/check-in/close → clôt le check-in maintenant
+registrationsRouter.post<Params>('/check-in/close', requireAdmin, async (req, res) => {
+  await openTournament(req.params.tournamentId);
+  await closeCheckIn(req.params.tournamentId);
+  res.json({ ok: true });
+});
 
 // POST /tournaments/:id/participants/:pid/decision { decision: 'approve' | 'reject' }
 registrationsRouter.post<Params & { participantId: string }>(
