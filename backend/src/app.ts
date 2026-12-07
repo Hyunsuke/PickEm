@@ -18,7 +18,9 @@ app.use('/imports', importsRouter);
 // Gestionnaire d'erreurs : une HttpError garde son code, le reste devient une erreur 500.
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof HttpError) {
-    res.status(error.status).json({ error: error.message });
+    res
+      .status(error.status)
+      .json({ error: error.message, ...(error.fields ? { fields: error.fields } : {}) });
     return;
   }
   console.error(error);
