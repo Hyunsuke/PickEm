@@ -6,6 +6,7 @@ import { assignSeeds } from './seeding.js';
 import type { EngineMatch, EnginePhase, Entrant } from './types.js';
 
 export * from './types.js';
+export { resolveTournament, groupStandings, type EngineParticipant } from './progress.js';
 export { computeStandings } from './standings.js';
 export { bracketSize, seedOrder, assignSeeds } from './seeding.js';
 
@@ -35,4 +36,52 @@ export function directEntrants(
     participantId: id,
     source: null,
   }));
+}
+
+/**
+ * Qualifiés d'une étape précédente. Les places sont connues tout de suite (« 1er de la
+ * poule A »), les noms seulement quand la poule est terminée.
+ *
+ * - 'cross' (2 qualifiés par poule, nombre de poules pair) : 1er de A contre 2e de B,
+ *   1er de B contre 2e de A, 1er de C contre 2e de D…
+ * - 'standard' : tous les 1ers, puis tous les 2es (en serpentin), etc.
+ */
+export function qualifiedEntrants(phase: EnginePhase, sourceMatches: EngineMatch[]): Entrant[] {
+  const qualification = phase.qualification!;
+  const groups = [...new Set(sourceMatches.map((match) => match.group))].sort((a, b) =>
+    (a ?? '').localeCompare(b ?? ''),
+  );
+  const source = (group: string | null, rank: number) => ({
+    type: 'qualified' as const,
+    phaseId: qualification.fromPhaseId,
+    group,
+    rank,
+  });
+  const entrants: Entrant[] = [];
+
+  if (
+    qualification.pairing === 'cross' &&
+    qualification.perGroup === 2 &&
+    groups.length % 2 === 0
+  ) {
+    const total = groups.length * 2;
+    groups.forEach((group, i) => {
+      entrants.push({ seed: i + 1, participantId: null, source: source(group, 1) });
+      const partner = i ^ 1; // A↔B, C↔D…
+      entrants.push({
+        seed: total + 1 - (partner + 1),
+        participantId: null,
+        source: source(group, 2),
+      });
+    });
+    return entrants;
+  }
+
+  let seed = 1;
+  for (let rank = 1; rank <= qualification.perGroup; rank++) {
+    const order = rank % 2 === 1 ? groups : [...groups].reverse();
+    for (const group of order)
+      entrants.push({ seed: seed++, participantId: null, source: source(group, rank) });
+  }
+  return entrants;
 }
