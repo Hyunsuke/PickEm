@@ -34,6 +34,8 @@ backend/
 │   ├── audit.ts              audit() : journal des actions sensibles
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
 │   ├── games/routes.ts       Jeux et statistiques (admin)
+│   ├── tournaments/
+│   │   └── engine/           Moteur des formats (fonctions pures) — voir formats.md
 │   ├── imports/
 │   │   ├── routes.ts         Routes admin /imports
 │   │   └── sync.ts           Import, synchronisation, mode dégradé
@@ -162,6 +164,7 @@ Fonctionnement :
 | `requireAdmin`, `requireUser`, `currentUser`   | `backend/src/auth.ts`                      | Middlewares à mettre sur toute route protégée ; `currentUser(res)` dans la route.                                                                                                                                |
 | `parse(schema, body)`                          | `backend/src/validation.ts`                | Valider un corps de requête avec zod : erreur 400 avec un message par champ (`fields`), en français.                                                                                                             |
 | `audit(action, userId, tournamentId, details)` | `backend/src/audit.ts`                     | Journaliser une action sensible.                                                                                                                                                                                 |
+| Moteur de formats                              | `backend/src/tournaments/engine/`          | `generatePhase`, `resolveTournament`, `computeStandings` : fonctions pures (utiles au simulateur).                                                                                                               |
 | `HttpError`                                    | `backend/src/errors.ts`                    | Renvoyer une erreur avec un code HTTP depuis une route (voir « Gestion des erreurs »).                                                                                                                           |
 | Types du modèle importé                        | `backend/src/connectors/types.ts`          | `TournamentStatus`, `PhaseFormat`, `ImportedMatch`… plutôt que redéfinir ces types.                                                                                                                              |
 | `Connector`                                    | `backend/src/connectors/types.ts`          | Pour écrire un nouveau connecteur.                                                                                                                                                                               |
