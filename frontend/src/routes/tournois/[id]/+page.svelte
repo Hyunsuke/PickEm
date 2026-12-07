@@ -72,7 +72,7 @@
   <p role="status">Chargement du tournoi…</p>
 {:else}
   <h1>{tournament.name}</h1>
-  <p>
+  <p class="muted">
     {tournament.game} · {STATUS_LABELS[tournament.status]} · début : {formatDate(
       tournament.startAt,
     )}
@@ -81,11 +81,11 @@
   <SourceInfo {tournament} />
 
   {#if standings.length}
-    <section aria-labelledby="standings-title">
+    <section class="card" aria-labelledby="standings-title">
       <h2 id="standings-title">Classement final</h2>
       <ol>
         {#each standings.slice(0, 8) as participant (participant.id)}
-          <li>{participant.placement}. {participant.name}</li>
+          <li value={participant.placement}>{participant.name}</li>
         {/each}
       </ol>
     </section>
@@ -94,18 +94,24 @@
   <section aria-labelledby="matches-title">
     <h2 id="matches-title">Matchs</h2>
     {#each grouped as { phase, pools } (phase.id)}
-      <h3>{phase.name}</h3>
-      {#each pools as { pool, rounds } (pool)}
-        {#if pools.length > 1}<h4>Poule {pool}</h4>{/if}
-        {#each rounds as round (round.round)}
-          <h5>{round.name}</h5>
-          <ul>
-            {#each round.matches as match (match.id)}
-              <li>{describe(match)}</li>
+      <div class="card">
+        <h3>{phase.name}</h3>
+        {#each pools as { pool, rounds } (pool)}
+          {#if pools.length > 1}<h4>Poule {pool}</h4>{/if}
+          <div class="grid">
+            {#each rounds as round (round.round)}
+              <div>
+                <h5>{round.name}</h5>
+                <ul>
+                  {#each round.matches as match (match.id)}
+                    <li>{describe(match)}</li>
+                  {/each}
+                </ul>
+              </div>
             {/each}
-          </ul>
+          </div>
         {/each}
-      {/each}
+      </div>
     {:else}
       <p>Aucun match pour le moment.</p>
     {/each}

@@ -31,35 +31,50 @@
   <title>Connexion – PickEm</title>
 </svelte:head>
 
-<h1>Connexion</h1>
+<div class="card login">
+  <h1>Connexion</h1>
 
-<form onsubmit={login}>
-  <p>
-    <label for="email">E-mail</label><br />
-    <input
-      id="email"
-      type="email"
-      autocomplete="email"
-      required
-      bind:value={email}
-      aria-invalid={error ? 'true' : undefined}
-      aria-describedby={error ? 'login-error' : undefined}
-    />
+  <form onsubmit={login}>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input
+        id="email"
+        type="email"
+        autocomplete="email"
+        required
+        bind:value={email}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? 'login-error' : undefined}
+      />
+    </div>
+    <div class="field">
+      <label for="password">Mot de passe</label>
+      <input
+        id="password"
+        type="password"
+        autocomplete="current-password"
+        required
+        bind:value={password}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? 'login-error' : undefined}
+      />
+    </div>
+    {#if error}
+      <p id="login-error" class="error" role="alert">{error}</p>
+    {/if}
+    <button type="submit" disabled={loading}>{loading ? 'Connexion…' : 'Se connecter'}</button>
+  </form>
+
+  <!-- À remplacer par un lien « Créer un compte » quand l'inscription existera. -->
+  <p class="hint">
+    Pas encore de compte ? L’inscription arrive bientôt. En attendant, un compte administrateur se
+    crée avec <code>npm run create-admin</code> (voir le README).
   </p>
-  <p>
-    <label for="password">Mot de passe</label><br />
-    <input
-      id="password"
-      type="password"
-      autocomplete="current-password"
-      required
-      bind:value={password}
-      aria-invalid={error ? 'true' : undefined}
-      aria-describedby={error ? 'login-error' : undefined}
-    />
-  </p>
-  {#if error}
-    <p id="login-error" role="alert">{error}</p>
-  {/if}
-  <button type="submit" disabled={loading}>{loading ? 'Connexion…' : 'Se connecter'}</button>
-</form>
+</div>
+
+<style>
+  .login {
+    max-width: 24rem;
+    margin: 2rem auto;
+  }
+</style>

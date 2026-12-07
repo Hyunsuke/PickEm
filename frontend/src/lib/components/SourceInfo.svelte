@@ -11,7 +11,7 @@
 </script>
 
 {#if tournament.readOnly}
-  <section aria-labelledby="source-title">
+  <section class="card" aria-labelledby="source-title">
     <h2 id="source-title">Source des données</h2>
     <p>
       Tournoi importé en lecture seule : les résultats viennent de {sourceName}.
@@ -21,7 +21,7 @@
         </a>
       {/if}
     </p>
-    <p role="status">
+    <p role="status" class={tournament.syncError ? 'notice' : 'muted'}>
       {#if tournament.syncError}
         ⚠ {sourceName} est indisponible pour le moment : les données affichées datent du
         {formatDate(tournament.lastSyncedAt)}. Nouvelle tentative automatique dans quelques minutes.

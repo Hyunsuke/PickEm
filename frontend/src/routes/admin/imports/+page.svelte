@@ -89,99 +89,130 @@
 {#if !session.ready}
   <p role="status">Chargement…</p>
 {:else if !session.user}
-  <p>Cette page est réservée aux administrateurs. <a href="/connexion">Connectez-vous</a>.</p>
+  <p class="card">
+    Cette page est réservée aux administrateurs. <a href="/connexion">Connectez-vous</a>.
+  </p>
 {:else}
-  <form onsubmit={search}>
-    <label for="search">Nom ou URL du tournoi</label>
-    <p id="search-hint">Exemple : « Genesis » ou https://www.start.gg/tournament/…/event/…</p>
-    <input
-      id="search"
-      type="search"
-      bind:this={searchInput}
-      bind:value={text}
-      aria-invalid={searchError ? 'true' : undefined}
-      aria-describedby={searchError ? 'search-hint search-error' : 'search-hint'}
-    />
-    <button type="submit" disabled={searching}>{searching ? 'Recherche…' : 'Rechercher'}</button>
-    {#if searchError}
-      <p id="search-error" role="alert">{searchError}</p>
+  <section class="card" aria-labelledby="search-title">
+    <h2 id="search-title">Rechercher</h2>
+    <form onsubmit={search}>
+      <label for="search">Nom ou URL du tournoi</label>
+      <p id="search-hint" class="hint">
+        Exemple : « Genesis » ou https://www.start.gg/tournament/…/event/…
+      </p>
+      <div class="inline-form">
+        <input
+          id="search"
+          type="search"
+          bind:this={searchInput}
+          bind:value={text}
+          aria-invalid={searchError ? 'true' : undefined}
+          aria-describedby={searchError ? 'search-hint search-error' : 'search-hint'}
+        />
+        <button type="submit" disabled={searching}>
+          {searching ? 'Recherche…' : 'Rechercher'}
+        </button>
+      </div>
+      {#if searchError}
+        <p id="search-error" class="error" role="alert">{searchError}</p>
+      {/if}
+    </form>
+
+    <p role="status">{message}</p>
+    {#if actionError}
+      <p class="error" role="alert">Échec : {actionError}</p>
     {/if}
-  </form>
 
-  <p role="status">{message}</p>
-  {#if actionError}
-    <p role="alert">Échec : {actionError}</p>
-  {/if}
-
-  {#if results}
-    <section aria-labelledby="results-title">
-      <h2 id="results-title">Résultats ({results.length})</h2>
+    {#if results}
+      <h3>Résultats ({results.length})</h3>
       {#if results.length === 0}
         <p>Aucun tournoi trouvé. Essayez un autre nom ou collez l’URL exacte du tournoi.</p>
+      {:else}
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Tournoi</th>
+                <th scope="col">Jeu</th>
+                <th scope="col">Date</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each results as result (result.externalId)}
+                <tr>
+                  <td>
+                    {result.name}<br />
+                    <a href={result.sourceUrl} target="_blank" rel="noopener noreferrer">
+                      Voir sur start.gg<span class="visually-hidden">
+                        : {result.name} (nouvel onglet)</span
+                      >
+                    </a>
+                  </td>
+                  <td>{result.game}</td>
+                  <td>
+                    {result.startAt
+                      ? new Date(result.startAt).toLocaleDateString('fr-FR')
+                      : 'Inconnue'}
+                  </td>
+                  <td>
+                    <button type="button" disabled={busy} onclick={() => importTournament(result)}>
+                      Importer<span class="visually-hidden"> « {result.name} »</span>
+                    </button>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
       {/if}
-      <ul>
-        {#each results as result (result.externalId)}
-          <li>
-            <strong>{result.name}</strong> – {result.game} –
-            {result.startAt
-              ? new Date(result.startAt).toLocaleDateString('fr-FR')
-              : 'date inconnue'}
-            –
-            <a href={result.sourceUrl} target="_blank" rel="noopener noreferrer">
-              voir sur start.gg (nouvel onglet)
-            </a>
-            <button type="button" disabled={busy} onclick={() => importTournament(result)}>
-              Importer<span class="visually-hidden"> « {result.name} »</span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+    {/if}
+  </section>
 
-  <section aria-labelledby="imported-title">
+  <section class="card" aria-labelledby="imported-title">
     <h2 id="imported-title">Tournois importés</h2>
     {#if imported.length === 0}
       <p>Aucun tournoi importé pour le moment.</p>
     {:else}
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Tournoi</th>
-            <th scope="col">État</th>
-            <th scope="col">Dernière synchro réussie</th>
-            <th scope="col">Erreur de synchro</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each imported as tournament (tournament.id)}
+      <div class="table-wrapper">
+        <table>
+          <thead>
             <tr>
-              <td><a href="/tournois/{tournament.id}">{tournament.name}</a></td>
-              <td>{STATUS_LABELS[tournament.status]}</td>
-              <td>{formatDate(tournament.lastSyncedAt)}</td>
-              <td>{tournament.syncError ?? 'Aucune'}</td>
-              <td>
-                <button type="button" disabled={busy} onclick={() => syncTournament(tournament)}>
-                  Synchroniser<span class="visually-hidden"> « {tournament.name} »</span>
-                </button>
-              </td>
+              <th scope="col">Tournoi</th>
+              <th scope="col">État</th>
+              <th scope="col">Dernière synchro réussie</th>
+              <th scope="col">Erreur de synchro</th>
+              <th scope="col">Action</th>
             </tr>
-          {/each}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {#each imported as tournament (tournament.id)}
+              <tr>
+                <td><a href="/tournois/{tournament.id}">{tournament.name}</a></td>
+                <td>{STATUS_LABELS[tournament.status]}</td>
+                <td>{formatDate(tournament.lastSyncedAt)}</td>
+                <td>
+                  {#if tournament.syncError}
+                    <span class="error">⚠ {tournament.syncError}</span>
+                  {:else}
+                    Aucune
+                  {/if}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="secondary"
+                    disabled={busy}
+                    onclick={() => syncTournament(tournament)}
+                  >
+                    Synchroniser<span class="visually-hidden"> « {tournament.name} »</span>
+                  </button>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
     {/if}
   </section>
 {/if}
-
-<style>
-  /* Texte lu par les lecteurs d'écran mais invisible à l'écran. */
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-</style>
