@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t"><title id="t">NOSTRA</title>
+  <rect width="64" height="64" fill="#0F0F0D" />
+  <path d="M10 16h20v32H10M30 32h8" fill="none" stroke="#F1EEE4" stroke-width="6" stroke-linecap="square" />
+  <rect x="38" y="23" width="18" height="18" fill="#FFC21A" />
+</svg>

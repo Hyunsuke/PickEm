@@ -1,4 +1,6 @@
-# PickEm
+<p><img src="docs/charte/logo-nostra-clair.svg" alt="NOSTRA" width="280" /></p>
+
+# NOSTRA
 
 > Plateforme de tournois et de pronostics en direct : organisez vos tournois, importez ceux de la communauté depuis start.gg, et faites pronostiquer le public en temps réel.
 
@@ -28,7 +30,7 @@
 
 ## Présentation
 
-PickEm réunit deux choses :
+NOSTRA réunit deux choses :
 
 - **l'organisation de tournois** : jeux vidéo, jeux de plateau, babyfoot, échecs… en élimination simple ou double, poules, ronde suisse ou FFA, avec inscriptions solo ou en équipe, check-in, planning et gestion des litiges ;
 - **les pronostics du public** : vainqueurs, scores exacts, arbre complet et questions « Pick'em » (personnage le plus joué, meilleur joueur, oui/non…), résolus automatiquement.
