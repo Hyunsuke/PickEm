@@ -45,3 +45,12 @@ Exemple : « Poules » (round robin, 4 poules) puis « Phase finale » (élimina
 
 - **Dupliquer** (liste des tournois) : crée un nouveau tournoi avec la même configuration et les mêmes étapes, sans les participants.
 - **Enregistrer comme modèle** : garde la configuration de côté (non publiée). Ensuite, dans **Modèles**, **Créer un tournoi** à partir du modèle.
+
+## Lancer le tournoi
+
+Sur la page du tournoi, **Lancer le tournoi** :
+
+- clôt les inscriptions et le check-in (les absents sont remplacés par la liste d'attente, voir [Inscriptions et check-in](inscriptions-et-check-in.md)) ;
+- génère tous les matchs de toutes les étapes. Les places des étapes suivantes (« 1er de la poule A ») se remplissent quand les poules sont terminées.
+
+Après le lancement, les étapes et le type de participants ne peuvent plus changer. Un tournoi non lancé peut être supprimé.

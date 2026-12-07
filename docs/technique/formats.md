@@ -18,15 +18,17 @@ Chaque résultat (saisie, double confirmation, litige, forfait, import de fichie
       → seuls les documents modifiés sont réécrits
 ```
 
-| Fichier                 | Rôle                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `engine/types.ts`       | Types (`EngineMatch`, `PhaseSettings`, `SlotSource`…), réglages par défaut.      |
-| `engine/seeding.ts`     | Ordre des seeds dans un arbre, seeding manuel ou tirage reproductible.           |
-| `engine/elimination.ts` | Élimination simple et double, avec exempts.                                      |
-| `engine/groups.ts`      | Poules (round robin), ronde suisse, FFA.                                         |
-| `engine/standings.ts`   | Classement d'une poule / suisse / FFA, avec départage.                           |
-| `engine/progress.ts`    | Avancement de l'arbre, recalcul en cascade, statut des étapes, classement final. |
-| `engine/index.ts`       | `generatePhase`, `directEntrants`, `qualifiedEntrants`.                          |
+| Fichier                  | Rôle                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `engine/types.ts`        | Types (`EngineMatch`, `PhaseSettings`, `SlotSource`…), réglages par défaut.                   |
+| `engine/seeding.ts`      | Ordre des seeds dans un arbre, seeding manuel ou tirage reproductible.                        |
+| `engine/elimination.ts`  | Élimination simple et double, avec exempts.                                                   |
+| `engine/groups.ts`       | Poules (round robin), ronde suisse, FFA.                                                      |
+| `engine/standings.ts`    | Classement d'une poule / suisse / FFA, avec départage.                                        |
+| `engine/progress.ts`     | Avancement de l'arbre, recalcul en cascade, statut des étapes, classement final.              |
+| `engine/index.ts`        | `generatePhase`, `directEntrants`, `qualifiedEntrants`.                                       |
+| `tournaments/results.ts` | Validation d'un résultat (BO, format, statistiques du jeu) : `recordResult`, `recordForfeit`. |
+| `tournaments/store.ts`   | Lecture du tournoi dans Firestore et `refreshTournament`.                                     |
 
 ## Le principe : des places avec une origine
 

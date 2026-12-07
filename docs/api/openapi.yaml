@@ -12,6 +12,10 @@ info:
     Erreurs : toutes les erreurs ont la forme `{ "error": "message lisible" }`. Une erreur de
     validation (400) ajoute `fields` : un message par champ du formulaire, ex.
     `{ "error": "…", "fields": { "teamSize.max": "…" } }`.
+
+    Après chaque écriture de résultat, l'API lance la chaîne de recalcul
+    (arbre, qualifiés, pronostics, classements). Les clients voient le résultat en temps réel
+    dans Firestore.
 servers:
   - url: http://localhost:3000
     description: Développement local
@@ -27,6 +31,8 @@ tags:
     description: Tournois internes (création, étapes, modèles, lancement). Réservé aux administrateurs.
   - name: Inscriptions
     description: Inscriptions solo ou en équipe, liste d'attente, invitations, check-in.
+  - name: Matchs
+    description: Planning, scores, double confirmation, litiges, forfaits.
 
 paths:
   /health:
@@ -473,18 +479,201 @@ paths:
       - { name: participantId, in: path, required: true, schema: { type: string } }
     post:
       tags: [Inscriptions]
-      summary: Retirer un participant avant le lancement — journalisé
+      summary: Retirer (avant le lancement) ou disqualifier (après) un participant — journalisé
       security: [{ firebaseToken: [] }]
       requestBody:
         content:
           application/json:
             example: { reason: Triche avérée }
       responses:
-        '200': { description: Retiré ; sa place revient à la liste d'attente }
+        '200':
+          {
+            description: "Fait : avant le lancement, sa place revient à la liste d'attente ; après, ses matchs restants sont perdus par forfait",
+          }
+
+  /tournaments/{tournamentId}/start:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: [Tournois]
+      summary: Lancer le tournoi
+      description: Clôt le check-in (absents remplacés par la liste d'attente), fixe les seeds, génère tous les matchs de toutes les étapes.
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Lancé
+          content:
+            application/json:
+              example: { matches: 15 }
+        '409': { description: Déjà lancé, modèle, pas d'étape ou moins de 2 participants }
+
+  /tournaments/{tournamentId}/matches/{matchId}:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    patch:
+      tags: [Matchs]
+      summary: Planning d'un match (admin) — participants notifiés
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { startAt: '2027-01-20T19:30:00Z', durationMinutes: 30, station: Table 4 }
+      responses:
+        '200': { description: Enregistré }
+
+  /tournaments/{tournamentId}/matches/rounds/{phaseId}/{round}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: phaseId, in: path, required: true, schema: { type: string } }
+      - { name: round, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [Matchs]
+      summary: Horaire de tout un tour (admin)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { startAt: '2027-01-20T19:00:00Z', durationMinutes: 45 }
+      responses:
+        '200':
+          description: Nombre de matchs modifiés
+          content:
+            application/json:
+              example: { updated: 4 }
+
+  /tournaments/{tournamentId}/matches/{matchId}/call:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Appeler un match (il passe « en cours », participants notifiés)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Appelé }
+
+  /tournaments/{tournamentId}/matches/{matchId}/result:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    put:
+      tags: [Matchs]
+      summary: Saisir ou corriger un résultat (admin)
+      description: |
+        Duel : `scores` = manches gagnées par chaque emplacement (dans l'ordre de `slots`).
+        FFA : `ranking` = participantId dans l'ordre d'arrivée. `games` (facultatif) : détail des manches
+        et statistiques, vérifiées avec la définition du jeu. Une correction est journalisée et
+        recalculée en cascade.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Result' }
+            example:
+              scores: [2, 1]
+              games:
+                - number: 1
+                  winnerId: p1
+                  map: Dojo
+                  stats:
+                    [
+                      { participantId: p1, key: character, value: Ryu },
+                      { participantId: p2, key: character, value: Ken },
+                    ]
+      responses:
+        '200': { description: Enregistré }
+        '400':
+          { description: 'Résultat incohérent (ex. « En BO3, le vainqueur doit avoir 2 manches »)' }
+        '403': { description: Tournoi importé (lecture seule) }
+
+  /tournaments/{tournamentId}/matches/{matchId}/report:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Déclarer le score (participant du match ; capitaine pour une équipe)
+      description: Validé quand tous les participants déclarent le même résultat ; sinon un litige s'ouvre.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Result' }
+            example: { scores: [2, 1] }
+      responses:
+        '200':
+          description: confirmed, waiting_confirmation ou disputed
+          content:
+            application/json:
+              example: { status: waiting_confirmation }
+
+  /tournaments/{tournamentId}/matches/{matchId}/dispute:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Ouvrir un litige (participant du match)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example:
+              {
+                reason: 'Déconnexion pendant la manche 3',
+                evidenceUrl: 'https://exemple.fr/capture.png',
+              }
+      responses:
+        '201': { description: Litige ouvert }
+
+  /tournaments/{tournamentId}/matches/{matchId}/dispute/resolve:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Trancher un litige (admin, journalisé) — result null = résultat maintenu
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { decision: Capture fournie par Alpha, result: { scores: [2, 1] } }
+      responses:
+        '200': { description: Tranché }
+
+  /tournaments/{tournamentId}/matches/{matchId}/forfeit:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    post:
+      tags: [Matchs]
+      summary: Forfait, retard ou disqualification (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { participantId: p2, reason: late }
+      responses:
+        '200': { description: Enregistré }
 
 components:
   parameters:
     tournamentId: { name: tournamentId, in: path, required: true, schema: { type: string } }
+    matchId: { name: matchId, in: path, required: true, schema: { type: string } }
   securitySchemes:
     firebaseToken:
       type: http
@@ -508,6 +697,27 @@ components:
           type: object
           additionalProperties: { type: string }
           description: Message par champ (erreurs de validation)
+    Result:
+      type: object
+      properties:
+        scores: { type: array, items: { type: integer }, minItems: 2, maxItems: 2, nullable: true }
+        ranking: { type: array, items: { type: string }, nullable: true }
+        games:
+          type: array
+          items:
+            type: object
+            properties:
+              number: { type: integer }
+              winnerId: { type: string, nullable: true }
+              map: { type: string, nullable: true }
+              stats:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    participantId: { type: string }
+                    key: { type: string }
+                    value: { oneOf: [{ type: string }, { type: number }] }
 
   responses:
     BadRequest:

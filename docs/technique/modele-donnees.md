@@ -79,6 +79,7 @@ Champs supplémentaires des tournois internes (schéma : `phaseSchema` dans `mod
 | `settings`      | objet                                                               | `bestOf`, `bestOfByRound` (`{ "3": 5 }`), `points` (`win`/`draw`/`loss`), `placementPoints` (FFA), `tiebreakers`, `seeding` (`auto`/`manual`), `groupCount`, `swissRounds`, `lobbySize`, `ffaRounds`, `grandFinalReset`. |
 | `qualification` | `{ fromPhaseId, perGroup, pairing: 'cross' \| 'standard' }` \| null | D'où viennent les participants de l'étape (null pour la première).                                                                                                                                                       |
 | `status`        | `'pending' \| 'ongoing' \| 'finished'`                              | Calculé par le moteur.                                                                                                                                                                                                   |
+| `standings`     | `{ group: string \| null, rows: StandingRow[] }[]` \| null          | Classement en direct (poules, suisse, FFA) : rang, points, V/N/D, manches, Buchholz. Prêt à afficher.                                                                                                                    |
 
 ## `tournaments/{id}/participants/{participantId}`
 
@@ -119,6 +120,24 @@ Statuts : `pending` (attend la validation de l'admin), `registered`, `waitlist`,
 | `forfeit`   | boolean                                                      | Forfait ou disqualification.                                                                                        |
 | `games`     | `Game[]`                                                     | Les manches, dans le document du match (au plus quelques-unes par match).                                           |
 
+Champs supplémentaires des tournois internes (`MatchDoc` dans `model.ts`) :
+
+| Champ                        | Type                                                                                              | Description                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `position`                   | number                                                                                            | Place du match dans son tour (affichage de l'arbre).                         |
+| `bestOf`                     | number                                                                                            | BO du match.                                                                 |
+| `slots[].source`             | `{ type: 'winner' \| 'loser', matchId }` \| `{ type: 'qualified', phaseId, group, rank }` \| null | D'où vient l'occupant de la place (null = placé au lancement).               |
+| `slots[].placement`          | number \| null                                                                                    | FFA : place obtenue (1 = premier). `score` = points de placement.            |
+| `bye`                        | boolean                                                                                           | Exempt : le seul participant est qualifié d'office. Pas de pronostic dessus. |
+| `skipped`                    | boolean                                                                                           | Match pas joué (revanche de grande finale inutile).                          |
+| `resetOf`                    | string \| null                                                                                    | Revanche de grande finale : id de la grande finale.                          |
+| `durationMinutes`, `station` | number \| null, string \| null                                                                    | Planning : durée estimée, poste / table / terrain.                           |
+| `reports`                    | `{ [participantId]: { scores, ranking, by, at } }`                                                | Déclarations des participants (double confirmation).                         |
+| `dispute`                    | `{ status: 'open' \| 'resolved', reason, evidenceUrl, openedBy, openedAt, decision }` \| null     | Litige.                                                                      |
+| `forfeitReason`              | `'forfeit' \| 'disqualification' \| 'late'` \| null                                               |                                                                              |
+
+Pour un match nul (poules, suisse), `status = 'finished'` et `winnerId = null`.
+
 ### Manche (`Game`, dans `matches.games`)
 
 | Champ      | Type                                                                | Description                                                                      |
@@ -148,11 +167,13 @@ Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'`
 
 ## `auditLog/{entryId}`
 
-Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement. Actions : `role_change`, `participant_removed`. Chaque fonctionnalité ajoute les siennes dans le type `AuditAction` (correction de score, décision de litige, création et résolution de Pick'em…).
+Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement.
+
+Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `role_change`. Les personnes 2 et 3 ajoutent les leurs (création et résolution de Pick'em…) dans le type `AuditAction`.
 
 ## `notifications/{notificationId}`
 
-`userId`, `tournamentId`, `matchId`, `type` (`registration_update` : inscription acceptée, refusée, place libérée), `message` (en français, prêt à afficher), `read`, `at`. Écrites avec `notify()` (`backend/src/notifications.ts`). Chacun ne lit que les siennes ; l'application mobile peut s'en servir pour ses notifications.
+`userId`, `tournamentId`, `matchId`, `type` (`match_called`, `schedule_changed`, `result_confirmed`, `dispute_opened`, `dispute_resolved`, `registration_update`), `message` (en français, prêt à afficher), `read`, `at`. Écrites avec `notify()` (`backend/src/notifications.ts`). Chacun ne lit que les siennes ; l'application mobile peut s'en servir pour ses notifications.
 
 ## À préciser plus tard
 
