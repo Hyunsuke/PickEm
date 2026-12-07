@@ -9,6 +9,7 @@ import { currentUser, requireAdmin, requireUser, type CurrentUser } from '../aut
 import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { notify } from '../notifications.js';
+import { onResultsChanged } from '../results/onResultsChanged.js';
 import { parse, toDate } from '../validation.js';
 import { validateFields, type Member, type ParticipantDoc } from './model.js';
 import { assertInternal, loadTournament, tournamentRef, type Stored } from './store.js';
@@ -412,7 +413,7 @@ registrationsRouter.put<Params & { participantId: string }>(
   },
 );
 
-// POST /tournaments/:id/participants/:pid/disqualify { reason } → modération : retirer un participant
+// POST /tournaments/:id/participants/:pid/disqualify { reason } → modération
 registrationsRouter.post<Params & { participantId: string }>(
   '/participants/:participantId/disqualify',
   requireAdmin,
@@ -428,16 +429,23 @@ registrationsRouter.post<Params & { participantId: string }>(
     if (!participant) throw new HttpError(404, 'Participant introuvable');
 
     const ref = tournamentRef(tournament.id).collection('participants').doc(participant.id);
-    if (tournament.matches.length > 0) {
-      throw new HttpError(409, 'Tournoi lancé : un participant ne peut plus être retiré');
+    if (tournament.matches.length === 0) {
+      // Avant le lancement : retiré du tournoi, sa place revient à la liste d'attente.
+      await ref.set({ status: 'rejected' }, { merge: true });
+      await audit('participant_removed', admin.uid, tournament.id, {
+        participantId: participant.id,
+        reason,
+      });
+      await fillFromWaitlist(tournament.id, 'registered');
+    } else {
+      // Pendant le tournoi : il perd par forfait ses matchs restants (recalcul automatique).
+      await ref.set({ status: 'disqualified' }, { merge: true });
+      await audit('disqualification', admin.uid, tournament.id, {
+        participantId: participant.id,
+        reason,
+      });
+      await onResultsChanged(tournament.id, admin.uid);
     }
-    // Retiré du tournoi : sa place revient à la liste d'attente.
-    await ref.set({ status: 'rejected' }, { merge: true });
-    await audit('participant_removed', admin.uid, tournament.id, {
-      participantId: participant.id,
-      reason,
-    });
-    await fillFromWaitlist(tournament.id, 'registered');
     res.json({ ok: true });
   },
 );

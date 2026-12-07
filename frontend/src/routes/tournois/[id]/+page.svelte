@@ -1,20 +1,27 @@
 <!--
   Page publique d'un tournoi (interne ou importé), mise à jour en temps réel :
-  infos, inscription, matchs, participants.
+  infos, inscription, mes matchs, arbres (vue graphique + vue liste), classements,
+  planning, participants.
 -->
 <script lang="ts">
   import { page } from '$app/state';
+  import { doc, onSnapshot } from 'firebase/firestore';
+  import { db } from '#lib/firebase.ts';
+  import { isElimination } from '#lib/bracket.ts';
+  import Bracket from '#lib/components/Bracket.svelte';
+  import MatchList from '#lib/components/MatchList.svelte';
+  import MyMatches from '#lib/components/MyMatches.svelte';
   import MyRegistration from '#lib/components/MyRegistration.svelte';
   import SourceInfo from '#lib/components/SourceInfo.svelte';
+  import StandingsTable from '#lib/components/StandingsTable.svelte';
   import { LiveTournament } from '#lib/live.svelte.ts';
-  import { groupMatches } from '#lib/matches.ts';
   import {
     FORMAT_LABELS,
     formatDate,
     LOCATION_LABELS,
     PARTICIPANT_STATUS_LABELS,
     STATUS_LABELS,
-    type Match,
+    type GameStat,
   } from '#lib/types.ts';
 
   const live = new LiveTournament();
@@ -22,33 +29,33 @@
 
   const t = $derived(live.tournament);
 
+  // Statistiques du jeu (pour déclarer le détail des manches).
+  let stats = $state<GameStat[]>([]);
+  $effect(() => {
+    const gameId = live.tournament?.gameId;
+    if (!gameId) return;
+    return onSnapshot(doc(db, 'games', gameId), (snap) => (stats = snap.data()?.stats ?? []));
+  });
   const internal = $derived(!!t && !t.readOnly);
   const shown = $derived(
-    [...live.participants].sort(
-      (a, b) => (a.seed ?? 999) - (b.seed ?? 999) || a.name.localeCompare(b.name),
-    ),
+    live.participants
+      .filter((p) => !p.status || !['withdrawn', 'rejected'].includes(p.status))
+      .sort((a, b) => (a.seed ?? 999) - (b.seed ?? 999) || a.name.localeCompare(b.name)),
   );
   const standings = $derived(
     live.participants
       .filter((p) => p.placement != null)
       .sort((a, b) => a.placement! - b.placement!),
   );
-  const grouped = $derived(groupMatches(live.phases, live.matches));
+  const schedule = $derived(
+    live.matches
+      .filter((m) => m.status !== 'finished' && m.startAt)
+      .sort((a, b) => a.startAt!.toMillis() - b.startAt!.toMillis()),
+  );
 
-  // Ex. « Alpha (2) contre Beta (1) — vainqueur : Alpha ». Le résultat est écrit en toutes lettres.
-  function describe(match: Match) {
-    const players = match.slots
-      .map(
-        (slot) => live.nameOf(slot.participantId) + (slot.score != null ? ` (${slot.score})` : ''),
-      )
-      .join(' contre ');
-    const details = [
-      match.winnerId && `vainqueur : ${live.nameOf(match.winnerId)}`,
-      match.forfeit && 'forfait',
-      match.status !== 'finished' && STATUS_LABELS[match.status],
-    ].filter(Boolean);
-    return details.length ? `${players} — ${details.join(', ')}` : players;
-  }
+  // Vue de chaque arbre : graphique ou liste (la liste est l'alternative accessible).
+  let views = $state<Record<string, 'graphic' | 'list'>>({});
+  const viewOf = (phaseId: string) => views[phaseId] ?? 'graphic';
 </script>
 
 <svelte:head>
@@ -70,7 +77,8 @@
   <nav aria-label="Sections de la page" class="card">
     <ul class="sections">
       <li><a href="#infos">Infos</a></li>
-      {#if live.matches.length}<li><a href="#matchs">Matchs</a></li>{/if}
+      {#if live.matches.length}<li><a href="#matchs">Arbres et matchs</a></li>{/if}
+      {#if schedule.length}<li><a href="#planning">Planning</a></li>{/if}
       <li><a href="#participants">Participants ({shown.length})</a></li>
     </ul>
   </nav>
@@ -137,31 +145,91 @@
     </section>
 
     <MyRegistration tournament={t} participants={live.participants} />
+    <MyMatches
+      tournamentId={t.id}
+      participants={live.participants}
+      phases={live.phases}
+      matches={live.matches}
+      {stats}
+      nameOf={live.nameOf}
+    />
   {/if}
 
   {#if live.matches.length}
     <section id="matchs" aria-labelledby="matches-title">
-      <h2 id="matches-title">Matchs</h2>
-      {#each grouped as { phase, pools } (phase.id)}
+      <h2 id="matches-title">Arbres et matchs</h2>
+      {#each live.sortedPhases as phase (phase.id)}
         <div class="card">
-          <h3>{phase.name}</h3>
-          {#each pools as { pool, rounds } (pool)}
-            {#if pools.length > 1}<h4>Poule {pool}</h4>{/if}
-            <div class="grid">
-              {#each rounds as round (round.round)}
-                <div>
-                  <h5>{round.name}</h5>
-                  <ul>
-                    {#each round.matches as match (match.id)}
-                      <li>{describe(match)}</li>
-                    {/each}
-                  </ul>
-                </div>
-              {/each}
+          <h3>
+            {phase.name} <span class="muted">— {FORMAT_LABELS[phase.format] ?? phase.format}</span>
+          </h3>
+          {#if phase.standings?.length}
+            <StandingsTable {phase} nameOf={live.nameOf} />
+          {/if}
+          {#if isElimination(phase)}
+            <div class="view-switch" role="group" aria-label="Affichage de {phase.name}">
+              <button
+                type="button"
+                class="secondary"
+                aria-pressed={viewOf(phase.id) === 'graphic'}
+                onclick={() => (views[phase.id] = 'graphic')}>Vue arbre</button
+              >
+              <button
+                type="button"
+                class="secondary"
+                aria-pressed={viewOf(phase.id) === 'list'}
+                onclick={() => (views[phase.id] = 'list')}>Vue liste</button
+              >
             </div>
-          {/each}
+            {#if viewOf(phase.id) === 'graphic'}
+              <Bracket {phase} matches={live.matches} nameOf={live.nameOf} />
+            {:else}
+              <MatchList {phase} matches={live.matches} nameOf={live.nameOf} />
+            {/if}
+          {:else}
+            <details open={phase.format !== 'round_robin'}>
+              <summary>Matchs de {phase.name}</summary>
+              <MatchList {phase} matches={live.matches} nameOf={live.nameOf} />
+            </details>
+          {/if}
         </div>
       {/each}
+    </section>
+  {/if}
+
+  {#if schedule.length}
+    <section class="card" id="planning" aria-labelledby="schedule-title">
+      <h2 id="schedule-title">Planning</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Horaire</th>
+              <th scope="col">Match</th>
+              <th scope="col">Poste / table</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each schedule as match (match.id)}
+              <tr>
+                <td
+                  >{formatDate(match.startAt)}{match.durationMinutes
+                    ? ` (${match.durationMinutes} min)`
+                    : ''}</td
+                >
+                <td
+                  >{match.roundName} : {match.slots
+                    .map((s) => live.nameOf(s.participantId))
+                    .join(' contre ')}</td
+                >
+                <td>{match.station ?? '—'}</td>
+                <td>{STATUS_LABELS[match.status]}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
     </section>
   {/if}
 
@@ -224,6 +292,15 @@
   }
   .pre {
     white-space: pre-line;
+  }
+  .view-switch {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .view-switch [aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-text);
   }
   @media (max-width: 30rem) {
     .infos {

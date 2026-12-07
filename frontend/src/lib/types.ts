@@ -55,6 +55,19 @@ export interface PhaseSettings {
   grandFinalReset: boolean;
 }
 
+export interface StandingRow {
+  participantId: string;
+  rank: number;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  points: number;
+  gamesWon: number;
+  gamesLost: number;
+  buchholz: number;
+}
+
 export interface Phase {
   id: string;
   name: string;
@@ -64,6 +77,7 @@ export interface Phase {
   settings?: PhaseSettings;
   qualification?: { fromPhaseId: string; perGroup: number; pairing: 'cross' | 'standard' } | null;
   status?: 'pending' | 'ongoing' | 'finished';
+  standings?: { group: string | null; rows: StandingRow[] }[] | null;
 }
 
 export type ParticipantStatus =
@@ -100,6 +114,15 @@ export interface Participant {
 export interface Slot {
   participantId: string | null;
   score: number | null;
+  placement?: number | null;
+}
+
+export interface Dispute {
+  status: 'open' | 'resolved';
+  reason: string;
+  evidenceUrl: string | null;
+  openedBy: string;
+  decision: string | null;
 }
 
 export interface Match {
@@ -113,6 +136,16 @@ export interface Match {
   forfeit: boolean;
   slots: Slot[];
   startAt?: Timestamp | null;
+  // Tournois internes
+  position?: number;
+  bestOf?: number;
+  bye?: boolean;
+  skipped?: boolean;
+  durationMinutes?: number | null;
+  station?: string | null;
+  reports?: Record<string, { scores: number[] | null; ranking: string[] | null; by: string }>;
+  dispute?: Dispute | null;
+  forfeitReason?: 'forfeit' | 'disqualification' | 'late' | null;
 }
 
 export interface GameStat {

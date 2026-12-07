@@ -1,4 +1,4 @@
-// Tournois internes : création, modification, étapes, duplication et modèles.
+// Tournois internes : création, modification, étapes, duplication et modèles, lancement.
 
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
@@ -6,13 +6,30 @@ import { z } from 'zod';
 import { currentUser, requireAdmin } from '../auth.js';
 import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
-import { parse } from '../validation.js';
-import { phasesSchema, tournamentSchema } from './model.js';
-import { registrationsRouter } from './registrations.js';
-import { assertInternal, loadTournament, tournamentRef } from './store.js';
+import { notify } from '../notifications.js';
+import { onResultsChanged } from '../results/onResultsChanged.js';
+import { parse, toDate } from '../validation.js';
+import {
+  directEntrants,
+  generatePhase,
+  qualifiedEntrants,
+  type EngineMatch,
+  type EnginePhase,
+} from './engine/index.js';
+import { matchesRouter } from './matches.js';
+import { phasesSchema, tournamentSchema, type ParticipantDoc } from './model.js';
+import { closeCheckIn, registrationsRouter } from './registrations.js';
+import {
+  assertInternal,
+  chunkedBatch,
+  engineFields,
+  loadTournament,
+  tournamentRef,
+} from './store.js';
 
 export const tournamentsRouter = Router();
 tournamentsRouter.use('/:tournamentId', registrationsRouter);
+tournamentsRouter.use('/:tournamentId/matches', matchesRouter);
 
 async function gameName(gameId: string) {
   const game = await db.collection('games').doc(gameId).get();
@@ -214,5 +231,86 @@ tournamentsRouter.post<{ tournamentId: string }>(
     await batch.commit();
     await setInviteCode(ref.id, String(copy.visibility));
     res.status(201).json({ id: ref.id });
+  },
+);
+
+/** Participants qui jouent : check-in fait si un check-in est prévu, sinon inscrits. */
+function playing(participants: (ParticipantDoc & { id: string })[], withCheckIn: boolean) {
+  return participants
+    .filter((p) =>
+      withCheckIn
+        ? p.status === 'checked_in'
+        : p.status === 'registered' || p.status === 'checked_in',
+    )
+    .sort((a, b) => +toDate(a.registeredAt)! - +toDate(b.registeredAt)!);
+}
+
+// POST /tournaments/:id/start → clôt le check-in, génère toutes les étapes
+tournamentsRouter.post<{ tournamentId: string }>(
+  '/:tournamentId/start',
+  requireAdmin,
+  async (req, res) => {
+    const user = currentUser(res);
+    let tournament = await loadTournament(req.params.tournamentId);
+    assertInternal(tournament);
+    if (tournament.data.isTemplate)
+      throw new HttpError(409, 'Un modèle ne se lance pas : dupliquez-le');
+    if (tournament.matches.length > 0) throw new HttpError(409, 'Tournoi déjà lancé');
+    if (tournament.phases.length === 0) throw new HttpError(409, 'Ajoutez au moins une étape');
+
+    const withCheckIn = !!tournament.data.checkIn;
+    if (withCheckIn) {
+      await closeCheckIn(tournament.id);
+      tournament = await loadTournament(tournament.id);
+    }
+    const entrants = playing(tournament.participants, withCheckIn);
+    if (entrants.length < 2) {
+      throw new HttpError(
+        409,
+        'Il faut au moins 2 participants (check-in fait) pour lancer le tournoi',
+      );
+    }
+
+    const ref = tournamentRef(tournament.id);
+    const batch = chunkedBatch();
+    const generated: EngineMatch[] = [];
+    for (const phase of tournament.phases as EnginePhase[]) {
+      let matches: EngineMatch[];
+      if (!phase.qualification) {
+        const seeded = directEntrants(phase, entrants);
+        for (const { participantId, seed } of seeded) {
+          batch.set(ref.collection('participants').doc(participantId!), { seed }, { merge: true });
+        }
+        matches = generatePhase(phase, seeded);
+      } else {
+        const from = generated.filter((m) => m.phaseId === phase.qualification!.fromPhaseId);
+        matches = generatePhase(phase, qualifiedEntrants(phase, from));
+      }
+      generated.push(...matches);
+    }
+    for (const match of generated) {
+      batch.set(ref.collection('matches').doc(match.id), {
+        ...engineFields(match),
+        startAt: match.round === 1 ? (tournament.data.startAt ?? null) : null,
+        durationMinutes: null,
+        station: null,
+        reports: {},
+        dispute: null,
+        forfeitReason: null,
+      });
+    }
+    batch.set(ref, { status: 'ongoing', startedAt: new Date() }, { merge: true });
+    await batch.commit();
+    await onResultsChanged(tournament.id, user.uid);
+
+    await notify(
+      entrants.flatMap((p) => p.memberIds),
+      {
+        type: 'match_called',
+        message: `${String(tournament.data.name)} commence : consultez vos matchs`,
+        tournamentId: tournament.id,
+      },
+    );
+    res.json({ matches: generated.length });
   },
 );

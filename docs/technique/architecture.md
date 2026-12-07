@@ -33,14 +33,18 @@ backend/
 │   ├── validation.ts         parse(schéma zod) → erreurs par champ en français, toDate
 │   ├── audit.ts              audit() : journal des actions sensibles
 │   ├── notifications.ts      notify() : notifications aux utilisateurs
+│   ├── results/
+│   │   └── onResultsChanged.ts  Chaîne de traitement d'un résultat (à appeler après tout résultat)
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
 │   ├── games/routes.ts       Jeux et statistiques (admin)
 │   ├── tournaments/
 │   │   ├── engine/           Moteur des formats (fonctions pures) — voir formats.md
 │   │   ├── model.ts          Schémas de validation et forme des documents
-│   │   ├── store.ts          Chargement d'un tournoi complet
-│   │   ├── routes.ts         Création, étapes, duplication / modèles
-│   │   └── registrations.ts  Inscriptions, liste d'attente, équipes, check-in, modération
+│   │   ├── results.ts        Validation d'un résultat (BO, format, stats du jeu), forfaits
+│   │   ├── store.ts          Chargement d'un tournoi, refreshTournament (recalcul)
+│   │   ├── routes.ts         Création, étapes, duplication / modèles, lancement
+│   │   ├── registrations.ts  Inscriptions, liste d'attente, équipes, check-in, modération
+│   │   └── matches.ts        Planning, appel, scores, double confirmation, litiges, forfaits
 │   ├── imports/
 │   │   ├── routes.ts         Routes admin /imports
 │   │   └── sync.ts           Import, synchronisation, mode dégradé
@@ -64,11 +68,16 @@ frontend/src/
 │   ├── api.ts                Appels à l'API avec le jeton de l'utilisateur
 │   ├── types.ts              Forme des documents Firestore + libellés + formatDate
 │   ├── matches.ts            Rangement des matchs par phase → poule → tour (fonction pure, testée)
+│   ├── bracket.ts            Colonnes d'un arbre, résultat d'un match en toutes lettres (testé)
 │   ├── live.svelte.ts        LiveTournament : écoute en temps réel d'un tournoi complet
 │   ├── tournamentForm.ts     Formulaire de tournoi ↔ corps de l'API (testé)
 │   └── components/
 │       ├── SourceInfo.svelte Lien vers la source + état de synchro d'un tournoi importé
-│       ├── MyRegistration.svelte  Inscription du joueur connecté (équipe, check-in)
+│       ├── Bracket.svelte    Vue graphique d'un arbre à élimination
+│       ├── MatchList.svelte  Vue en liste des matchs (alternative accessible à l'arbre)
+│       ├── StandingsTable.svelte  Classement d'une poule / suisse / FFA
+│       ├── MyRegistration.svelte, MyMatches.svelte  Inscription et matchs du joueur connecté
+│       ├── GamesEditor.svelte     Saisie des manches et statistiques d'un match
 │       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte  Administration
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
@@ -77,7 +86,7 @@ frontend/src/
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
     ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
-    └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants
+    └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants, matchs
 ```
 
 À savoir sur **SvelteKit 3** : on importe `#lib/fichier.ts` (avec l'extension, `$lib` n'existe plus) et les variables d'environnement se déclarent dans `src/env.ts`, puis s'importent depuis `$app/env/public`.
@@ -110,7 +119,7 @@ résultat enregistré
 
 **Règle :** cette suite sera regroupée dans **une seule fonction** (par exemple `onResultsChanged(tournamentId)`), que tout le monde appelle après avoir écrit un résultat. Personne ne réimplémente la chaîne dans son coin. Si une étape change (par exemple l'ajout des badges), on ne la modifie qu'à un seul endroit.
 
-> Statut : **pas encore créée**, car aucune de ses étapes n'existe encore. La créer en même temps que la première étape (arbre ou pronostics), et l'appeler à la fin de `syncTournament` (`backend/src/imports/sync.ts`).
+C'est `onResultsChanged(tournamentId, actorId?)` dans [`backend/src/results/onResultsChanged.ts`](../../backend/src/results/onResultsChanged.ts). Elle est appelée par toutes les routes qui écrivent un résultat (saisie, double confirmation, litige, forfait, disqualification, lancement) et à la fin de `syncTournament`. Étape 1 en place : l'arbre (`refreshTournament`, qui ne fait rien pour un tournoi importé). Les étapes pronostics / Pick'em / classements s'y ajoutent.
 
 ## Tournois importés : lecture seule
 
@@ -175,8 +184,10 @@ Fonctionnement :
 | `parse(schema, body)`                              | `backend/src/validation.ts`                | Valider un corps de requête avec zod : erreur 400 avec un message par champ (`fields`), en français.                                                                                                             |
 | `audit(action, userId, tournamentId, details)`     | `backend/src/audit.ts`                     | Journaliser une action sensible.                                                                                                                                                                                 |
 | `notify(userIds, { type, message, tournamentId })` | `backend/src/notifications.ts`             | Prévenir des utilisateurs (web et mobile lisent `notifications`).                                                                                                                                                |
-| `loadTournament`                                   | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs).                                                                                                                                                       |
+| `onResultsChanged(tournamentId)`                   | `backend/src/results/onResultsChanged.ts`  | **Après toute écriture de résultat.** Y ajouter les étapes pronostics / Pick'em / classements.                                                                                                                   |
+| `loadTournament`, `refreshTournament`              | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs) ; recalculer l'arbre.                                                                                                                                  |
 | Moteur de formats                                  | `backend/src/tournaments/engine/`          | `generatePhase`, `resolveTournament`, `computeStandings` : fonctions pures (utiles au simulateur).                                                                                                               |
+| `recordResult`, `recordForfeit`                    | `backend/src/tournaments/results.ts`       | Valider et appliquer un résultat à un match (fonctions pures).                                                                                                                                                   |
 | `HttpError`                                        | `backend/src/errors.ts`                    | Renvoyer une erreur avec un code HTTP depuis une route (voir « Gestion des erreurs »).                                                                                                                           |
 | Types du modèle importé                            | `backend/src/connectors/types.ts`          | `TournamentStatus`, `PhaseFormat`, `ImportedMatch`… plutôt que redéfinir ces types.                                                                                                                              |
 | `Connector`                                        | `backend/src/connectors/types.ts`          | Pour écrire un nouveau connecteur.                                                                                                                                                                               |
@@ -189,6 +200,8 @@ Fonctionnement :
 | `session`                                          | `frontend/src/lib/session.svelte.ts`       | Savoir qui est connecté (`session.user`, `session.ready`).                                                                                                                                                       |
 | `api(path, { method, body })`                      | `frontend/src/lib/api.ts`                  | Tout appel à l'API (ajoute le jeton, renvoie des erreurs lisibles). `fieldError(error, 'champ')` : message à afficher sous un champ.                                                                             |
 | `LiveTournament`                                   | `frontend/src/lib/live.svelte.ts`          | Écouter un tournoi complet en temps réel (`live.watch(id)` dans un `$effect`), `live.nameOf(id)`.                                                                                                                |
+| `Bracket`, `MatchList`, `StandingsTable`           | `frontend/src/lib/components/`             | Afficher un arbre (graphique + liste) ou un classement (dashboard compris).                                                                                                                                      |
+| `describeMatch`, `bracketSections`                 | `frontend/src/lib/bracket.ts`              | Résultat d'un match en toutes lettres ; colonnes d'un arbre.                                                                                                                                                     |
 | Types, `STATUS_LABELS`, `formatDate`               | `frontend/src/lib/types.ts`                | Typer les documents Firestore et afficher statuts et dates en français.                                                                                                                                          |
 | `groupMatches(phases, matches)`                    | `frontend/src/lib/matches.ts`              | Ranger les matchs par phase → poule → tour (vue liste d'un arbre, dashboard…).                                                                                                                                   |
 | `SourceInfo`                                       | `frontend/src/lib/components/`             | Sur toute page qui affiche un tournoi importé.                                                                                                                                                                   |
