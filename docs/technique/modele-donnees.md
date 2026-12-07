@@ -20,6 +20,7 @@ tournaments/{tournamentId}
   └── matches/{matchId}            (les manches sont dans le match)
 auditLog/{entryId}
 notifications/{notificationId}
+fileImports/{importId}             (historique des imports CSV/JSON, pour l'annulation)
 tournamentSecrets/{tournamentId}   (code d'invitation — jamais lu par les clients)
 teamInvites/{token}                (liens d'invitation d'équipe — jamais lus par les clients)
 ```
@@ -169,11 +170,15 @@ Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'`
 
 Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement.
 
-Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `role_change`. Les personnes 2 et 3 ajoutent les leurs (création et résolution de Pick'em…) dans le type `AuditAction`.
+Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `file_import`, `file_import_undo`, `role_change`. Les personnes 2 et 3 ajoutent les leurs (création et résolution de Pick'em…) dans le type `AuditAction`.
 
 ## `notifications/{notificationId}`
 
 `userId`, `tournamentId`, `matchId`, `type` (`match_called`, `schedule_changed`, `result_confirmed`, `dispute_opened`, `dispute_resolved`, `registration_update`), `message` (en français, prêt à afficher), `read`, `at`. Écrites avec `notify()` (`backend/src/notifications.ts`). Chacun ne lit que les siennes ; l'application mobile peut s'en servir pour ses notifications.
+
+## `fileImports/{importId}`
+
+Un import CSV/JSON : `tournamentId`, `by`, `at`, `format`, `summary` (aperçu), `undone`, et l'état d'avant (`before`, `addedParticipantIds`, `matchIdsBefore`) pour pouvoir l'annuler. Admins uniquement.
 
 ## À préciser plus tard
 
