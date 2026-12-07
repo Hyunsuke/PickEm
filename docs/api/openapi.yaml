@@ -9,7 +9,9 @@ info:
     Authentification : jeton Firebase de l'utilisateur connecté, dans l'en-tête
     `Authorization: Bearer <idToken>`. Le rôle est le custom claim `role`.
 
-    Erreurs : toutes les erreurs ont la forme `{ "error": "message lisible" }`.
+    Erreurs : toutes les erreurs ont la forme `{ "error": "message lisible" }`. Une erreur de
+    validation (400) ajoute `fields` : un message par champ du formulaire, ex.
+    `{ "error": "…", "fields": { "teamSize.max": "…" } }`.
 servers:
   - url: http://localhost:3000
     description: Développement local
@@ -18,6 +20,7 @@ tags:
   - name: Système
   - name: Imports
     description: Import de tournois depuis une plateforme externe (start.gg). Réservé aux administrateurs.
+  - name: Comptes
 
 paths:
   /health:
@@ -133,6 +136,46 @@ paths:
               example: { error: Tournoi importé startgg-1 introuvable }
         '502': { $ref: '#/components/responses/SourceError' }
 
+  /me:
+    get:
+      tags: [Comptes]
+      summary: Profil de l'utilisateur connecté
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Profil
+          content:
+            application/json:
+              example: { uid: abc123, role: player, displayName: Alice }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Comptes]
+      summary: Terminer l'inscription ou modifier son profil (pseudo, joueur ou spectateur)
+      description: Pose le rôle (custom claim). Le client doit ensuite rafraîchir son jeton. Un admin garde son rôle.
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example: { displayName: Alice, role: player }
+      responses:
+        '200': { description: Profil enregistré }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /users/{uid}/role:
+    put:
+      tags: [Comptes]
+      summary: Changer le rôle d'un compte (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      parameters: [{ name: uid, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            example: { role: admin }
+      responses:
+        '200': { description: Rôle modifié }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     firebaseToken:
@@ -153,6 +196,10 @@ components:
       type: object
       properties:
         error: { type: string }
+        fields:
+          type: object
+          additionalProperties: { type: string }
+          description: Message par champ (erreurs de validation)
 
   responses:
     BadRequest:

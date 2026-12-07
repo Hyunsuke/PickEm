@@ -123,7 +123,9 @@ label {
   font-weight: 600;
   margin-bottom: 0.25rem;
 }
-input {
+input,
+select,
+textarea {
   font: inherit;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--muted);
@@ -131,6 +133,13 @@ input {
   width: 100%;
   box-sizing: border-box;
 }
+input[type='checkbox'],
+input[type='radio'] {
+  width: auto;
+  margin-right: 0.4rem;
+}
+select[aria-invalid='true'],
+textarea[aria-invalid='true'],
 input[aria-invalid='true'] {
   border: 2px solid var(--error);
 }
@@ -141,6 +150,39 @@ input[aria-invalid='true'] {
   margin: 0 0 0.5rem;
   color: var(--muted);
   font-size: 0.9rem;
+}
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+/* Case à cocher ou bouton radio avec son libellé sur la même ligne */
+label.choice {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+}
+/* Champs côte à côte (passent les uns sous les autres sur mobile) */
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0 1rem;
+}
+/* Bloc étroit (formulaires de connexion, profil) */
+.narrow {
+  max-width: 28rem;
+  margin: 2rem auto;
+}
+/* Boutons d'une même action groupés */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
 /* Champ et bouton sur la même ligne */
 .inline-form {
@@ -212,6 +254,17 @@ th {
 .grid h5 {
   margin: 0 0 0.5rem;
   font-size: 1rem;
+}
+
+/* Animations réduites si l'utilisateur le demande */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Texte lu par les lecteurs d'écran mais invisible à l'écran */

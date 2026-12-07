@@ -13,5 +13,19 @@ service cloud.firestore {
     match /tournaments/{tournamentId}/{document=**} {
       allow read: if true;
     }
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // Profil : lisible par son propriétaire et par les admins.
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Journal d'audit : admins uniquement.
+    match /auditLog/{entryId} {
+      allow read: if isAdmin();
+    }
   }
 }
