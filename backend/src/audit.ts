@@ -8,7 +8,9 @@ export type AuditAction =
   | 'participant_removed'
   | 'result_invalidated'
   | 'score_correction'
-  | 'dispute_decision';
+  | 'dispute_decision'
+  | 'forfeit'
+  | 'disqualification';
 
 export async function audit(
   action: AuditAction,

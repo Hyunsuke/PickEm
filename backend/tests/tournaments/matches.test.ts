@@ -264,3 +264,45 @@ describe('déclarations des joueurs et litiges', () => {
     expect(res.body.fields.evidenceUrl).toBeDefined();
   });
 });
+
+describe('forfaits et disqualifications', () => {
+  it('disqualification : forfait sur le match et sur les suivants', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const p1 = semi.slots[0].participantId;
+    await request(app)
+      .put(`/tournaments/${id}/matches/${semi.id}/result`)
+      .set(as('admin'))
+      .send({ scores: [2, 0] });
+    const res = await request(app)
+      .post(`/tournaments/${id}/participants/${p1}/disqualify`)
+      .set(as('admin'))
+      .send({ reason: 'Triche avérée' });
+    expect(res.status).toBe(200);
+    await request(app)
+      .put(`/tournaments/${id}/matches/${match(id, 1, 1).id}/result`)
+      .set(as('admin'))
+      .send({ scores: [2, 0] });
+    const final = match(id, 2);
+    expect(final.forfeit).toBe(true);
+    expect(final.winnerId).not.toBe(p1);
+  });
+
+  it('forfait pour retard : l’adversaire gagne, c’est journalisé', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const late = semi.slots[1].participantId;
+    const res = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/forfeit`)
+      .set(as('admin'))
+      .send({ participantId: late, reason: 'late' });
+    expect(res.status).toBe(200);
+    expect(match(id, 1, 0)).toMatchObject({
+      forfeit: true,
+      forfeitReason: 'late',
+      winnerId: semi.slots[0].participantId,
+    });
+    expect(match(id, 2).slots[0].participantId).toBe(semi.slots[0].participantId);
+    expect(auditActions()).toContain('forfeit');
+  });
+});

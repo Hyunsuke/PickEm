@@ -1,5 +1,5 @@
 // Déroulement des matchs : saisie des scores par l'admin, déclaration par les participants
-// avec double confirmation, litiges.
+// avec double confirmation, litiges, forfaits.
 
 import { Router } from 'express';
 import { z } from 'zod';
@@ -11,7 +11,13 @@ import { onResultsChanged } from '../results/onResultsChanged.js';
 import { parse } from '../validation.js';
 import type { EngineFormat, EnginePhase } from './engine/index.js';
 import type { MatchDoc } from './model.js';
-import { recordResult, resultSchema, ResultError, type ResultInput } from './results.js';
+import {
+  recordForfeit,
+  recordResult,
+  resultSchema,
+  ResultError,
+  type ResultInput,
+} from './results.js';
 import {
   assertInternal,
   engineFields,
@@ -248,5 +254,47 @@ matchesRouter.post<Params>('/:matchId/dispute/resolve', requireAdmin, async (req
     tournamentId: tournament.id,
     matchId: match.id,
   });
+  res.json({ ok: true });
+});
+
+// POST /tournaments/:id/matches/:matchId/forfeit { participantId, reason } → forfait, DQ ou retard
+matchesRouter.post<Params>('/:matchId/forfeit', requireAdmin, async (req, res) => {
+  const admin = currentUser(res);
+  const body = parse(
+    z.object({
+      participantId: z.string().min(1),
+      reason: z.enum(['forfeit', 'disqualification', 'late']),
+    }),
+    req.body,
+  );
+  const { tournament, match } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  let updated;
+  try {
+    updated = recordForfeit(match, body.participantId);
+  } catch (error) {
+    if (error instanceof ResultError) throw new HttpError(400, error.message);
+    throw error;
+  }
+  await matchRef(tournament.id, match.id).set(
+    { ...engineFields(updated), forfeitReason: body.reason },
+    { merge: true },
+  );
+  if (body.reason === 'disqualification') {
+    await tournamentRef(tournament.id)
+      .collection('participants')
+      .doc(body.participantId)
+      .set({ status: 'disqualified' }, { merge: true });
+  }
+  await audit(
+    body.reason === 'disqualification' ? 'disqualification' : 'forfeit',
+    admin.uid,
+    tournament.id,
+    {
+      matchId: match.id,
+      participantId: body.participantId,
+      reason: body.reason,
+    },
+  );
+  await onResultsChanged(tournament.id, admin.uid);
   res.json({ ok: true });
 });

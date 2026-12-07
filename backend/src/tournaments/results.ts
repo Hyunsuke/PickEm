@@ -140,3 +140,21 @@ export function recordResult(
   next.forfeit = false;
   return next;
 }
+
+/** Forfait, disqualification ou retard : les autres participants gagnent. */
+export function recordForfeit(match: EngineMatch, loserId: string): EngineMatch {
+  assertPlayable(match);
+  const ids = present(match);
+  if (!ids.includes(loserId)) throw new ResultError('Ce participant ne joue pas ce match');
+  const next = structuredClone(match);
+  const others = ids.filter((id) => id !== loserId);
+  next.winnerId = others.length === 1 ? others[0]! : null;
+  next.status = 'finished';
+  next.forfeit = true;
+  next.games = [];
+  for (const slot of next.slots) {
+    slot.score = null;
+    if (slot.placement !== undefined) slot.placement = null;
+  }
+  return next;
+}
