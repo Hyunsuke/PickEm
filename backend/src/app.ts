@@ -3,6 +3,7 @@ import cors from 'cors';
 import { db } from './firebase.js';
 import { HttpError } from './errors.js';
 import { importsRouter } from './imports/routes.js';
+import { usersRouter } from './users/routes.js';
 
 export const app = express();
 app.use(cors());
@@ -14,6 +15,7 @@ app.get('/health', async (_req, res) => {
 });
 
 app.use('/imports', importsRouter);
+app.use(usersRouter);
 
 // Gestionnaire d'erreurs : une HttpError garde son code, le reste devient une erreur 500.
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
