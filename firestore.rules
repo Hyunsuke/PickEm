@@ -28,9 +28,17 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
     }
 
+    // Notifications : chacun lit uniquement les siennes.
+    match /notifications/{notificationId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
     // Journal d'audit : admins uniquement.
     match /auditLog/{entryId} {
       allow read: if isAdmin();
     }
+
+    // tournamentSecrets (codes d'invitation) et teamInvites (liens d'équipe) : jamais lus
+    // directement, uniquement à travers l'API.
   }
 }

@@ -20,6 +20,9 @@
     <a class="brand" href="/">PickEm</a>
     <ul>
       <li><a href="/tournois">Tournois</a></li>
+      {#if session.user}
+        <li><a href="/notifications">Notifications</a></li>
+      {/if}
       {#if session.role === 'admin'}
         <li><a href="/admin/tournois">Gérer les tournois</a></li>
         <li><a href="/admin/jeux">Jeux</a></li>

@@ -6,6 +6,7 @@
 
   const links = $derived([
     { href: `/admin/tournois/${id}`, label: 'Configuration' },
+    { href: `/admin/tournois/${id}/participants`, label: 'Participants' },
     { href: `/tournois/${id}`, label: 'Page publique' },
   ]);
 </script>

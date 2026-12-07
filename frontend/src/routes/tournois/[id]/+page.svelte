@@ -1,9 +1,10 @@
 <!--
   Page publique d'un tournoi (interne ou importé), mise à jour en temps réel :
-  infos, matchs, participants.
+  infos, inscription, matchs, participants.
 -->
 <script lang="ts">
   import { page } from '$app/state';
+  import MyRegistration from '#lib/components/MyRegistration.svelte';
   import SourceInfo from '#lib/components/SourceInfo.svelte';
   import { LiveTournament } from '#lib/live.svelte.ts';
   import { groupMatches } from '#lib/matches.ts';
@@ -11,6 +12,7 @@
     FORMAT_LABELS,
     formatDate,
     LOCATION_LABELS,
+    PARTICIPANT_STATUS_LABELS,
     STATUS_LABELS,
     type Match,
   } from '#lib/types.ts';
@@ -133,6 +135,8 @@
         </details>
       {/if}
     </section>
+
+    <MyRegistration tournament={t} participants={live.participants} />
   {/if}
 
   {#if live.matches.length}
@@ -172,6 +176,8 @@
             <tr>
               <th scope="col">Seed</th>
               <th scope="col">{t.participantType === 'team' ? 'Équipe' : 'Joueur'}</th>
+              {#if t.participantType === 'team'}<th scope="col">Membres</th>{/if}
+              {#if internal}<th scope="col">Statut</th>{/if}
             </tr>
           </thead>
           <tbody>
@@ -179,6 +185,14 @@
               <tr>
                 <td>{p.seed ?? '—'}</td>
                 <td>{p.name}</td>
+                {#if t.participantType === 'team'}
+                  <td
+                    >{p.members
+                      ?.map((m) => m.name + (m.role === 'sub' ? ' (remplaçant)' : ''))
+                      .join(', ')}</td
+                  >
+                {/if}
+                {#if internal}<td>{p.status ? PARTICIPANT_STATUS_LABELS[p.status] : '—'}</td>{/if}
               </tr>
             {/each}
           </tbody>

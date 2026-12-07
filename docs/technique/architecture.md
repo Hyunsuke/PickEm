@@ -16,7 +16,7 @@ Ce document décrit comment le code est organisé et **ce qui existe déjà et p
 
 - **Toutes les écritures passent par l'API Express.** C'est elle qui vérifie les permissions, verrouille les pronostics sur l'horloge du serveur, écrit le journal d'audit et lance les recalculs.
 - **Les clients (web, mobile, dashboard) ne font que lire Firestore**, avec des écoutes en temps réel (`onSnapshot`).
-- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics) ; profil (son propriétaire) ; journal d'audit (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
+- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics) ; profil et notifications (leur propriétaire) ; journal d'audit (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
 - Les données externes entrent par des **connecteurs** (dossier `backend/src/connectors/`).
 
 ## Arborescence
@@ -32,13 +32,15 @@ backend/
 │   ├── errors.ts             HttpError (erreur avec code HTTP et erreurs par champ)
 │   ├── validation.ts         parse(schéma zod) → erreurs par champ en français, toDate
 │   ├── audit.ts              audit() : journal des actions sensibles
+│   ├── notifications.ts      notify() : notifications aux utilisateurs
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
 │   ├── games/routes.ts       Jeux et statistiques (admin)
 │   ├── tournaments/
 │   │   ├── engine/           Moteur des formats (fonctions pures) — voir formats.md
 │   │   ├── model.ts          Schémas de validation et forme des documents
 │   │   ├── store.ts          Chargement d'un tournoi complet
-│   │   └── routes.ts         Création, étapes, duplication / modèles
+│   │   ├── routes.ts         Création, étapes, duplication / modèles
+│   │   └── registrations.ts  Inscriptions, liste d'attente, équipes, check-in, modération
 │   ├── imports/
 │   │   ├── routes.ts         Routes admin /imports
 │   │   └── sync.ts           Import, synchronisation, mode dégradé
@@ -66,15 +68,16 @@ frontend/src/
 │   ├── tournamentForm.ts     Formulaire de tournoi ↔ corps de l'API (testé)
 │   └── components/
 │       ├── SourceInfo.svelte Lien vers la source + état de synchro d'un tournoi importé
+│       ├── MyRegistration.svelte  Inscription du joueur connecté (équipe, check-in)
 │       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte  Administration
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
     ├── +layout.svelte        Navigation, lien d'évitement, focus visible
-    ├── connexion/, inscription/, profil/  Comptes
+    ├── connexion/, inscription/, profil/, notifications/  Comptes
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
-    ├── tournois/             Liste publique ; [id]/ page d'un tournoi
-    └── admin/tournois/       Tournois internes : création, [id]/ configuration
+    ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
+    └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants
 ```
 
 À savoir sur **SvelteKit 3** : on importe `#lib/fichier.ts` (avec l'extension, `$lib` n'existe plus) et les variables d'environnement se déclarent dans `src/env.ts`, puis s'importent depuis `$app/env/public`.
@@ -165,30 +168,31 @@ Fonctionnement :
 
 ## Code réutilisable
 
-| Quoi                                           | Où                                         | Quand l'utiliser                                                                                                                                                                                                 |
-| ---------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db`, `auth`                                   | `backend/src/firebase.ts`                  | Tout accès à Firestore ou Firebase Auth côté serveur. Ne jamais réinitialiser Firebase.                                                                                                                          |
-| `requireAdmin`, `requireUser`, `currentUser`   | `backend/src/auth.ts`                      | Middlewares à mettre sur toute route protégée ; `currentUser(res)` dans la route.                                                                                                                                |
-| `parse(schema, body)`                          | `backend/src/validation.ts`                | Valider un corps de requête avec zod : erreur 400 avec un message par champ (`fields`), en français.                                                                                                             |
-| `audit(action, userId, tournamentId, details)` | `backend/src/audit.ts`                     | Journaliser une action sensible.                                                                                                                                                                                 |
-| `loadTournament`                               | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs).                                                                                                                                                       |
-| Moteur de formats                              | `backend/src/tournaments/engine/`          | `generatePhase`, `resolveTournament`, `computeStandings` : fonctions pures (utiles au simulateur).                                                                                                               |
-| `HttpError`                                    | `backend/src/errors.ts`                    | Renvoyer une erreur avec un code HTTP depuis une route (voir « Gestion des erreurs »).                                                                                                                           |
-| Types du modèle importé                        | `backend/src/connectors/types.ts`          | `TournamentStatus`, `PhaseFormat`, `ImportedMatch`… plutôt que redéfinir ces types.                                                                                                                              |
-| `Connector`                                    | `backend/src/connectors/types.ts`          | Pour écrire un nouveau connecteur.                                                                                                                                                                               |
-| `getConnector(source)`                         | `backend/src/connectors/index.ts`          | Obtenir un connecteur. Toujours passer par là (une seule instance, limite de requêtes partagée).                                                                                                                 |
-| `StartggError`                                 | `backend/src/connectors/startgg/client.ts` | Erreur levée quand start.gg échoue (502).                                                                                                                                                                        |
-| `importTournament`, `syncTournament`           | `backend/src/imports/sync.ts`              | Importer ou resynchroniser un tournoi externe (ex. depuis le simulateur ou la démo).                                                                                                                             |
-| Fausse base Firestore                          | `backend/tests/helpers/fakeFirestore.ts`   | Tester du code qui lit ou écrit dans Firestore, en mémoire. Exemple : `tests/imports.test.ts`.                                                                                                                   |
-| Simuler une API externe dans un test           | `backend/tests/connectors/startgg.test.ts` | `vi.stubGlobal('fetch', fetchMock)` : les tests tournent sans connexion.                                                                                                                                         |
-| `auth`, `db` (navigateur)                      | `frontend/src/lib/firebase.ts`             | Lire Firestore en temps réel, se connecter.                                                                                                                                                                      |
-| `session`                                      | `frontend/src/lib/session.svelte.ts`       | Savoir qui est connecté (`session.user`, `session.ready`).                                                                                                                                                       |
-| `api(path, { method, body })`                  | `frontend/src/lib/api.ts`                  | Tout appel à l'API (ajoute le jeton, renvoie des erreurs lisibles). `fieldError(error, 'champ')` : message à afficher sous un champ.                                                                             |
-| `LiveTournament`                               | `frontend/src/lib/live.svelte.ts`          | Écouter un tournoi complet en temps réel (`live.watch(id)` dans un `$effect`), `live.nameOf(id)`.                                                                                                                |
-| Types, `STATUS_LABELS`, `formatDate`           | `frontend/src/lib/types.ts`                | Typer les documents Firestore et afficher statuts et dates en français.                                                                                                                                          |
-| `groupMatches(phases, matches)`                | `frontend/src/lib/matches.ts`              | Ranger les matchs par phase → poule → tour (vue liste d'un arbre, dashboard…).                                                                                                                                   |
-| `SourceInfo`                                   | `frontend/src/lib/components/`             | Sur toute page qui affiche un tournoi importé.                                                                                                                                                                   |
-| Classes CSS de base                            | `frontend/src/app.css`                     | `card` (bloc), `grid` (grille de blocs), `inline-form`, `field`, `hint`, `error`, `notice`, `muted`, `table-wrapper`, `visually-hidden`, bouton `secondary`. Réutiliser plutôt qu'ajouter du CSS dans les pages. |
+| Quoi                                               | Où                                         | Quand l'utiliser                                                                                                                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db`, `auth`                                       | `backend/src/firebase.ts`                  | Tout accès à Firestore ou Firebase Auth côté serveur. Ne jamais réinitialiser Firebase.                                                                                                                          |
+| `requireAdmin`, `requireUser`, `currentUser`       | `backend/src/auth.ts`                      | Middlewares à mettre sur toute route protégée ; `currentUser(res)` dans la route.                                                                                                                                |
+| `parse(schema, body)`                              | `backend/src/validation.ts`                | Valider un corps de requête avec zod : erreur 400 avec un message par champ (`fields`), en français.                                                                                                             |
+| `audit(action, userId, tournamentId, details)`     | `backend/src/audit.ts`                     | Journaliser une action sensible.                                                                                                                                                                                 |
+| `notify(userIds, { type, message, tournamentId })` | `backend/src/notifications.ts`             | Prévenir des utilisateurs (web et mobile lisent `notifications`).                                                                                                                                                |
+| `loadTournament`                                   | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs).                                                                                                                                                       |
+| Moteur de formats                                  | `backend/src/tournaments/engine/`          | `generatePhase`, `resolveTournament`, `computeStandings` : fonctions pures (utiles au simulateur).                                                                                                               |
+| `HttpError`                                        | `backend/src/errors.ts`                    | Renvoyer une erreur avec un code HTTP depuis une route (voir « Gestion des erreurs »).                                                                                                                           |
+| Types du modèle importé                            | `backend/src/connectors/types.ts`          | `TournamentStatus`, `PhaseFormat`, `ImportedMatch`… plutôt que redéfinir ces types.                                                                                                                              |
+| `Connector`                                        | `backend/src/connectors/types.ts`          | Pour écrire un nouveau connecteur.                                                                                                                                                                               |
+| `getConnector(source)`                             | `backend/src/connectors/index.ts`          | Obtenir un connecteur. Toujours passer par là (une seule instance, limite de requêtes partagée).                                                                                                                 |
+| `StartggError`                                     | `backend/src/connectors/startgg/client.ts` | Erreur levée quand start.gg échoue (502).                                                                                                                                                                        |
+| `importTournament`, `syncTournament`               | `backend/src/imports/sync.ts`              | Importer ou resynchroniser un tournoi externe (ex. depuis le simulateur ou la démo).                                                                                                                             |
+| Fausse base Firestore                              | `backend/tests/helpers/fakeFirestore.ts`   | Tester du code qui lit ou écrit dans Firestore, en mémoire. Exemple : `tests/imports.test.ts`.                                                                                                                   |
+| Simuler une API externe dans un test               | `backend/tests/connectors/startgg.test.ts` | `vi.stubGlobal('fetch', fetchMock)` : les tests tournent sans connexion.                                                                                                                                         |
+| `auth`, `db` (navigateur)                          | `frontend/src/lib/firebase.ts`             | Lire Firestore en temps réel, se connecter.                                                                                                                                                                      |
+| `session`                                          | `frontend/src/lib/session.svelte.ts`       | Savoir qui est connecté (`session.user`, `session.ready`).                                                                                                                                                       |
+| `api(path, { method, body })`                      | `frontend/src/lib/api.ts`                  | Tout appel à l'API (ajoute le jeton, renvoie des erreurs lisibles). `fieldError(error, 'champ')` : message à afficher sous un champ.                                                                             |
+| `LiveTournament`                                   | `frontend/src/lib/live.svelte.ts`          | Écouter un tournoi complet en temps réel (`live.watch(id)` dans un `$effect`), `live.nameOf(id)`.                                                                                                                |
+| Types, `STATUS_LABELS`, `formatDate`               | `frontend/src/lib/types.ts`                | Typer les documents Firestore et afficher statuts et dates en français.                                                                                                                                          |
+| `groupMatches(phases, matches)`                    | `frontend/src/lib/matches.ts`              | Ranger les matchs par phase → poule → tour (vue liste d'un arbre, dashboard…).                                                                                                                                   |
+| `SourceInfo`                                       | `frontend/src/lib/components/`             | Sur toute page qui affiche un tournoi importé.                                                                                                                                                                   |
+| Classes CSS de base                                | `frontend/src/app.css`                     | `card` (bloc), `grid` (grille de blocs), `inline-form`, `field`, `hint`, `error`, `notice`, `muted`, `table-wrapper`, `visually-hidden`, bouton `secondary`. Réutiliser plutôt qu'ajouter du CSS dans les pages. |
 
 ## Règles pour garder le code propre
 

@@ -3,7 +3,7 @@
 
 import { db } from './firebase.js';
 
-export type AuditAction = 'role_change';
+export type AuditAction = 'role_change' | 'participant_removed';
 
 export async function audit(
   action: AuditAction,
