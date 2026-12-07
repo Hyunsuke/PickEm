@@ -96,11 +96,11 @@ Les jeux déclarés par l'admin et leurs statistiques. **À préciser** par la p
 
 ## `users/{uid}`
 
-Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'` ou `'spectator'`). L'API le lit avec `requireAdmin` (`backend/src/auth.ts`). Le document contient le profil public (`displayName`…). **À préciser** par la personne 1.
+Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'` ou `'spectator'`). L'API le lit avec `requireUser` / `requireAdmin` (`backend/src/auth.ts`) ; un compte sans rôle est traité comme spectateur. Le document contient `displayName`, `role` (copie du claim, pour l'affichage) et `updatedAt`. Lisible par son propriétaire et par les admins. Le mot de passe est géré (haché) par Firebase Authentication, jamais par la plateforme.
 
 ## `auditLog/{entryId}`
 
-Journal des actions sensibles (correction de score, décision de litige, création et résolution de Pick'em) : `action`, `userId`, `at`, `details`. **À préciser.**
+Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement. Actions : `role_change`. Chaque fonctionnalité ajoute les siennes dans le type `AuditAction` (correction de score, décision de litige, création et résolution de Pick'em…).
 
 ## À préciser plus tard
 
