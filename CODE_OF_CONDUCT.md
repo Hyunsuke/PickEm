@@ -26,7 +26,13 @@ Ce code s'applique à tous les espaces du projet : dépôt, issues, pull request
 
 ## Signaler un problème
 
-Contactez directement et en privé l'un des mainteneurs : [Hyunsuke](https://github.com/Hyunsuke), [VictorLAZOORE](https://github.com/VictorLAZOORE) ou [MaxencePrt](https://github.com/MaxencePrt). Ne signalez jamais un comportement dans une issue ou une pull request publique. Si le problème concerne un mainteneur, adressez-vous à un autre.
+Écrivez à l'un des mainteneurs :
+
+- Henri Gey Bechalier : [henri.gey-bechalier@epitech.eu](mailto:henri.gey-bechalier@epitech.eu)
+- Victor Lazoore : [victor.lazoore@epitech.eu](mailto:victor.lazoore@epitech.eu)
+- Maxence Poirette : [maxence.poirette@epitech.eu](mailto:maxence.poirette@epitech.eu)
+
+Ne signalez jamais un comportement dans une issue ou une pull request publique. Si le problème concerne un mainteneur, écrivez à un autre.
 
 Chaque signalement est traité rapidement, de façon équitable et confidentielle ; la personne qui signale est protégée.
 
