@@ -33,6 +33,11 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
+    // Réponses aux Pick'em : chacun lit uniquement les siennes (requête filtrée sur userId).
+    match /pickemAnswers/{answerId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
     // Journal d'audit : admins uniquement.
     match /auditLog/{entryId} {
       allow read: if isAdmin();

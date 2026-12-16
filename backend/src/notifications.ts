@@ -10,7 +10,8 @@ export type NotificationType =
   | 'result_confirmed'
   | 'dispute_opened'
   | 'dispute_resolved'
-  | 'registration_update';
+  | 'registration_update'
+  | 'pickem_cancelled';
 
 export async function notify(
   userIds: (string | null | undefined)[],
