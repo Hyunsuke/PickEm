@@ -48,7 +48,15 @@ async function save(tournamentId: string, source: string, data: ImportedTourname
   // Le document du tournoi en dernier : lastSyncedAt n'est mis à jour que si tout est écrit.
   // merge : on garde les champs ajoutés par la plateforme (réglages des pronostics…).
   await ref.set(
-    { ...tournament, source, readOnly: true, lastSyncedAt: new Date(), syncError: null },
+    {
+      ...tournament,
+      source,
+      readOnly: true,
+      // Données publiques de la source : toujours listées sur la plateforme.
+      visibility: 'public',
+      lastSyncedAt: new Date(),
+      syncError: null,
+    },
     { merge: true },
   );
 }
