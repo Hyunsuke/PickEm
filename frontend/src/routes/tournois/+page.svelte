@@ -1,6 +1,6 @@
 <!-- Liste publique des tournois (internes publics et importés), en temps réel. -->
 <script lang="ts">
-  import { collection, onSnapshot } from 'firebase/firestore';
+  import { collection, onSnapshot, query, where } from 'firebase/firestore';
   import { db } from '#lib/firebase.ts';
   import {
     formatDate,
@@ -15,16 +15,21 @@
   let filter = $state<Status | 'all'>('all');
 
   $effect(() =>
-    onSnapshot(collection(db, 'tournaments'), (snap) => {
-      tournaments = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Tournament);
-      loaded = true;
-    }),
+    // Seuls les tournois publics peuvent être listés (règle Firestore) : un tournoi sur
+    // invitation reste accessible uniquement par son lien.
+    onSnapshot(
+      query(collection(db, 'tournaments'), where('visibility', '==', 'public')),
+      (snap) => {
+        tournaments = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Tournament);
+        loaded = true;
+      },
+    ),
   );
 
-  // Les modèles et les tournois sur invitation ne sont pas listés publiquement.
+  // Les modèles ne sont pas listés publiquement.
   const listed = $derived(
     tournaments
-      .filter((t) => !t.isTemplate && t.visibility !== 'invite')
+      .filter((t) => !t.isTemplate)
       .filter((t) => filter === 'all' || t.status === filter)
       .sort((a, b) => (b.startAt?.toMillis() ?? 0) - (a.startAt?.toMillis() ?? 0)),
   );

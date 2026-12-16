@@ -2,6 +2,7 @@
   "name": "pickem-backend",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -14,7 +15,10 @@
     "test": "vitest run",
     "create-admin": "tsx src/scripts/create-admin.ts",
     "deploy-rules": "tsx src/scripts/deploy-rules.ts",
-    "import-demo": "tsx src/scripts/import-demo.ts"
+    "import-demo": "tsx src/scripts/import-demo.ts",
+    "simulate": "tsx src/scripts/simulate.ts",
+    "simulate:demo": "tsx src/scripts/simulate-demo.ts",
+    "simulate:load": "tsx src/scripts/simulate-load.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",

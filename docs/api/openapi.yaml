@@ -35,6 +35,10 @@ tags:
     description: Planning, scores, double confirmation, litiges, forfaits.
   - name: Import de fichier
     description: Import CSV / JSON dans un tournoi interne. Réservé aux administrateurs.
+  - name: Pronostics
+    description: Pronostics match par match, verrouillés sur l'horloge du serveur. Voir docs/technique/pronostics.md.
+  - name: Pick'em
+    description: Questions sur tout un tournoi (interne ou importé), résolues automatiquement. Voir docs/technique/pickem.md.
 
 paths:
   /health:
@@ -630,10 +634,33 @@ paths:
             example:
               {
                 reason: 'Déconnexion pendant la manche 3',
-                evidenceUrl: 'https://exemple.fr/capture.png',
+                evidenceUrl: 'https://exemple.fr/video',
+                evidenceFile:
+                  { name: 'capture.png', type: 'image/png', data: '<contenu en base64>' },
               }
+      description: |
+        `evidenceUrl` et `evidenceFile` sont facultatifs. `evidenceFile` : image PNG, JPEG ou WebP,
+        ou PDF, 500 Ko maximum, contenu encodé en base64.
       responses:
         '201': { description: Litige ouvert }
+        '400':
+          { description: 'Motif trop court, lien invalide, format ou taille de fichier refusés' }
+
+  /tournaments/{tournamentId}/matches/{matchId}/dispute/evidence:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    get:
+      tags: [Matchs]
+      summary: Télécharger la pièce jointe d'un litige (admin ou participants du match)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Le fichier, avec son type (image/png, image/jpeg, image/webp ou application/pdf)
+        '403': { description: Ni admin ni participant du match }
+        '404': { description: Pas de pièce jointe sur ce litige }
 
   /tournaments/{tournamentId}/matches/{matchId}/dispute/resolve:
     parameters:
@@ -726,6 +753,98 @@ paths:
             description: Ce n'est pas le dernier import,
             ou le tournoi a été lancé depuis l'ajout de participants,
           }
+
+  /tournaments/{tournamentId}/pickems/available:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    get:
+      tags: ["Pick'em"]
+      summary: Questions qu'on peut encore poser (admin) — seulement celles résolubles avec les données du tournoi
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Questions proposées
+          content:
+            application/json:
+              example:
+                - {
+                    id: most_picked-character,
+                    category: Le plus choisi,
+                    title: 'Personnage : le plus joué du tournoi ?',
+                    answerType: choice,
+                    choices: [Ninja, Robot],
+                    size: null,
+                  }
+
+  /tournaments/{tournamentId}/pickems:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: ["Pick'em"]
+      summary: Poser une question (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { questionId: winner, points: 10, closesAt: '2027-01-20T18:00:00Z' }
+      responses:
+        '201': { description: 'Question créée (résolue tout de suite si le tournoi est terminé)' }
+        '400': { description: Question non résoluble avec les données de ce tournoi }
+        '409': { description: Question déjà posée }
+
+  /tournaments/{tournamentId}/pickems/{questionId}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: questionId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: ["Pick'em"]
+      summary: Répondre ou modifier sa réponse (tout utilisateur connecté), jusqu'à la clôture
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            examples:
+              participant: { value: { answer: participantId } }
+              topN: { value: { answer: [p1, p2, p3, p4] } }
+              nombre: { value: { answer: 3 } }
+              ouiNon: { value: { answer: true } }
+      responses:
+        '200': { description: Réponse enregistrée }
+        '400': { description: 'Réponse invalide (fields.answer explique la correction)' }
+        '409': { description: Question close (horloge du serveur) }
+
+  /tournaments/{tournamentId}/predictions/{matchId}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { $ref: '#/components/parameters/matchId' }
+    put:
+      tags: [Pronostics]
+      summary: Pronostiquer un match ou modifier son pronostic (tout utilisateur connecté), jusqu'au début du match
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { winnerId: participantId, score: { winner: 2, loser: 1 } }
+      responses:
+        '200': { description: Pronostic enregistré }
+        '400':
+          {
+            description: 'Participant absent du match ou score impossible (fields.winnerId, fields.score)',
+          }
+        '409':
+          { description: Match commencé (horloge du serveur) ou participants pas encore connus }
+
+  /tournaments/{tournamentId}/predictions/scoring:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    put:
+      tags: [Pronostics]
+      summary: Barème des pronostics du tournoi (admin) ; les points déjà gagnés sont recalculés
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { winnerPoints: 10, exactScoreBonus: 5, bracketPoints: 10, roundGrowth: 2 }
+      responses:
+        '200': { description: Barème enregistré }
+        '400': { description: Valeur invalide (un message par champ dans fields) }
 
 components:
   parameters:

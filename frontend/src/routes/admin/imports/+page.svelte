@@ -188,7 +188,12 @@
           <tbody>
             {#each imported as tournament (tournament.id)}
               <tr>
-                <td><a href="/tournois/{tournament.id}">{tournament.name}</a></td>
+                <td>
+                  <a href="/tournois/{tournament.id}">{tournament.name}</a><br />
+                  <a href="/admin/pickem/{tournament.id}"
+                    >Pick'em<span class="visually-hidden"> de {tournament.name}</span></a
+                  >
+                </td>
                 <td>{STATUS_LABELS[tournament.status]}</td>
                 <td>{formatDate(tournament.lastSyncedAt)}</td>
                 <td>

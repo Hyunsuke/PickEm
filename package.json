@@ -1,6 +1,7 @@
 {
   "name": "pickem",
   "private": true,
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=24"
   },

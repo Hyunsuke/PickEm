@@ -23,9 +23,20 @@ const OCCUPYING = ['registered', 'checked_in'];
 const byRegistration = (a: ParticipantDoc, b: ParticipantDoc) =>
   +toDate(a.registeredAt)! - +toDate(b.registeredAt)!;
 
+/**
+ * Nom public du joueur : son pseudo. Jamais son e-mail (donnée personnelle, et les
+ * participants sont lisibles par tous) : sans pseudo, « Joueur » suivi du début de son id.
+ */
 async function displayName(user: CurrentUser) {
   const profile = await db.collection('users').doc(user.uid).get();
-  return String(profile.data()?.displayName ?? user.email ?? 'Joueur');
+  return String(profile.data()?.displayName ?? `Joueur ${user.uid.slice(0, 6)}`);
+}
+
+/** Un spectateur ne joue pas : il doit d'abord passer son profil en « joueur ». */
+function assertCanPlay(user: CurrentUser) {
+  if (user.role === 'spectator') {
+    throw new HttpError(403, 'Passez votre profil en « joueur » pour vous inscrire à un tournoi');
+  }
 }
 
 /** Promeut les premiers de la liste d'attente tant qu'il reste des places. */
@@ -106,9 +117,7 @@ const registrationSchema = z.object({
 // POST /tournaments/:id/registrations { teamName?, fields, inviteCode? }
 registrationsRouter.post<Params>('/registrations', requireUser, async (req, res) => {
   const user = currentUser(res);
-  if (user.role === 'spectator') {
-    throw new HttpError(403, 'Passez votre profil en « joueur » pour vous inscrire à un tournoi');
-  }
+  assertCanPlay(user);
   const body = parse(registrationSchema, req.body);
   const { tournamentId } = req.params;
   const tournament = await openTournament(tournamentId);
@@ -221,6 +230,7 @@ registrationsRouter.delete<Params>('/registrations/me', requireUser, async (req,
 // POST /tournaments/:id/teams/join { token } → rejoindre une équipe avec le lien d'invitation
 registrationsRouter.post<Params>('/teams/join', requireUser, async (req, res) => {
   const user = currentUser(res);
+  assertCanPlay(user);
   const { token } = parse(
     z.object({ token: z.string().min(1, 'Lien d’invitation invalide') }),
     req.body,

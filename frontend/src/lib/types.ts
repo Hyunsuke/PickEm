@@ -121,6 +121,8 @@ export interface Dispute {
   status: 'open' | 'resolved';
   reason: string;
   evidenceUrl: string | null;
+  /** Pièce jointe : seulement sa description, le fichier se télécharge via l'API. */
+  evidenceFile?: { id: string; name: string; type: string; size: number } | null;
   openedBy: string;
   decision: string | null;
 }
@@ -136,6 +138,8 @@ export interface Match {
   forfeit: boolean;
   slots: Slot[];
   startAt?: Timestamp | null;
+  /** Heure du résultat (tournois internes). */
+  resultAt?: Timestamp | null;
   // Tournois internes
   position?: number;
   bestOf?: number;

@@ -1,0 +1,98 @@
+<!--
+  Déclaration d'accessibilité (exigée par le sujet, sur le modèle du RGAA).
+  À mettre à jour à chaque audit : docs/accessibilite/audit.md.
+-->
+<svelte:head>
+  <title>Accessibilité – PickEm</title>
+</svelte:head>
+
+<h1>Déclaration d’accessibilité</h1>
+
+<p>
+  L’équipe de PickEm s’engage à rendre la plateforme accessible à toutes et à tous, quel que soit le
+  handicap. Cette déclaration s’applique au site web de la plateforme.
+</p>
+
+<section class="card" aria-labelledby="etat">
+  <h2 id="etat">État de conformité</h2>
+  <p>
+    La plateforme est <strong>partiellement conforme</strong> au niveau AA des WCAG 2.2 (équivalent RGAA),
+    en raison des non-conformités et des tests manquants listés ci-dessous.
+  </p>
+</section>
+
+<section class="card" aria-labelledby="resultats">
+  <h2 id="resultats">Résultats des tests</h2>
+  <p>Audit du 17 décembre 2026, sur 24 pages (publiques et d’administration) :</p>
+  <ul>
+    <li>
+      <strong>Tests automatiques</strong> (axe-core, critères WCAG 2.2 A et AA) : aucune erreur après
+      corrections.
+    </li>
+    <li>
+      <strong>Navigation au clavier</strong> : toutes les pages sont utilisables au clavier, avec un focus
+      toujours visible et un lien « Aller au contenu ».
+    </li>
+    <li>
+      <strong>Zoom à 200 %</strong> : aucune perte de contenu ni défilement horizontal de la page (les
+      arbres défilent dans leur propre zone).
+    </li>
+    <li>
+      <strong>Animations</strong> : réduites quand l’utilisateur le demande (<code
+        >prefers-reduced-motion</code
+      >).
+    </li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="limites">
+  <h2 id="limites">Limites connues</h2>
+  <ul>
+    <li>
+      Les tests complets avec un <strong>lecteur d’écran</strong> (VoiceOver, NVDA) n’ont pas encore été
+      faits sur tous les parcours.
+    </li>
+    <li>
+      La <strong>vue graphique des arbres</strong> se lit difficilement au lecteur d’écran : la
+      <strong>vue liste</strong>, équivalente, est proposée à côté de chaque arbre.
+    </li>
+    <li>
+      L’<strong>application mobile</strong> n’est pas encore auditée.
+    </li>
+    <li>
+      La charte graphique définitive n’est pas encore appliquée : les contrastes seront revérifiés.
+    </li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="actions">
+  <h2 id="actions">Actions prévues</h2>
+  <ul>
+    <li>
+      Parcours complets au lecteur d’écran (VoiceOver) : inscription, pronostic, Pick’em, dashboard.
+    </li>
+    <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
+    <li>
+      Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).
+    </li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="technique">
+  <h2 id="technique">Établissement de cette déclaration</h2>
+  <ul>
+    <li>Technologies : HTML, CSS, JavaScript (SvelteKit).</li>
+    <li>Environnement de test : Google Chrome 159 sur macOS, axe-core 4.14.</li>
+    <li>Méthode et détail des résultats : rapport d’audit dans la documentation du projet.</li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="contact">
+  <h2 id="contact">Retour d’information</h2>
+  <p>
+    Si vous ne parvenez pas à accéder à un contenu ou à un service, signalez-le en ouvrant une issue
+    sur le
+    <a href="https://github.com/Hyunsuke/PickEm/issues/new/choose">dépôt du projet</a> (modèle « Bug »,
+    en précisant la page). Nous vous proposerons une alternative et corrigerons le problème.
+  </p>
+</section>

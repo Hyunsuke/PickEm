@@ -51,7 +51,13 @@ a {
   color: var(--accent);
 }
 
-:focus-visible {
+:focus-visible,
+/* Champs : toujours un focus visible. Les dates placent le focus dans une sous-partie du champ :
+   :focus-within le détecte. */
+input:focus,
+input:focus-within,
+select:focus,
+textarea:focus {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -98,6 +104,16 @@ a {
 .user {
   margin-left: auto;
   color: var(--muted);
+}
+
+/* Pied de page */
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding-block: 0.75rem;
+}
+.site-footer p {
+  margin: 0;
 }
 
 /* Bloc blanc qui regroupe une partie de page */

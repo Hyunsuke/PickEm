@@ -17,6 +17,7 @@
 - [Prérequis](#prérequis)
 - [Installation](#installation)
 - [Lancement](#lancement)
+- [Tournois simulés](#tournois-simulés)
 - [Déploiement continu](#déploiement-continu)
 - [Tests](#tests)
 - [Variables d'environnement](#variables-denvironnement)
@@ -123,6 +124,21 @@ Pour un premier tournoi interne : **Jeux** → déclarer un jeu, **Gérer les to
 | `npm run import-demo`                   | Importe les tournois start.gg de la démo                                                                     |
 | `npm run deploy-rules`                  | Déploie les règles de sécurité Firestore (`firestore.rules`). Fait automatiquement à chaque merge sur `main` |
 
+## Tournois simulés
+
+Le simulateur crée des tournois internes avec des joueurs et spectateurs fictifs, et les joue de bout en bout en passant par l'API. Avec l'API lancée (`cd backend && npm run dev`), dans un autre terminal :
+
+```bash
+cd backend
+npm run simulate                        # un tournoi en accéléré (double élimination, 16 joueurs)
+npm run simulate -- --format swiss      # autre format : single_elimination, round_robin, swiss, ffa
+npm run simulate -- --speed live        # temps réel : début dans 5 min, matchs de 1 à 2 min
+npm run simulate:demo                   # les 3 tournois de la démo (suisse, double élimination, FFA)
+npm run simulate:load                   # test de charge (1000 spectateurs)
+```
+
+Le tournoi apparaît en direct sur http://localhost:5173/tournois. Détails : [docs/technique/simulateur.md](docs/technique/simulateur.md).
+
 ## Déploiement continu
 
 À chaque merge sur `main`, une fois le format, les tests et les builds réussis, la CI (job **Deploy Firebase** de [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) met à jour le projet Firebase :
@@ -176,21 +192,25 @@ Copier `.env.example` en `.env` dans chaque dossier concerné. Aucun secret (jet
 
 Tout est dans [`/docs`](docs/) :
 
-- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
+- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [pronostics](docs/technique/pronostics.md), [Pick'em](docs/technique/pickem.md), [simulateur](docs/technique/simulateur.md), [tests de charge](docs/technique/tests-de-charge.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
 - **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
-- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md)
+- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md), [afficher le dashboard](docs/utilisateur/admin/afficher-le-dashboard.md)
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
+- **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md)
+- **Accessibilité** : [rapport d'audit](docs/accessibilite/audit.md), déclaration sur la plateforme (page `/accessibilite`)
 - **Décisions d'architecture (ADR)** : [docs/adr/](docs/adr/README.md) · **Plateforme en ligne** : [deploy/README.md](deploy/README.md)
-- _À venir_ : documentation spectateur, temps réel, mobile, déclaration d'accessibilité
+- _À venir_ : reste de la documentation spectateur (groupes d'amis), temps réel, mobile
 
 ## Contribuer
 
-Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) _(à venir)_. En bref :
+Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) (stratégie de branches, commits, relecture, versions) et le [code de conduite](CODE_OF_CONDUCT.md). En bref :
 
 1. Choisir ou créer une issue dans le GitHub Project.
 2. Créer une branche `<type>/<n°issue>-<description>` depuis `main`.
 3. Committer au format [Conventional Commits](https://www.conventionalcommits.org/fr/).
-4. Ouvrir une pull request liée à l'issue (`Closes #<n°>`), relue avant le merge.
+4. Ouvrir une pull request liée à l'issue (`Closes #<n°>`). Elle ne peut être mergée qu'avec la CI verte et l'approbation d'un autre membre.
+
+Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 
 ## Usage de l'IA
 
@@ -203,4 +223,4 @@ Tout contenu généré est relu, testé et passe par une pull request comme le r
 
 ## Licence
 
-_À définir_ (fichier [`LICENSE`](LICENSE) à venir).
+Tous droits réservés : projet pédagogique, code public pour consultation et évaluation uniquement. Voir [`LICENSE`](LICENSE).

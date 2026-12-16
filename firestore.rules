@@ -9,9 +9,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Tournois et leurs sous-collections (phases, participants, matchs) : publics.
-    match /tournaments/{tournamentId}/{document=**} {
-      allow read: if true;
+    // Tournois : chacun peut lire un tournoi dont il a le lien, mais seuls les tournois
+    // publics peuvent être listés (les requêtes doivent filtrer sur visibility == 'public').
+    // Un tournoi sur invitation n'apparaît donc que pour les admins et les personnes invitées.
+    match /tournaments/{tournamentId} {
+      allow get: if true;
+      allow list: if isAdmin() || resource.data.visibility == 'public';
+
+      // Sous-collections (phases, participants, matchs) : lisibles avec le lien du tournoi.
+      match /{document=**} {
+        allow read: if true;
+      }
     }
 
     // Jeux et statistiques suivies : publics.
@@ -33,6 +41,26 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
+    // Réponses aux Pick'em : chacun lit uniquement les siennes (requête filtrée sur userId).
+    match /pickemAnswers/{answerId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Pronostics et historique des points : chacun lit uniquement les siens (requête filtrée
+    // sur userId). Les pronostics des autres restent cachés avant le début du match.
+    match /predictions/{predictionId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+    match /pointsHistory/{entryId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Classement général des pronostiqueurs : public (dashboard). La répartition du public et
+    // le classement d'un tournoi sont dans tournaments/{id}/crowd et tournaments/{id}/live.
+    match /leaderboard/{docId} {
+      allow read: if true;
+    }
+
     // Journal d'audit : admins uniquement.
     match /auditLog/{entryId} {
       allow read: if isAdmin();
@@ -43,7 +71,8 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
-    // tournamentSecrets (codes d'invitation) et teamInvites (liens d'équipe) : jamais lus
-    // directement, uniquement à travers l'API.
+    // tournamentSecrets (codes d'invitation), teamInvites (liens d'équipe) et
+    // disputeEvidence (pièces jointes des litiges) : jamais lus directement, uniquement à
+    // travers l'API.
   }
 }
