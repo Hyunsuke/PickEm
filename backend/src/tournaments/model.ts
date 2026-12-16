@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { DEFAULT_SETTINGS, type EngineMatch } from './engine/index.js';
 import { isoDate } from '../validation.js';
+import type { EvidenceFileInfo } from './evidence.js';
 
 const customFieldSchema = z
   .object({
@@ -232,6 +233,8 @@ export type MatchDoc = EngineMatch & {
     status: 'open' | 'resolved';
     reason: string;
     evidenceUrl: string | null;
+    /** Pièce jointe (contenu dans disputeEvidence/{id}, servi par l'API). */
+    evidenceFile?: EvidenceFileInfo | null;
     openedBy: string;
     openedAt: Date;
     decision: string | null;

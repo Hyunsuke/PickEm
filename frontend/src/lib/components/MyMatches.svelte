@@ -3,6 +3,7 @@
 -->
 <script lang="ts">
   import { api } from '#lib/api.ts';
+  import { EVIDENCE_ACCEPT, evidenceError, readEvidence } from '#lib/evidence.ts';
   import { describeMatch, matchesOf } from '#lib/bracket.ts';
   import GamesEditor, { type GameInput } from '#lib/components/GamesEditor.svelte';
   import { session } from '#lib/session.svelte.ts';
@@ -51,6 +52,8 @@
   let disputeFor = $state<string | null>(null);
   let reason = $state('');
   let evidenceUrl = $state('');
+  let evidenceFile = $state<File | null>(null);
+  let fileError = $state('');
   let message = $state('');
   let error = $state('');
   let busy = $state(false);
@@ -90,16 +93,32 @@
     });
   };
 
+  // Pièce jointe choisie : vérifiée tout de suite (format, taille) pour corriger avant d'envoyer.
+  function chooseFile(event: Event) {
+    const file = (event.currentTarget as HTMLInputElement).files?.[0] ?? null;
+    evidenceFile = file;
+    fileError = file ? evidenceError(file) : '';
+  }
+
   const openDispute = (event: SubmitEvent, match: Match) => {
     event.preventDefault();
+    if (fileError) {
+      document.getElementById(`evidence-file-${match.id}`)?.focus();
+      return;
+    }
     return run(async () => {
       await api(`/tournaments/${tournamentId}/matches/${match.id}/dispute`, {
         method: 'POST',
-        body: { reason, evidenceUrl: evidenceUrl || null },
+        body: {
+          reason,
+          evidenceUrl: evidenceUrl || null,
+          evidenceFile: evidenceFile ? await readEvidence(evidenceFile) : null,
+        },
       });
       disputeFor = null;
       reason = '';
       evidenceUrl = '';
+      evidenceFile = null;
       return 'Litige ouvert : l’organisateur a été prévenu.';
     });
   };
@@ -224,6 +243,29 @@
                     bind:value={evidenceUrl}
                     aria-describedby="evidence-hint-{match.id}"
                   />
+                </div>
+                <div class="field">
+                  <label for="evidence-file-{match.id}"
+                    >Pièce jointe (capture, photo, PDF) — facultatif</label
+                  >
+                  <p id="evidence-file-hint-{match.id}" class="hint">
+                    Image PNG, JPEG ou WebP, ou PDF, 500 Ko maximum.
+                  </p>
+                  <input
+                    id="evidence-file-{match.id}"
+                    type="file"
+                    accept={EVIDENCE_ACCEPT}
+                    onchange={chooseFile}
+                    aria-invalid={fileError ? 'true' : undefined}
+                    aria-describedby="evidence-file-hint-{match.id}{fileError
+                      ? ` evidence-file-error-${match.id}`
+                      : ''}"
+                  />
+                  {#if fileError}
+                    <p id="evidence-file-error-{match.id}" class="error" role="alert">
+                      {fileError}
+                    </p>
+                  {/if}
                 </div>
                 <button type="submit" disabled={busy}>Ouvrir le litige</button>
                 <button type="button" class="secondary" onclick={() => (disputeFor = null)}
