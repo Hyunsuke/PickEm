@@ -58,7 +58,7 @@ _À venir._
 | Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                 | En place   |
 | Mobile                       | _à définir_                                                                      | À venir    |
 
-Les choix de stack sont justifiés dans les ADR (`docs/adr/`, à venir).
+Les choix de stack sont justifiés dans les [ADR](docs/adr/README.md).
 
 ## Structure du dépôt
 
@@ -138,7 +138,7 @@ Le job lit ces **secrets GitHub** (Settings → Secrets and variables → Action
 gh secret set -f backend/.env
 ```
 
-Le déploiement du site web et de l'API viendra avec le choix de l'hébergement.
+**Plateforme en ligne** : la CI publie aussi, à chaque merge sur `main`, l'image Docker de la plateforme (`ghcr.io/hyunsuke/pickem`). Sur le Mac mini qui héberge la plateforme (port 6100), Watchtower l'installe automatiquement. Installation et commandes : [deploy/README.md](deploy/README.md).
 
 ## Tests
 
@@ -180,7 +180,8 @@ Tout est dans [`/docs`](docs/) :
 - **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
 - **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md)
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
-- _À venir_ : documentation spectateur, ADR, temps réel, mobile, exploitation, déclaration d'accessibilité
+- **Décisions d'architecture (ADR)** : [docs/adr/](docs/adr/README.md) · **Plateforme en ligne** : [deploy/README.md](deploy/README.md)
+- _À venir_ : documentation spectateur, temps réel, mobile, déclaration d'accessibilité
 
 ## Contribuer
 
@@ -195,7 +196,7 @@ Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) _(à venir)_. En bref :
 
 | Outil                   | Usage                                                                                                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code (Anthropic) | Rédaction du README ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                               |
+| Claude Code (Anthropic) | Rédaction du README et des ADR ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                    |
 | Claude (Anthropic)      | Code, tests et documentation des tournois internes : comptes et rôles, jeux, moteur des formats, inscriptions, équipes, check-in, matchs et litiges, import de fichier (backend et web) |
 
 Tout contenu généré est relu, testé et passe par une pull request comme le reste du code. Chaque membre du groupe doit pouvoir expliquer n'importe quelle partie du projet.
