@@ -100,6 +100,14 @@
     fileError = file ? evidenceError(file) : '';
   }
 
+  // Ouvre ou ferme le formulaire de litige. Le fichier choisi n'est pas affiché par un champ
+  // neuf : on l'oublie, pour ne jamais l'envoyer avec le litige d'un autre match.
+  function showDispute(matchId: string | null) {
+    disputeFor = matchId;
+    evidenceFile = null;
+    fileError = '';
+  }
+
   const openDispute = (event: SubmitEvent, match: Match) => {
     event.preventDefault();
     if (fileError) {
@@ -115,10 +123,9 @@
           evidenceFile: evidenceFile ? await readEvidence(evidenceFile) : null,
         },
       });
-      disputeFor = null;
+      showDispute(null);
       reason = '';
       evidenceUrl = '';
-      evidenceFile = null;
       return 'Litige ouvert : l’organisateur a été prévenu.';
     });
   };
@@ -268,12 +275,12 @@
                   {/if}
                 </div>
                 <button type="submit" disabled={busy}>Ouvrir le litige</button>
-                <button type="button" class="secondary" onclick={() => (disputeFor = null)}
+                <button type="button" class="secondary" onclick={() => showDispute(null)}
                   >Annuler</button
                 >
               </form>
             {:else}
-              <button type="button" class="secondary" onclick={() => (disputeFor = match.id)}>
+              <button type="button" class="secondary" onclick={() => showDispute(match.id)}>
                 Contester ce match<span class="visually-hidden"> : {match.roundName}</span>
               </button>
             {/if}
