@@ -35,6 +35,8 @@ tags:
     description: Planning, scores, double confirmation, litiges, forfaits.
   - name: Import de fichier
     description: Import CSV / JSON dans un tournoi interne. Réservé aux administrateurs.
+  - name: Pick'em
+    description: Questions sur tout un tournoi (interne ou importé), résolues automatiquement. Voir docs/technique/pickem.md.
 
 paths:
   /health:
@@ -726,6 +728,63 @@ paths:
             description: Ce n'est pas le dernier import,
             ou le tournoi a été lancé depuis l'ajout de participants,
           }
+
+  /tournaments/{tournamentId}/pickems/available:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    get:
+      tags: ["Pick'em"]
+      summary: Questions qu'on peut encore poser (admin) — seulement celles résolubles avec les données du tournoi
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Questions proposées
+          content:
+            application/json:
+              example:
+                - {
+                    id: most_picked-character,
+                    category: Le plus choisi,
+                    title: 'Personnage : le plus joué du tournoi ?',
+                    answerType: choice,
+                    choices: [Ninja, Robot],
+                    size: null,
+                  }
+
+  /tournaments/{tournamentId}/pickems:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    post:
+      tags: ["Pick'em"]
+      summary: Poser une question (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { questionId: winner, points: 10, closesAt: '2027-01-20T18:00:00Z' }
+      responses:
+        '201': { description: 'Question créée (résolue tout de suite si le tournoi est terminé)' }
+        '400': { description: Question non résoluble avec les données de ce tournoi }
+        '409': { description: Question déjà posée }
+
+  /tournaments/{tournamentId}/pickems/{questionId}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: questionId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: ["Pick'em"]
+      summary: Répondre ou modifier sa réponse (tout utilisateur connecté), jusqu'à la clôture
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            examples:
+              participant: { value: { answer: participantId } }
+              topN: { value: { answer: [p1, p2, p3, p4] } }
+              nombre: { value: { answer: 3 } }
+              ouiNon: { value: { answer: true } }
+      responses:
+        '200': { description: Réponse enregistrée }
+        '400': { description: 'Réponse invalide (fields.answer explique la correction)' }
+        '409': { description: Question close (horloge du serveur) }
 
 components:
   parameters:
