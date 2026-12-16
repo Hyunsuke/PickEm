@@ -1,0 +1,25 @@
+name: Tâche
+description: Documentation, configuration, outillage ou ménage.
+type: Task
+projects: [Hyunsuke/2]
+body:
+  - type: textarea
+    id: tache
+    attributes:
+      label: Tâche
+      description: Ce qu'il faut faire et pourquoi.
+    validations:
+      required: true
+  - type: input
+    id: sujet
+    attributes:
+      label: Partie du sujet
+      placeholder: ex. §3.C Documentation technique
+  - type: textarea
+    id: a-faire
+    attributes:
+      label: À faire
+      value: |
+        - [ ] 
+    validations:
+      required: true
