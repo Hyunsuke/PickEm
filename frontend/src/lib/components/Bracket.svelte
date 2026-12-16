@@ -18,7 +18,16 @@
 
 {#each sections as section (section.title)}
   {#if sections.length > 1}<h4>{section.title}</h4>{/if}
-  <div class="bracket">
+  <!-- Zone qui défile horizontalement : atteignable au clavier (flèches) et nommée. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div
+    class="bracket"
+    role="region"
+    tabindex="0"
+    aria-label="{phase.name}{sections.length > 1
+      ? ` – ${section.title}`
+      : ''} : arbre (défilement horizontal)"
+  >
     {#each section.rounds as round (round.round)}
       <section class="round" aria-label={round.name}>
         <h5>{round.name}</h5>
@@ -57,6 +66,9 @@
 
 <style>
   .bracket {
+    /* relative : les textes réservés aux lecteurs d'écran restent dans la zone qui défile
+       (sinon ils élargissent toute la page, problème au zoom 200 %). */
+    position: relative;
     display: flex;
     gap: 1rem;
     overflow-x: auto;
