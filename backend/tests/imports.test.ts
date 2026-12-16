@@ -130,6 +130,7 @@ describe('POST /imports', () => {
       name: 'LAN Test – Singles',
       source: 'startgg',
       readOnly: true,
+      visibility: 'public',
       externalId: '42',
       sourceUrl: 'https://www.start.gg/tournament/lan-test/event/singles',
       syncError: null,
