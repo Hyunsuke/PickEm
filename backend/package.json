@@ -15,7 +15,8 @@
     "create-admin": "tsx src/scripts/create-admin.ts",
     "deploy-rules": "tsx src/scripts/deploy-rules.ts",
     "import-demo": "tsx src/scripts/import-demo.ts",
-    "simulate": "tsx src/scripts/simulate.ts"
+    "simulate": "tsx src/scripts/simulate.ts",
+    "simulate:demo": "tsx src/scripts/simulate-demo.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
