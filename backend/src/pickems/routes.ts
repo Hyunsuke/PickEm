@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { audit } from '../audit.js';
 import { currentUser, requireAdmin, requireUser } from '../auth.js';
 import { HttpError } from '../errors.js';
+import { onResultsChanged } from '../results/onResultsChanged.js';
 import { isoDate, parse, toDate } from '../validation.js';
 import { availableQuestions, checkAnswer } from './engine.js';
 import {
@@ -13,7 +14,6 @@ import {
   loadPickemParticipants,
   newQuestion,
   questionsRef,
-  resolvePickems,
   type QuestionDoc,
 } from './store.js';
 
@@ -75,8 +75,8 @@ pickemsRouter.post<Params>('/', requireAdmin, async (req, res) => {
     points: body.points,
     closesAt: body.closesAt,
   });
-  // Tournoi déjà terminé : la question est résolue tout de suite.
-  await resolvePickems(tournamentId);
+  // Tournoi déjà terminé : la question est résolue tout de suite (et les classements suivent).
+  await onResultsChanged(tournamentId);
   res.status(201).json({ id: definition.id });
 });
 

@@ -5,6 +5,7 @@
 // Chaque étape de la chaîne est ajoutée ici, et seulement ici.
 
 import { resolvePickems } from '../pickems/store.js';
+import { resolvePredictions } from '../predictions/store.js';
 import { refreshTournament } from '../tournaments/store.js';
 
 export async function onResultsChanged(tournamentId: string, actorId: string | null = null) {
@@ -13,6 +14,7 @@ export async function onResultsChanged(tournamentId: string, actorId: string | n
   await refreshTournament(tournamentId, actorId);
   // 2. Pick'em résolus (et recalculés si un score a été corrigé).
   await resolvePickems(tournamentId);
-  //    Pronostics — à brancher par la personne 3.
-  // 3. Classements mis à jour — à brancher par la personne 3.
+  // 3. Points des pronostics (historique des corrections), puis classements du tournoi et
+  //    général, qui additionnent pronostics et Pick'em.
+  await resolvePredictions(tournamentId);
 }

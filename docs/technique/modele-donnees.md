@@ -116,6 +116,7 @@ Statuts : `pending` (attend la validation de l'admin), `registered`, `waitlist`,
 | `roundName` | string                                                       | Ex. « Demi-finale ».                                                                                                |
 | `status`    | `'upcoming' \| 'ongoing' \| 'finished'`                      | État du match.                                                                                                      |
 | `startAt`   | Timestamp \| null                                            | Horaire prévu. Sert aussi au **verrouillage des pronostics**.                                                       |
+| `resultAt`  | Timestamp \| null                                            | Heure du dernier résultat saisi (tournois internes) : « derniers résultats » du dashboard.                          |
 | `slots`     | `{ participantId: string \| null, score: number \| null }[]` | Un emplacement par participant : 2 en duel, plus en FFA. `participantId: null` = place pas encore connue ou exempt. |
 | `winnerId`  | string \| null                                               | Participant vainqueur.                                                                                              |
 | `forfeit`   | boolean                                                      | Forfait ou disqualification.                                                                                        |
@@ -200,6 +201,30 @@ Une question Pick'em (voir [pickem.md](pickem.md)). Publique. L'id est celui du 
 ## `pickemAnswers/{tournamentId}_{questionId}_{userId}`
 
 Une réponse : `tournamentId`, `questionId`, `userId`, `answer`, `answeredAt`, `outcome` (`pending`, `correct`, `wrong`, `void`), `points`. Écrite par l'API ; chacun ne lit que les siennes (requête filtrée sur `userId`). Les classements de pronostiqueurs additionnent ces `points`.
+
+## Pronostics
+
+Voir [pronostics.md](pronostics.md). Barème : champ `scoring` du tournoi (`winnerPoints`, `exactScoreBonus`, `bracketPoints`, `roundGrowth`), barème par défaut s'il est absent.
+
+### `predictions/{tournamentId}_{userId}_{matchId}`
+
+`tournamentId`, `userId`, `kind` (`'match'`), `matchId`, `winnerId`, `score` (`{ winner, loser }`, vu du vainqueur, ou null), `updatedAt`, puis le résultat écrit par l'API : `outcome` (`pending`, `correct`, `wrong`, `void`), `points`, `exact`. Chacun ne lit que les siens.
+
+### `tournaments/{id}/crowd/{matchId}`
+
+Répartition du public : `shares` (`{ participantId, votes, percent }[]`, la somme des pourcentages fait 100), `total`, `updatedAt`. Publique.
+
+### `tournaments/{id}/live/standings`
+
+Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), `players`, `updatedAt`. Public.
+
+### `leaderboard/general`
+
+Classement général, tous tournois confondus : `rows` (top 20, même forme), `players`, `updatedAt`. Public.
+
+### `pointsHistory/{id}`
+
+Points d'un pronostic modifiés par une correction de score : `userId`, `tournamentId`, `predictionId`, `matchId`, `before`, `after`, `reason`, `at`. Chacun lit les siennes.
 
 ## `fileImports/{importId}`
 
