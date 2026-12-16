@@ -10,6 +10,7 @@ import {
   createPlayer,
   createRandom,
   guessAnswer,
+  guessWinner,
   playDuel,
   playFfa,
   type SimPlayer,
@@ -32,8 +33,10 @@ export interface SimOptions {
   seed?: number;
   /** Questions Pick'em à poser (par défaut : toutes celles disponibles). */
   questions?: string[];
-  /** Appelé juste avant le lancement (le test de charge y fait répondre les spectateurs). */
-  beforeStart?: (tournament: { id: string; admin: SimAccount }) => Promise<void>;
+  /** Requêtes des spectateurs en vol en même temps (le test de charge l'augmente). */
+  concurrency?: number;
+  /** Donner un pseudo aux spectateurs (désactivé pour les tests de charge : quotas). */
+  nameSpectators?: boolean;
   log?: (message: string) => void;
 }
 
@@ -162,10 +165,25 @@ export async function simulateTournament(options: SimOptions) {
     });
   }
   const questions = available as unknown as (Parameters<typeof guessAnswer>[1] & { id: string })[];
-  await mapLimit(spectators, 20, async (spectator) => {
+  const concurrency = options.concurrency ?? 20;
+  // Durée de chaque requête des spectateurs (test de charge).
+  const answerTimes: number[] = [];
+  const predictionTimes: number[] = [];
+  const timed = async (times: number[], request: Promise<unknown>) => {
+    const before = performance.now();
+    await request;
+    times.push(performance.now() - before);
+  };
+  await mapLimit(spectators, concurrency, async (spectator) => {
+    if (options.nameSpectators !== false) {
+      await call(spectator, 'PUT', '/me', { displayName: spectator.name, role: 'spectator' });
+    }
     for (const question of questions) {
       const answer = guessAnswer(random, question, [...sim.values()]);
-      await call(spectator, 'PUT', `/tournaments/${id}/pickems/${question.id}/answer`, { answer });
+      await timed(
+        answerTimes,
+        call(spectator, 'PUT', `/tournaments/${id}/pickems/${question.id}/answer`, { answer }),
+      );
     }
   });
   log(`${questions.length} Pick'em posés, ${spectators.length} spectateurs ont répondu`);
@@ -176,7 +194,6 @@ export async function simulateTournament(options: SimOptions) {
     log(`Début à ${startAt.toLocaleTimeString('fr-FR')} : le public peut répondre aux Pick'em`);
     await sleep(startAt.getTime() - Date.now());
   }
-  await options.beforeStart?.({ id, admin: admin! });
   await call(admin!, 'POST', `/tournaments/${id}/start`);
   log('Tournoi lancé');
   const phases = await db.collection('tournaments').doc(id).collection('phases').get();
@@ -204,6 +221,19 @@ export async function simulateTournament(options: SimOptions) {
     await Promise.all(
       playable.map(async (match) => {
         if (match.status === 'upcoming') {
+          // Avant l'appel du match, les spectateurs pronostiquent (ensuite c'est verrouillé).
+          const players = match.slots.map((s) => sim.get(s.participantId!)!);
+          await mapLimit(spectators, concurrency, (spectator) =>
+            timed(
+              predictionTimes,
+              call(
+                spectator,
+                'PUT',
+                `/tournaments/${id}/predictions/${match.id}`,
+                guessWinner(random, players, match.bestOf),
+              ),
+            ),
+          );
           await call(admin!, 'POST', `/tournaments/${id}/matches/${match.id}/call`);
         }
         const duration = options.speed === 'live' ? 60_000 + random() * 60_000 : 200;
@@ -230,5 +260,13 @@ export async function simulateTournament(options: SimOptions) {
     throw new Error(`Le tournoi ${id} ne s'est pas terminé (aucun match jouable)`);
   }
   log(`Tournoi terminé : ${played} matchs, Pick'em résolus. Page : /tournois/${id}`);
-  return { id, name, played, resultTimes, startedAt: toDate(final.startedAt) };
+  return {
+    id,
+    name,
+    played,
+    resultTimes,
+    answerTimes,
+    predictionTimes,
+    startedAt: toDate(final.startedAt),
+  };
 }

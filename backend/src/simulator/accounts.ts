@@ -77,7 +77,14 @@ export async function accounts(role: SimRole, count: number, offset = 0): Promis
   const list = Array.from({ length: count }, (_, i) => {
     const n = String(offset + i + 1).padStart(4, '0');
     // Les joueurs apparaissent dans les tournois : pseudo inventé. Les autres restent internes.
-    const name = role === 'player' ? fakeName(offset + i) : `${role}-${n}`;
+    // Joueurs et spectateurs apparaissent sur la plateforme : pseudo inventé (les spectateurs
+    // dans les classements des pronostiqueurs). L'admin reste interne.
+    const name =
+      role === 'player'
+        ? fakeName(offset + i)
+        : role === 'spectator'
+          ? fakeName(5000 + offset + i)
+          : `${role}-${n}`;
     return { uid: `sim-${role}-${n}`, name, role };
   });
   await ensureAccounts(list);

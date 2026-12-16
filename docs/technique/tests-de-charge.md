@@ -26,8 +26,20 @@ Environnement : API lancée en local (Node 24, Intel Core i7-9750H), base Firest
 - **Délai de mise à jour après un résultat** : environ 0,4 s en temps normal, 1,5 s pour le résultat qui termine le tournoi et corrige 2500 réponses.
 - Le temps de réponse vient surtout des allers-retours vers Firestore (une lecture de la question, une écriture de la réponse). Répondre ne relit pas tout le tournoi : seulement les participants, et seulement pour une question sur un participant.
 
+## Pronostics pendant un match (2026-12-17)
+
+Scénario : tournoi de 4 joueurs (3 matchs). Avant chaque match, **les N spectateurs pronostiquent le même match en même temps**. Chaque résultat note les N pronostics, puis met à jour le classement du tournoi et le général.
+
+| Spectateurs (requêtes simultanées) | Erreurs | Pronostic : médiane / 95e centile / max | Mise à jour des classements après un résultat : médiane / max |
+| ---------------------------------- | ------- | --------------------------------------- | ------------------------------------------------------------- |
+| 500 (200)                          | 0       | 454 ms / 1,2 s / 1,9 s                  | 3,7 s / 4,3 s                                                 |
+
+- Les pronostics tiennent la charge : 500 votes simultanés sur un match, aucune erreur, 95 % en moins de 1,2 s. La répartition du public n'est recalculée qu'une fois par seconde, quel que soit le nombre de votes.
+- La mise à jour des classements (3,7 s) relit tous les pronostics du tournoi et lisait les pseudos un par un : ces lectures ont été mises en parallèle après la mesure. **À remesurer** (le quota de lectures du jour était épuisé).
+
 ## Limites et suite
 
-- **Pronostics** : le scénario « des milliers de spectateurs qui pronostiquent pendant un même match » sera mesuré de la même façon quand l'API de pronostics existera (partie 3), ainsi que le délai de mise à jour des classements.
+- **Quotas** : l'offre gratuite de Firestore autorise 50 000 lectures et 20 000 écritures par jour, pour toute l'équipe. Un test à N spectateurs et M matchs coûte environ N × M lectures **par résultat** et 2 × N × M écritures. Les tests de charge du 16 et du 17 décembre ont épuisé le quota de lectures du jour : **ne pas dépasser 500 spectateurs** sur le projet partagé, ou utiliser un projet Firebase séparé (ou l'offre payante) pour monter plus haut.
+- Pour des milliers de spectateurs, la piste d'optimisation : ne renoter que les pronostics des matchs dont le résultat a changé et mettre à jour les totaux par différence, au lieu de tout relire.
 - Quotas gratuits de Firestore (20 000 écritures par jour) : un test à N spectateurs coûte environ 2 × N écritures (réponses, puis correction).
 - Mesures sur une machine de développement ; l'hébergement final changera les chiffres (à refaire une fois la plateforme déployée).
