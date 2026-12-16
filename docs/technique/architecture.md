@@ -16,7 +16,7 @@ Ce document décrit comment le code est organisé et **ce qui existe déjà et p
 
 - **Toutes les écritures passent par l'API Express.** C'est elle qui vérifie les permissions, verrouille les pronostics sur l'horloge du serveur, écrit le journal d'audit et lance les recalculs.
 - **Les clients (web, mobile, dashboard) ne font que lire Firestore**, avec des écoutes en temps réel (`onSnapshot`).
-- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics) ; profil et notifications (leur propriétaire) ; journal d'audit et imports de fichiers (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
+- **Les règles Firestore** ([`firestore.rules`](../../firestore.rules)) interdisent toute écriture depuis un client et n'ouvrent en lecture que ce qui y est listé : tournois et sous-collections, jeux (publics ; seuls les tournois `visibility: 'public'` peuvent être **listés**, une requête doit donc filtrer dessus — un tournoi sur invitation se lit seulement avec son lien) ; profil et notifications (leur propriétaire) ; journal d'audit et imports de fichiers (admins). Pour rendre une nouvelle collection lisible, l'ajouter dans ce fichier puis lancer `cd backend && npm run deploy-rules`.
 - Les données externes entrent par des **connecteurs** (dossier `backend/src/connectors/`).
 
 ## Arborescence
@@ -30,6 +30,7 @@ backend/
 │   ├── firebase.ts           Accès Firestore (db) et Auth (auth)
 │   ├── auth.ts               Middlewares requireUser / requireAdmin, currentUser(res)
 │   ├── errors.ts             HttpError (erreur avec code HTTP et erreurs par champ)
+│   ├── oneAtATime.ts         File d'attente : une seule tâche à la fois par clé
 │   ├── validation.ts         parse(schéma zod) → erreurs par champ en français, toDate
 │   ├── audit.ts              audit() : journal des actions sensibles
 │   ├── notifications.ts      notify() : notifications aux utilisateurs
@@ -42,6 +43,7 @@ backend/
 │   │   ├── model.ts          Schémas de validation et forme des documents
 │   │   ├── results.ts        Validation d'un résultat (BO, format, stats du jeu), forfaits
 │   │   ├── store.ts          Chargement d'un tournoi, refreshTournament (recalcul)
+│   │   ├── evidence.ts       Pièces jointes des litiges (gardées dans Firestore)
 │   │   ├── routes.ts         Création, étapes, duplication / modèles, lancement
 │   │   ├── registrations.ts  Inscriptions, liste d'attente, équipes, check-in, modération
 │   │   ├── matches.ts        Planning, appel, scores, double confirmation, litiges, forfaits
@@ -186,10 +188,11 @@ Fonctionnement :
 | `audit(action, userId, tournamentId, details)`     | `backend/src/audit.ts`                     | Journaliser une action sensible.                                                                                                                                                                                 |
 | `notify(userIds, { type, message, tournamentId })` | `backend/src/notifications.ts`             | Prévenir des utilisateurs (web et mobile lisent `notifications`).                                                                                                                                                |
 | `onResultsChanged(tournamentId)`                   | `backend/src/results/onResultsChanged.ts`  | **Après toute écriture de résultat.** Y ajouter les étapes pronostics / Pick'em / classements.                                                                                                                   |
-| `loadTournament`, `refreshTournament`              | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs) ; recalculer l'arbre.                                                                                                                                  |
+| `loadTournament`, `refreshTournament`              | `backend/src/tournaments/store.ts`         | Charger un tournoi complet (phases, participants, matchs) ; recalculer l'arbre (un seul recalcul à la fois par tournoi).                                                                                         |
 | Moteur de formats                                  | `backend/src/tournaments/engine/`          | `generatePhase`, `resolveTournament`, `computeStandings` : fonctions pures (utiles au simulateur).                                                                                                               |
 | `recordResult`, `recordForfeit`                    | `backend/src/tournaments/results.ts`       | Valider et appliquer un résultat à un match (fonctions pures).                                                                                                                                                   |
 | `HttpError`                                        | `backend/src/errors.ts`                    | Renvoyer une erreur avec un code HTTP depuis une route (voir « Gestion des erreurs »).                                                                                                                           |
+| `oneAtATime(clé, tâche)`                           | `backend/src/oneAtATime.ts`                | Empêcher deux exécutions simultanées d'une même tâche (ex. deux recalculs du même tournoi). Valable pour un seul serveur.                                                                                        |
 | Types du modèle importé                            | `backend/src/connectors/types.ts`          | `TournamentStatus`, `PhaseFormat`, `ImportedMatch`… plutôt que redéfinir ces types.                                                                                                                              |
 | `Connector`                                        | `backend/src/connectors/types.ts`          | Pour écrire un nouveau connecteur.                                                                                                                                                                               |
 | `getConnector(source)`                             | `backend/src/connectors/index.ts`          | Obtenir un connecteur. Toujours passer par là (une seule instance, limite de requêtes partagée).                                                                                                                 |
@@ -200,6 +203,8 @@ Fonctionnement :
 | `auth`, `db` (navigateur)                          | `frontend/src/lib/firebase.ts`             | Lire Firestore en temps réel, se connecter.                                                                                                                                                                      |
 | `session`                                          | `frontend/src/lib/session.svelte.ts`       | Savoir qui est connecté (`session.user`, `session.ready`).                                                                                                                                                       |
 | `api(path, { method, body })`                      | `frontend/src/lib/api.ts`                  | Tout appel à l'API (ajoute le jeton, renvoie des erreurs lisibles). `fieldError(error, 'champ')` : message à afficher sous un champ.                                                                             |
+| `apiFile(path)`                                    | `frontend/src/lib/api.ts`                  | Télécharger un fichier servi par l'API (renvoie un `Blob`), ex. pièce jointe d'un litige.                                                                                                                        |
+| `evidenceError`, `readEvidence`                    | `frontend/src/lib/evidence.ts`             | Vérifier (format, 500 Ko) et lire un fichier de preuve avant de l'envoyer.                                                                                                                                       |
 | `LiveTournament`                                   | `frontend/src/lib/live.svelte.ts`          | Écouter un tournoi complet en temps réel (`live.watch(id)` dans un `$effect`), `live.nameOf(id)`.                                                                                                                |
 | `Bracket`, `MatchList`, `StandingsTable`           | `frontend/src/lib/components/`             | Afficher un arbre (graphique + liste) ou un classement (dashboard compris).                                                                                                                                      |
 | `describeMatch`, `bracketSections`                 | `frontend/src/lib/bracket.ts`              | Résultat d'un match en toutes lettres ; colonnes d'un arbre.                                                                                                                                                     |
