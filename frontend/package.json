@@ -19,7 +19,7 @@
     "audit:a11y": "node scripts/audit-a11y.mjs"
   },
   "devDependencies": {
-    "@sveltejs/adapter-auto": "^8.0.0",
+    "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.2.0",
     "axe-core": "^4.14.1",

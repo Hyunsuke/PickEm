@@ -1,0 +1,14 @@
+# Rien de local ni de secret dans l'image.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/build
+**/.svelte-kit
+.git
+.github
+.husky
+.claude
+docs
+deploy

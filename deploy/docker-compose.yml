@@ -1,0 +1,26 @@
+# Plateforme en ligne sur le Mac mini : la plateforme sur le port 6100, et Watchtower qui
+# installe chaque nouvelle image publiée par la CI (merge sur main), sans intervention.
+# Installation et mise à jour : voir deploy/README.md.
+
+services:
+  pickem:
+    image: ghcr.io/hyunsuke/pickem:latest
+    restart: unless-stopped
+    ports:
+      - '6100:6100'
+    # Secrets du backend (Firebase, start.gg) : deploy/.env, jamais dans le dépôt.
+    env_file: .env
+    labels:
+      # Seuls les conteneurs portant ce label sont mis à jour par Watchtower.
+      - com.centurylinklabs.watchtower.enable=true
+
+  watchtower:
+    # Fork maintenu de Watchtower : l'original (containrrr) est archivé et ne fonctionne
+    # plus avec Docker 29.
+    image: nickfedor/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Vérifie les nouvelles images toutes les 2 minutes, met à jour les conteneurs marqués,
+    # supprime les anciennes images.
+    command: --label-enable --cleanup --interval 120

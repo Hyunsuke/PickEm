@@ -59,7 +59,7 @@ _À venir._
 | Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                 | En place   |
 | Mobile                       | _à définir_                                                                      | À venir    |
 
-Les choix de stack sont justifiés dans les ADR (`docs/adr/`, à venir).
+Les choix de stack sont justifiés dans les [ADR](docs/adr/README.md).
 
 ## Structure du dépôt
 
@@ -154,7 +154,7 @@ Le job lit ces **secrets GitHub** (Settings → Secrets and variables → Action
 gh secret set -f backend/.env
 ```
 
-Le déploiement du site web et de l'API viendra avec le choix de l'hébergement.
+**Plateforme en ligne** : la CI publie aussi, à chaque merge sur `main`, l'image Docker de la plateforme (`ghcr.io/hyunsuke/pickem`). Sur le Mac mini qui héberge la plateforme (port 6100), Watchtower l'installe automatiquement. Installation et commandes : [deploy/README.md](deploy/README.md).
 
 ## Tests
 
@@ -198,7 +198,8 @@ Tout est dans [`/docs`](docs/) :
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
 - **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md)
 - **Accessibilité** : [rapport d'audit](docs/accessibilite/audit.md), déclaration sur la plateforme (page `/accessibilite`)
-- _À venir_ : reste de la documentation spectateur (groupes d'amis), ADR, temps réel, mobile, exploitation
+- **Décisions d'architecture (ADR)** : [docs/adr/](docs/adr/README.md) · **Plateforme en ligne** : [deploy/README.md](deploy/README.md)
+- _À venir_ : reste de la documentation spectateur (groupes d'amis), temps réel, mobile
 
 ## Contribuer
 
@@ -215,7 +216,7 @@ Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 
 | Outil                   | Usage                                                                                                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code (Anthropic) | Rédaction du README ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                               |
+| Claude Code (Anthropic) | Rédaction du README et des ADR ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                    |
 | Claude (Anthropic)      | Code, tests et documentation des tournois internes : comptes et rôles, jeux, moteur des formats, inscriptions, équipes, check-in, matchs et litiges, import de fichier (backend et web) |
 
 Tout contenu généré est relu, testé et passe par une pull request comme le reste du code. Chaque membre du groupe doit pouvoir expliquer n'importe quelle partie du projet.
