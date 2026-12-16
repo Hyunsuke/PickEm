@@ -64,3 +64,47 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  # Déploiement continu : à chaque merge sur main, une fois les contrôles réussis,
+  # le projet Firebase est mis à jour (règles de sécurité Firestore + données de démo).
+  # Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
+  # FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY, STARTGG_API_TOKEN.
+  deploy:
+    name: Deploy Firebase
+    needs: [format, backend, frontend]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Un seul déploiement à la fois ; le plus récent gagne.
+    concurrency:
+      group: deploy-firebase
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+      FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+      STARTGG_API_TOKEN: ${{ secrets.STARTGG_API_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #6.0.2
+      - name: Setup node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Check secrets
+        run: |
+          for name in FIREBASE_PROJECT_ID FIREBASE_CLIENT_EMAIL FIREBASE_PRIVATE_KEY STARTGG_API_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret GitHub manquant : $name (voir README, section Déploiement)"
+              exit 1
+            fi
+          done
+      - run: npm ci
+      - name: Deploy Firestore rules
+        run: npm run deploy-rules
+      - name: Import demo data
+        run: npm run import-demo
