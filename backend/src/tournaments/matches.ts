@@ -74,7 +74,8 @@ async function applyResult(
   }
   const isCorrection = match.status === 'finished' && !match.bye && !match.skipped;
   await matchRef(tournament.id, match.id).set(
-    { ...engineFields(updated), forfeitReason: null, ...extra },
+    // resultAt : heure du résultat (« derniers résultats » du dashboard).
+    { ...engineFields(updated), forfeitReason: null, resultAt: new Date(), ...extra },
     { merge: true },
   );
   if (isCorrection) {
@@ -276,7 +277,7 @@ matchesRouter.post<Params>('/:matchId/forfeit', requireAdmin, async (req, res) =
     throw error;
   }
   await matchRef(tournament.id, match.id).set(
-    { ...engineFields(updated), forfeitReason: body.reason },
+    { ...engineFields(updated), forfeitReason: body.reason, resultAt: new Date() },
     { merge: true },
   );
   if (body.reason === 'disqualification') {

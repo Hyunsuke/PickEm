@@ -192,12 +192,12 @@ Copier `.env.example` en `.env` dans chaque dossier concerné. Aucun secret (jet
 
 Tout est dans [`/docs`](docs/) :
 
-- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [Pick'em](docs/technique/pickem.md), [simulateur](docs/technique/simulateur.md), [tests de charge](docs/technique/tests-de-charge.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
+- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [pronostics](docs/technique/pronostics.md), [Pick'em](docs/technique/pickem.md), [simulateur](docs/technique/simulateur.md), [tests de charge](docs/technique/tests-de-charge.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
 - **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
-- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md)
+- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md), [afficher le dashboard](docs/utilisateur/admin/afficher-le-dashboard.md)
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
-- **Utilisateur — spectateur** : [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md)
-- _À venir_ : reste de la documentation spectateur (pronostics, groupes), ADR, temps réel, mobile, exploitation, déclaration d'accessibilité
+- **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md)
+- _À venir_ : reste de la documentation spectateur (groupes d'amis), ADR, temps réel, mobile, exploitation, déclaration d'accessibilité
 
 ## Contribuer
 

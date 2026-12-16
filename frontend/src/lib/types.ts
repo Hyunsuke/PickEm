@@ -136,6 +136,8 @@ export interface Match {
   forfeit: boolean;
   slots: Slot[];
   startAt?: Timestamp | null;
+  /** Heure du résultat (tournois internes). */
+  resultAt?: Timestamp | null;
   // Tournois internes
   position?: number;
   bestOf?: number;
