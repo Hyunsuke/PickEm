@@ -45,3 +45,9 @@
 <main id="contenu" class="container">
   {@render children()}
 </main>
+
+<footer class="site-footer">
+  <p class="container">
+    <a href="/accessibilite">Accessibilité : partiellement conforme</a>
+  </p>
+</footer>

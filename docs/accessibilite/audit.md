@@ -1,0 +1,71 @@
+# Audit d'accessibilité
+
+Référentiel : **WCAG 2.2 niveau AA** (équivalent RGAA). La déclaration publiée sur la plateforme est la page [`/accessibilite`](../../frontend/src/routes/accessibilite/+page.svelte) : la mettre à jour après chaque audit.
+
+## Méthode
+
+| Type                           | Outil ou méthode                                                         | Ce qui est vérifié                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Automatique                    | **axe-core 4.14** (le moteur de Lighthouse), critères WCAG 2.2 A et AA   | Contrastes, libellés des champs, noms des boutons et liens, structure des titres, rôles ARIA, langue, titres de page…                        |
+| Semi-automatique (même script) | 20 appuis sur Tab sur chaque page                                        | Chaque élément atteint au clavier a un **focus visible**                                                                                     |
+| Semi-automatique (même script) | Page affichée sur 640 px de large (= zoom 200 % sur un écran de 1280 px) | **Pas de défilement horizontal** de la page                                                                                                  |
+| Manuel                         | Lecture du code et des pages                                             | Alternatives (vue liste des arbres), annonces en direct regroupées, information jamais portée par la seule couleur, `prefers-reduced-motion` |
+| Manuel                         | **Lecteur d'écran** (VoiceOver)                                          | Parcours complets : voir « À faire »                                                                                                         |
+
+Relancer l'audit automatique (site et API lancés, avec des tournois existants et un compte admin pour les pages d'administration) :
+
+```bash
+cd frontend
+AUDIT_TOURNAMENTS=<id1>,<id2> AUDIT_EMAIL=<admin> AUDIT_PASSWORD=<mot de passe> npm run audit:a11y
+```
+
+Le script ([`frontend/scripts/audit-a11y.mjs`](../../frontend/scripts/audit-a11y.mjs)) pilote Chrome sans fenêtre et affiche, page par page, les problèmes trouvés. Il renvoie une erreur s'il en reste.
+
+## Audit du 17 décembre 2026 (web)
+
+**Pages** (24) : accueil, liste des tournois, connexion, inscription, déclaration d'accessibilité ; page publique et dashboard de 4 tournois (élimination simple avec pronostics et Pick'em, double élimination, FFA, import start.gg avec poules) ; administration : tournois, création, jeux, imports start.gg, profil, notifications, configuration, participants, matchs et litiges, import de fichier, Pick'em.
+
+Environnement : Google Chrome 159 sur macOS, site en développement, données réelles du projet.
+
+### Problèmes trouvés et corrigés
+
+| Problème                                                                         | Critère WCAG          | Pages                                     | Correction                                                                                                                             |
+| -------------------------------------------------------------------------------- | --------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| La zone de l'arbre qui défile horizontalement n'était pas atteignable au clavier | 2.1.1 Clavier         | Pages et dashboards des tournois en arbre | La zone est focusable (`tabindex="0"`, défilement avec les flèches) et nommée (`role="region"`, « … : arbre (défilement horizontal) ») |
+| Au zoom 200 %, toute la page défilait horizontalement (jusqu'à 703 px)           | 1.4.10 Redistribution | Idem                                      | Les textes réservés aux lecteurs d'écran sortaient de la zone de l'arbre : la zone est maintenant `position: relative`                 |
+| Focus invisible sur le champ de date                                             | 2.4.7 Focus visible   | Création d'un tournoi                     | Focus toujours visible sur les champs (`input:focus`, `:focus-within` pour les dates)                                                  |
+| Pas de déclaration d'accessibilité                                               | Exigence du sujet     | —                                         | Page `/accessibilite`, lien dans le pied de page de toutes les pages                                                                   |
+
+### Résultat après corrections
+
+**24 pages sur 24 sans problème** détecté : aucune erreur axe, focus visible sur tous les éléments atteints au clavier, aucun défilement horizontal au zoom 200 %.
+
+Points vérifiés à la lecture :
+
+- Lien « Aller au contenu » en premier élément, `lang="fr"`, un titre de page par route.
+- Arbres : vue graphique **et vue liste équivalente** sur la page du tournoi et le dashboard.
+- Résultats écrits en toutes lettres (« vainqueur : … », « ✓ Bon pronostic », « ✗ Mauvaise réponse »), jamais par la seule couleur.
+- Formulaires : libellé sur chaque champ, erreurs liées au champ (`aria-describedby`, `aria-invalid`) avec la correction attendue.
+- Mises à jour en direct annoncées sans submerger : `aria-live="polite"` pour les messages d'action ; le dashboard annonce le dernier résultat au plus toutes les 15 secondes.
+- `prefers-reduced-motion` respecté (feuille de style globale).
+
+### Limites de cet audit
+
+- Les **formulaires ouverts** de pronostic et de réponse aux Pick'em n'ont pas été audités sur une page réelle : tous les tournois disponibles étaient terminés, et le quota Firestore du jour ne permettait pas d'en créer un. Ils sont vérifiés par lecture du code (libellés, `fieldset`/`legend`, erreurs liées aux champs) ; à auditer sur un tournoi en cours (`npm run simulate -- --speed live`).
+- Les tests automatiques ne détectent qu'une partie des problèmes : les **tests au lecteur d'écran** restent à faire.
+
+## À faire
+
+### Lecteur d'écran (VoiceOver sur macOS : `Cmd + F5`)
+
+Pour chaque parcours, noter ce qui est annoncé et tout blocage :
+
+1. Créer un compte, se connecter.
+2. Ouvrir un tournoi : naviguer par titres (`VO + Cmd + H`), lire l'arbre en **vue liste**, les classements (tableaux).
+3. Pronostiquer un match (choix du vainqueur, score exact), répondre à un Pick'em, provoquer une erreur de saisie et vérifier qu'elle est lue.
+4. Dashboard : vérifier que le dernier résultat est annoncé, sans flot d'annonces.
+5. Admin : créer un tournoi (étapes, erreurs de formulaire), saisir un score, trancher un litige.
+
+### Application mobile
+
+À auditer quand elle existera : VoiceOver ou TalkBack, tailles de texte dynamiques, zones tactiles d'au moins 44 pt / 48 dp, contrastes.
