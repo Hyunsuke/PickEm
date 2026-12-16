@@ -8,7 +8,7 @@
 import { audit } from '../audit.js';
 import { db } from '../firebase.js';
 import { notify } from '../notifications.js';
-import { loadGame, loadTournament, tournamentRef } from '../tournaments/store.js';
+import { chunkedBatch, loadGame, loadTournament, tournamentRef } from '../tournaments/store.js';
 import {
   resolveQuestion,
   scoreAnswer,
@@ -68,6 +68,21 @@ export const answerRef = (tournamentId: string, questionId: string, userId: stri
 
 const INACTIVE = ['withdrawn', 'rejected', 'absent'];
 
+/** Un participant, sous la forme attendue par le moteur. */
+const toPickemParticipant = (id: string, p: Record<string, unknown>) => ({
+  id,
+  name: String(p.name),
+  seed: (p.seed as number | null | undefined) ?? null,
+  placement: (p.placement as number | null | undefined) ?? null,
+  active: !INACTIVE.includes(String(p.status)),
+});
+
+/** Participants d'un tournoi, sans lire le reste du tournoi (réponses : quotas Firestore). */
+export async function loadPickemParticipants(tournamentId: string) {
+  const snapshot = await tournamentRef(tournamentId).collection('participants').get();
+  return snapshot.docs.map((doc) => toPickemParticipant(doc.id, doc.data()));
+}
+
 /** Les données du tournoi, dans la forme attendue par le moteur (interne ou importé). */
 export async function loadPickemData(tournamentId: string): Promise<PickemData> {
   const tournament = await loadTournament(tournamentId);
@@ -75,13 +90,9 @@ export async function loadPickemData(tournamentId: string): Promise<PickemData> 
   return {
     status: tournament.data.status,
     phases: tournament.phases,
-    participants: tournament.participants.map((p) => ({
-      id: p.id,
-      name: p.name,
-      seed: p.seed ?? null,
-      placement: p.placement ?? null,
-      active: !INACTIVE.includes(String(p.status)),
-    })),
+    participants: tournament.participants.map((p) =>
+      toPickemParticipant(p.id, p as unknown as Record<string, unknown>),
+    ),
     matches: tournament.matches as unknown as PickemData['matches'],
     stats: game?.stats ?? [],
   };
@@ -110,7 +121,8 @@ export async function resolvePickems(tournamentId: string) {
       .where('tournamentId', '==', tournamentId)
       .where('questionId', '==', question.id)
       .get();
-    const batch = db.batch();
+    // Lot sans limite de taille : une question peut avoir des milliers de réponses.
+    const batch = chunkedBatch();
     let correct = 0;
     for (const answerDoc of answers.docs) {
       const answer = answerDoc.data() as AnswerDoc;
