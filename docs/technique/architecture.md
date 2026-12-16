@@ -171,9 +171,11 @@ Fonctionnement :
 
 `cd backend && npm run import-demo` importe les 2 tournois start.gg de la démo (terminés, avec les personnages joués). La liste est dans `backend/src/scripts/import-demo.ts`.
 
-### Déploiement (à prévoir)
+### Déploiement
 
-- `STARTGG_API_TOKEN` et les identifiants Firebase du backend vont dans les **secrets GitHub** et les variables de l'hébergeur.
+- **Automatique à chaque merge sur `main`** (job `deploy` de `.github/workflows/ci.yml`, après format, backend et frontend) : règles Firestore (`npm run deploy-rules`) puis données de démo (`npm run import-demo`). Les identifiants viennent des **secrets GitHub** (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `STARTGG_API_TOKEN`). Ne jamais déployer les règles depuis une branche non mergée : elles s'appliquent à toute l'équipe.
+- **Nouveau développeur** : `npm run setup` à la racine (`scripts/setup.mjs`) installe tout, crée les `.env` et importe la démo.
+- **À venir** : hébergement du site et de l'API ; leurs variables d'environnement reprendront les mêmes secrets.
 - La synchro automatique tourne dans le serveur Express (`setInterval`) : il faut un hébergement où **le serveur reste allumé**. Sur un hébergement qui met le serveur en veille ou le lance à la demande, la synchro ne tournerait pas.
 
 ## Code réutilisable
