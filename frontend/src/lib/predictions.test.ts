@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { crowdText, exactScores, isOpen, predictionOutcomeText } from './predictions';
+import {
+  crowdText,
+  exactScores,
+  exactScoreToSend,
+  isOpen,
+  predictionOutcomeText,
+} from './predictions';
 import type { Match } from './types';
 
 const match = (overrides: Partial<Match> = {}): Match => ({
@@ -71,5 +77,18 @@ describe('textes', () => {
       '✓ Bon pronostic, score exact : +15 points',
     );
     expect(predictionOutcomeText({ outcome: 'wrong', points: 0, exact: false })).toContain('faux');
+  });
+});
+
+describe('exactScoreToSend', () => {
+  it('garde le score déjà enregistré si seul le vainqueur change', () => {
+    expect(exactScoreToSend(undefined, { winner: 2, loser: 1 })).toBe('2-1');
+  });
+  it('prend le score choisi, y compris « Pas de score exact »', () => {
+    expect(exactScoreToSend('2-0', { winner: 2, loser: 1 })).toBe('2-0');
+    expect(exactScoreToSend('', { winner: 2, loser: 1 })).toBe('');
+  });
+  it('aucun score ni choix : pas de score exact', () => {
+    expect(exactScoreToSend(undefined, null)).toBe('');
   });
 });
