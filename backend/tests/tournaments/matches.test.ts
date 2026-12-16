@@ -263,6 +263,59 @@ describe('déclarations des joueurs et litiges', () => {
     expect(res.status).toBe(400);
     expect(res.body.fields.evidenceUrl).toBeDefined();
   });
+
+  it('litige avec pièce jointe : visible par l’admin et les joueurs du match seulement', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0); // U1 contre U4
+    const png = Buffer.from('89504e470d0a1a0a', 'hex'); // en-tête d'un fichier PNG
+    const opened = await request(app)
+      .post(`/tournaments/${id}/matches/${semi.id}/dispute`)
+      .set(as('u1'))
+      .send({
+        reason: 'Score faux, voir la capture',
+        evidenceFile: { name: 'capture.png', type: 'image/png', data: png.toString('base64') },
+      });
+    expect(opened.status).toBe(201);
+    expect(match(id, 1, 0).dispute.evidenceFile).toMatchObject({
+      name: 'capture.png',
+      type: 'image/png',
+      size: png.length,
+    });
+    // Le contenu n'est pas dans le match (lisible par tous), seulement sa description.
+    expect(JSON.stringify(match(id, 1, 0))).not.toContain(png.toString('base64'));
+
+    const url = `/tournaments/${id}/matches/${semi.id}/dispute/evidence`;
+    for (const user of ['admin', 'u1', 'u4']) {
+      const res = await request(app).get(url).set(as(user));
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toBe('image/png');
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(Buffer.from(res.body).equals(png)).toBe(true);
+    }
+    for (const user of ['u2', 'spectateur']) {
+      expect((await request(app).get(url).set(as(user))).status).toBe(403);
+    }
+  });
+
+  it('pièce jointe refusée : format non accepté ou fichier trop lourd', async () => {
+    const id = await startedTournament();
+    const url = `/tournaments/${id}/matches/${match(id, 1, 0).id}/dispute`;
+    const send = (evidenceFile: object) =>
+      request(app)
+        .post(url)
+        .set(as('u1'))
+        .send({ reason: 'Score faux, voir la pièce', evidenceFile });
+
+    const svg = await send({ name: 'x.svg', type: 'image/svg+xml', data: 'PHN2Zz4=' });
+    expect(svg.status).toBe(400);
+    expect(svg.body.fields['evidenceFile.type']).toContain('PNG, JPEG, WebP ou PDF');
+
+    const big = Buffer.alloc(500 * 1024 + 1).toString('base64');
+    const heavy = await send({ name: 'grosse.png', type: 'image/png', data: big });
+    expect(heavy.status).toBe(400);
+    expect(heavy.body.fields.evidenceFile).toBe('500 Ko maximum');
+    expect(match(id, 1, 0).dispute).toBeNull();
+  });
 });
 
 describe('forfaits et disqualifications', () => {

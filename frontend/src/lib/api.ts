@@ -15,7 +15,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}) {
+/** Envoie la requête avec le jeton de l'utilisateur ; lève une ApiError si l'API refuse. */
+async function send(path: string, options: { method?: string; body?: unknown } = {}) {
   const token = await auth.currentUser?.getIdToken();
 
   let res: Response;
@@ -32,9 +33,21 @@ export async function api<T>(path: string, options: { method?: string; body?: un
     throw new Error('Le serveur ne répond pas. Vérifiez votre connexion et réessayez.');
   }
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.error ?? `Erreur ${res.status}`, data);
-  return data as T;
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(data.error ?? `Erreur ${res.status}`, data);
+  }
+  return res;
+}
+
+export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}) {
+  const res = await send(path, options);
+  return (await res.json().catch(() => ({}))) as T;
+}
+
+/** Télécharge un fichier servi par l'API (ex. pièce jointe d'un litige). */
+export async function apiFile(path: string) {
+  return (await send(path)).blob();
 }
 
 /** Message d'erreur d'un champ, ou '' (pour aria-invalid et le texte sous le champ). */
