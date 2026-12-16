@@ -170,11 +170,36 @@ Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'`
 
 Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement.
 
-Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `file_import`, `file_import_undo`, `role_change`. Les personnes 2 et 3 ajoutent les leurs (création et résolution de Pick'em…) dans le type `AuditAction`.
+Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `file_import`, `file_import_undo`, `role_change` ; Pick'em : `pickem_created`, `pickem_resolved`, `pickem_cancelled`. Les personnes 2 et 3 ajoutent les leurs (création et résolution de Pick'em…) dans le type `AuditAction`.
 
 ## `notifications/{notificationId}`
 
-`userId`, `tournamentId`, `matchId`, `type` (`match_called`, `schedule_changed`, `result_confirmed`, `dispute_opened`, `dispute_resolved`, `registration_update`), `message` (en français, prêt à afficher), `read`, `at`. Écrites avec `notify()` (`backend/src/notifications.ts`). Chacun ne lit que les siennes ; l'application mobile peut s'en servir pour ses notifications.
+`userId`, `tournamentId`, `matchId`, `type` (`match_called`, `schedule_changed`, `result_confirmed`, `dispute_opened`, `dispute_resolved`, `registration_update`, `pickem_cancelled`), `message` (en français, prêt à afficher), `read`, `at`. Écrites avec `notify()` (`backend/src/notifications.ts`). Chacun ne lit que les siennes ; l'application mobile peut s'en servir pour ses notifications.
+
+## `tournaments/{id}/pickems/{questionId}`
+
+Une question Pick'em (voir [pickem.md](pickem.md)). Publique. L'id est celui du modèle (`winner`, `most_picked-character`…) : une question n'est posée qu'une fois par tournoi.
+
+| Champ                                  | Type                                                                   | Description                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `template`                             | string                                                                 | Modèle (`most_picked`, `top_stat`, `count`, `winner`, `top_n`…).   |
+| `params`                               | `{ statKey?, metric?, n?, seedAbove? }`                                | Réglages du modèle.                                                |
+| `category`                             | string                                                                 | Catégorie affichée (« Le plus choisi », « Classement »…).          |
+| `title`                                | string                                                                 | La question, prête à afficher.                                     |
+| `answerType`                           | `'choice' \| 'participant' \| 'participants' \| 'number' \| 'boolean'` | Forme de la réponse attendue.                                      |
+| `choices`                              | string[]                                                               | Valeurs possibles (`choice`).                                      |
+| `size`                                 | number \| null                                                         | Top N : nombre de participants à choisir.                          |
+| `points`                               | number                                                                 | Points d'une bonne réponse.                                        |
+| `closesAt`                             | Timestamp                                                              | Clôture des réponses (horloge du serveur).                         |
+| `status`                               | `'open' \| 'resolved' \| 'cancelled'`                                  |                                                                    |
+| `correctAnswer`                        | réponse \| null                                                        | Bonne(s) réponse(s) une fois résolue (plusieurs en cas d'égalité). |
+| `cancelReason`                         | string \| null                                                         | Donnée manquante qui a fait annuler la question.                   |
+| `stats`                                | `{ answers, correct }`                                                 | Taux de réussite (dashboard).                                      |
+| `createdBy`, `createdAt`, `resolvedAt` |                                                                        |                                                                    |
+
+## `pickemAnswers/{tournamentId}_{questionId}_{userId}`
+
+Une réponse : `tournamentId`, `questionId`, `userId`, `answer`, `answeredAt`, `outcome` (`pending`, `correct`, `wrong`, `void`), `points`. Écrite par l'API ; chacun ne lit que les siennes (requête filtrée sur `userId`). Les classements de pronostiqueurs additionnent ces `points`.
 
 ## `disputeEvidence/{id}`
 
@@ -189,4 +214,3 @@ Un import CSV/JSON : `tournamentId`, `by`, `at`, `format`, `summary` (aperçu), 
 | Données                                  | Responsable |
 | ---------------------------------------- | ----------- |
 | Pronostics, classements, groupes, badges | Personne 3  |
-| Questions et réponses Pick'em            | Personne 2  |

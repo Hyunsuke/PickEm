@@ -12,7 +12,10 @@ export type AuditAction =
   | 'file_import'
   | 'file_import_undo'
   | 'role_change'
-  | 'participant_removed';
+  | 'participant_removed'
+  | 'pickem_created'
+  | 'pickem_resolved'
+  | 'pickem_cancelled';
 
 export async function audit(
   action: AuditAction,
