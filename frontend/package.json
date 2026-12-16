@@ -15,12 +15,14 @@
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "audit:a11y": "node scripts/audit-a11y.mjs"
   },
   "devDependencies": {
     "@sveltejs/adapter-auto": "^8.0.0",
     "@sveltejs/kit": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.2.0",
+    "axe-core": "^4.14.1",
     "svelte": "^5.57.2",
     "svelte-check": "^4.6.0",
     "typescript": "^6.0.3",

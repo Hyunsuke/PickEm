@@ -197,7 +197,8 @@ Tout est dans [`/docs`](docs/) :
 - **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md), [afficher le dashboard](docs/utilisateur/admin/afficher-le-dashboard.md)
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
 - **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md)
-- _À venir_ : reste de la documentation spectateur (groupes d'amis), ADR, temps réel, mobile, exploitation, déclaration d'accessibilité
+- **Accessibilité** : [rapport d'audit](docs/accessibilite/audit.md), déclaration sur la plateforme (page `/accessibilite`)
+- _À venir_ : reste de la documentation spectateur (groupes d'amis), ADR, temps réel, mobile, exploitation
 
 ## Contribuer
 
