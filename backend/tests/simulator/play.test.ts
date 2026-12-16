@@ -4,6 +4,7 @@ import {
   createRandom,
   fakeName,
   guessAnswer,
+  guessWinner,
   playDuel,
   playFfa,
   winProbability,
@@ -131,5 +132,22 @@ describe('mapLimit', () => {
     });
     expect(result).toEqual([10, 20, 30, 40, 50]);
     expect(peak).toBe(2);
+  });
+});
+
+describe('pronostics des spectateurs', () => {
+  it('un participant du match, score exact cohérent avec le BO', () => {
+    const random = createRandom(11);
+    const players = [player('a', 1900), player('b', 1300)];
+    let favourite = 0;
+    for (let i = 0; i < 200; i++) {
+      const { winnerId, score } = guessWinner(random, players, 5);
+      expect(['a', 'b']).toContain(winnerId);
+      if (score) expect(score.winner).toBe(3);
+      if (score) expect(score.loser).toBeLessThan(3);
+      if (winnerId === 'a') favourite++;
+    }
+    expect(favourite).toBeGreaterThan(150);
+    expect(guessWinner(random, [...players, player('c', 1500)], 1).score).toBeNull();
   });
 });

@@ -17,7 +17,7 @@ Code : [`backend/src/simulator/`](../../backend/src/simulator/) et les commandes
 - **Duel** : manches jouées une à une jusqu'à ce qu'un joueur en gagne assez pour le BO.
 - **Statistiques de manche** : chaque joueur a deux personnages favoris (70 % le premier, 20 % le second, 10 % un autre) ; ses kills dépendent du niveau et de la victoire.
 - **FFA** : classement selon le niveau, avec une part de hasard.
-- **Spectateurs** : réponses plausibles aux Pick'em, avec un penchant pour les favoris.
+- **Spectateurs** : réponses plausibles aux Pick'em, et **pronostic de chaque match juste avant qu'il soit appelé** (plutôt le favori, un sur deux tente le score exact). Ils ont un pseudo inventé et apparaissent dans les classements de pronostiqueurs.
 - Hasard **reproductible** : une graine donne toujours les mêmes résultats.
 
 ## Commandes (dans `backend/`, API lancée)
@@ -29,10 +29,10 @@ Code : [`backend/src/simulator/`](../../backend/src/simulator/) et les commandes
 | `npm run simulate:demo`            | Les **3 tournois internes de la démo** : ronde suisse, double élimination, FFA (16 joueurs, 20 spectateurs, Pick'em résolus). Relancer ne crée pas de doublons.                                                                                        |
 | `npm run simulate:load`            | **Test de charge** (voir [tests-de-charge.md](tests-de-charge.md)).                                                                                                                                                                                    |
 
-Déroulé d'une simulation : comptes → tournoi et étapes → inscriptions → Pick'em (toutes les questions disponibles, closes au début) → réponses des spectateurs → lancement → matchs joués tour après tour (les matchs prêts en parallèle) jusqu'à la fin du tournoi.
+Déroulé d'une simulation : comptes → tournoi et étapes → inscriptions → Pick'em (toutes les questions disponibles, closes au début) → réponses des spectateurs → lancement → pour chaque match prêt : pronostics des spectateurs, appel du match, résultat (les matchs prêts en parallèle) jusqu'à la fin du tournoi.
 
 ## Limites
 
-- Les **pronostics** (match par match, arbre complet) seront ajoutés au simulateur quand leur API existera (partie 3).
+- Pronostics en mode arbre complet : pas encore d'API.
 - Une simulation interrompue laisse un tournoi inachevé : le supprimer depuis l'administration s'il n'est pas lancé.
 - Quotas gratuits de Firestore (20 000 écritures et 50 000 lectures par jour, partagés par l'équipe) : une simulation de 16 joueurs coûte quelques milliers de lectures ; adapter la taille des tests de charge.

@@ -13,6 +13,7 @@
   import MyMatches from '#lib/components/MyMatches.svelte';
   import MyRegistration from '#lib/components/MyRegistration.svelte';
   import PickemSection from '#lib/components/PickemSection.svelte';
+  import PredictionSection from '#lib/components/PredictionSection.svelte';
   import { session } from '#lib/session.svelte.ts';
   import SourceInfo from '#lib/components/SourceInfo.svelte';
   import StandingsTable from '#lib/components/StandingsTable.svelte';
@@ -82,7 +83,9 @@
       {#if live.matches.length}<li><a href="#matchs">Arbres et matchs</a></li>{/if}
       {#if schedule.length}<li><a href="#planning">Planning</a></li>{/if}
       <li><a href="#participants">Participants ({shown.length})</a></li>
+      <li><a href="#pronostics">Pronostics</a></li>
       <li><a href="#pickem">Pick'em</a></li>
+      <li><a href="/dashboard/{t.id}">Dashboard en direct</a></li>
       {#if session.role === 'admin'}
         <li><a href="/admin/pickem/{t.id}">Gérer les Pick'em</a></li>
       {/if}
@@ -90,6 +93,8 @@
   </nav>
 
   <SourceInfo tournament={t} />
+
+  <PredictionSection tournamentId={t.id} matches={live.matches} nameOf={live.nameOf} />
 
   <PickemSection tournamentId={t.id} participants={live.participants} nameOf={live.nameOf} />
 

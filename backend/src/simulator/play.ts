@@ -176,6 +176,20 @@ export interface SimQuestion {
   size: number | null;
 }
 
+/** Pronostic d'un spectateur sur un duel ou une FFA : plutôt le favori, avec son intuition. */
+export function guessWinner(random: Random, players: SimPlayer[], bestOf: number) {
+  const winner = [...players].sort(
+    (a, b) => normal(random, b.skill, 200) - normal(random, a.skill, 200),
+  )[0]!;
+  const toWin = Math.ceil(bestOf / 2);
+  // Un spectateur sur deux tente le score exact (duels en BO3 ou plus).
+  const score =
+    players.length === 2 && toWin > 1 && random() < 0.5
+      ? { winner: toWin, loser: randomInt(random, 0, toWin - 1) }
+      : null;
+  return { winnerId: winner.participantId, score };
+}
+
 /** Une réponse plausible de spectateur : il a tendance à miser sur les favoris. */
 export function guessAnswer(random: Random, question: SimQuestion, players: SimPlayer[]) {
   // Classement « vu du public » : le niveau, brouillé par l'intuition de chacun.

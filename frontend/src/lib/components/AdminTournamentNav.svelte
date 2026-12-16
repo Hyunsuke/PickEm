@@ -11,6 +11,7 @@
     { href: `/admin/tournois/${id}/import`, label: 'Import de fichier' },
     { href: `/admin/pickem/${id}`, label: "Pick'em" },
     { href: `/tournois/${id}`, label: 'Page publique' },
+    { href: `/dashboard/${id}`, label: 'Dashboard' },
   ]);
 </script>
 

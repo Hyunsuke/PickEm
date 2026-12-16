@@ -1,12 +1,12 @@
-// Test de charge : N spectateurs répondent en même temps à un Pick'em, puis le tournoi est
-// joué. Mesure le temps de réponse de l'API et le délai de mise à jour après un résultat
-// (toute la chaîne : arbre, Pick'em, avec les N réponses à corriger).
+// Test de charge : N spectateurs répondent à un Pick'em, puis pronostiquent chaque match juste
+// avant son début, tous en même temps (au plus C requêtes en vol). Mesure le temps de réponse
+// de l'API et le délai de mise à jour après un résultat : toute la chaîne (arbre, Pick'em,
+// points des N pronostics, classements du tournoi et général).
 // Usage : npm run simulate:load -- [--spectators 1000] [--concurrency 200]
 // L'API doit tourner. Résultats à reporter dans docs/technique/tests-de-charge.md.
 import 'dotenv/config';
 import { parseArgs } from 'node:util';
-import { accounts, call, checkApi } from '../simulator/accounts.js';
-import { mapLimit } from '../simulator/mapLimit.js';
+import { accounts, checkApi } from '../simulator/accounts.js';
 import { simulateTournament } from '../simulator/run.js';
 
 const { values } = parseArgs({
@@ -30,46 +30,32 @@ try {
   await checkApi();
   console.log(`Connexion de ${total} spectateurs générés…`);
   const started = performance.now();
-  const spectators = await accounts('spectator', total);
+  await accounts('spectator', total); // crée les comptes manquants (réutilisés ensuite)
   console.log(`  prêts en ${Math.round((performance.now() - started) / 1000)} s`);
 
-  let report = '';
-  const tournament = await simulateTournament({
+  const begin = performance.now();
+  const t = await simulateTournament({
     format: 'single_elimination',
-    players: 8,
-    spectators: 0,
+    // 4 joueurs = 3 matchs : chaque match reçoit N pronostics (quotas Firestore).
+    players: 4,
+    spectators: total,
+    concurrency,
+    nameSpectators: false,
     speed: 'fast',
     visibility: 'invite', // pas listé publiquement
     name: `[Test de charge] ${total} spectateurs`,
     questions: ['count-forfeits'],
     log: (message) => console.log(`  ${message}`),
-    beforeStart: async ({ id }) => {
-      // Tous les spectateurs répondent « en même temps » (au plus `concurrency` en vol).
-      const times: number[] = [];
-      let errors = 0;
-      const begin = performance.now();
-      await mapLimit(spectators, concurrency, async (spectator) => {
-        const before = performance.now();
-        try {
-          await call(spectator, 'PUT', `/tournaments/${id}/pickems/count-forfeits/answer`, {
-            answer: Math.floor(Math.random() * 3),
-          });
-        } catch {
-          errors++;
-        }
-        times.push(performance.now() - before);
-      });
-      const seconds = (performance.now() - begin) / 1000;
-      report += `Réponses : ${total} spectateurs, ${concurrency} requêtes simultanées\n`;
-      report += `  ${summary(times)}\n`;
-      report += `  débit ${Math.round(total / seconds)} réponses/s · erreurs ${errors}\n`;
-    },
   });
+  const seconds = (performance.now() - begin) / 1000;
 
-  const last = tournament.resultTimes.at(-1)!;
-  report += `Résultats de match (${tournament.played}) : ${summary(tournament.resultTimes)}\n`;
-  report += `  dernier résultat (fin du tournoi + correction des ${total} réponses) : ${Math.round(last)} ms\n`;
-  console.log(`\n${report}`);
+  console.log(`
+Spectateurs : ${total}, ${concurrency} requêtes simultanées (durée totale ${Math.round(seconds)} s)
+Réponses Pick'em (${t.answerTimes.length}) : ${summary(t.answerTimes)}
+Pronostics (${t.predictionTimes.length}, ${total} par match) : ${summary(t.predictionTimes)}
+Résultats de match (${t.played}) : ${summary(t.resultTimes)}
+  = délai de mise à jour des classements après un résultat (${total} pronostics notés)
+  dernier résultat (fin du tournoi + Pick'em) : ${Math.round(t.resultTimes.at(-1)!)} ms`);
   process.exit(0);
 } catch (error) {
   console.error(`✗ ${(error as Error).message}`);
