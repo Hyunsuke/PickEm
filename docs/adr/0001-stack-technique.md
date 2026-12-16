@@ -40,4 +40,4 @@ Contraintes de l'équipe : trois personnes, environ trois mois, et chaque membre
 - **Dépendance à Firebase** (service de Google) et à ses **quotas gratuits** (50 000 lectures et 20 000 écritures par jour) : à surveiller pendant les tests de charge (voir [tests-de-charge.md](../technique/tests-de-charge.md)).
 - **Tests sans connexion** : Firebase est simulé dans les tests (fausse base en mémoire), ce qui garde la CI rapide et indépendante.
 - Le site est une application **100 % navigateur** (pas de rendu serveur) : plus simple, mais pas de référencement des pages, ce qui n'est pas un besoin du projet.
-- L'application mobile fait l'objet d'une décision à part.
+- L'application mobile fait l'objet d'une décision à part : [0003](0003-application-mobile.md).
