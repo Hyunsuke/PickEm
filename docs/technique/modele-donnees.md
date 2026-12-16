@@ -44,22 +44,22 @@ Les collections pour les pronostics, les Pick'em, les classements et les groupes
 
 Champs des tournois internes (`source: 'internal'`, `readOnly: false`). Schéma de validation : `tournamentSchema` dans [`backend/src/tournaments/model.ts`](../../backend/src/tournaments/model.ts).
 
-| Champ             | Type                                                                        | Description                                                                                 |
-| ----------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `gameId`          | string                                                                      | Jeu (`games/{gameId}`) ; `game` reprend son nom.                                            |
-| `endAt`           | Timestamp \| null                                                           | Fin prévue.                                                                                 |
-| `location`        | `{ mode: 'online' \| 'onsite' \| 'hybrid', address: string \| null }`       | Lieu. Adresse obligatoire en présentiel ou mixte.                                           |
-| `visibility`      | `'public' \| 'invite'`                                                      | Sur invitation : non listé, inscription avec le code de `tournamentSecrets/{id}`.           |
-| `description`     | string                                                                      | Présentation.                                                                               |
-| `rules`           | string                                                                      | Règlement.                                                                                  |
-| `participantType` | `'solo' \| 'team'`                                                          |                                                                                             |
-| `teamSize`        | `{ min, max }` \| null                                                      | Équipes : `min` titulaires, `max` membres au total (titulaires + remplaçants).              |
-| `registration`    | `{ mode: 'open' \| 'approval', maxParticipants: number, closesAt }`         | Au-delà de `maxParticipants` : liste d'attente.                                             |
-| `customFields`    | `{ key, label, type: 'text' \| 'number' \| 'choice', required, choices }[]` | Champs demandés à l'inscription (pseudo en jeu, rang…). Valeurs dans `participants.fields`. |
-| `checkIn`         | `{ opensAt, closesAt }` \| null                                             | Plage de check-in, avant `startAt`.                                                         |
-| `isTemplate`      | boolean                                                                     | Modèle pour tournois récurrents : jamais lancé ni listé ; on le duplique.                   |
-| `createdBy`       | string                                                                      | uid de l'admin.                                                                             |
-| `startedAt`       | Timestamp                                                                   | Date du lancement (génération des matchs).                                                  |
+| Champ             | Type                                                                        | Description                                                                                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gameId`          | string                                                                      | Jeu (`games/{gameId}`) ; `game` reprend son nom.                                                                                                                                                                        |
+| `endAt`           | Timestamp \| null                                                           | Fin prévue.                                                                                                                                                                                                             |
+| `location`        | `{ mode: 'online' \| 'onsite' \| 'hybrid', address: string \| null }`       | Lieu. Adresse obligatoire en présentiel ou mixte.                                                                                                                                                                       |
+| `visibility`      | `'public' \| 'invite'`                                                      | Sur invitation : non listé (les règles Firestore refusent de le lister, sauf aux admins), accessible par son lien, inscription avec le code de `tournamentSecrets/{id}`. Les tournois importés ont toujours `'public'`. |
+| `description`     | string                                                                      | Présentation.                                                                                                                                                                                                           |
+| `rules`           | string                                                                      | Règlement.                                                                                                                                                                                                              |
+| `participantType` | `'solo' \| 'team'`                                                          |                                                                                                                                                                                                                         |
+| `teamSize`        | `{ min, max }` \| null                                                      | Équipes : `min` titulaires, `max` membres au total (titulaires + remplaçants).                                                                                                                                          |
+| `registration`    | `{ mode: 'open' \| 'approval', maxParticipants: number, closesAt }`         | Au-delà de `maxParticipants` : liste d'attente.                                                                                                                                                                         |
+| `customFields`    | `{ key, label, type: 'text' \| 'number' \| 'choice', required, choices }[]` | Champs demandés à l'inscription (pseudo en jeu, rang…). Valeurs dans `participants.fields`.                                                                                                                             |
+| `checkIn`         | `{ opensAt, closesAt }` \| null                                             | Plage de check-in, avant `startAt`.                                                                                                                                                                                     |
+| `isTemplate`      | boolean                                                                     | Modèle pour tournois récurrents : jamais lancé ni listé ; on le duplique.                                                                                                                                               |
+| `createdBy`       | string                                                                      | uid de l'admin.                                                                                                                                                                                                         |
+| `startedAt`       | Timestamp                                                                   | Date du lancement (génération des matchs).                                                                                                                                                                              |
 
 `status` : `upcoming` jusqu'au lancement, `ongoing` ensuite, `finished` quand toutes les étapes sont terminées (calculé par le moteur).
 
@@ -124,19 +124,19 @@ Statuts : `pending` (attend la validation de l'admin), `registered`, `waitlist`,
 
 Champs supplémentaires des tournois internes (`MatchDoc` dans `model.ts`) :
 
-| Champ                        | Type                                                                                              | Description                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `position`                   | number                                                                                            | Place du match dans son tour (affichage de l'arbre).                         |
-| `bestOf`                     | number                                                                                            | BO du match.                                                                 |
-| `slots[].source`             | `{ type: 'winner' \| 'loser', matchId }` \| `{ type: 'qualified', phaseId, group, rank }` \| null | D'où vient l'occupant de la place (null = placé au lancement).               |
-| `slots[].placement`          | number \| null                                                                                    | FFA : place obtenue (1 = premier). `score` = points de placement.            |
-| `bye`                        | boolean                                                                                           | Exempt : le seul participant est qualifié d'office. Pas de pronostic dessus. |
-| `skipped`                    | boolean                                                                                           | Match pas joué (revanche de grande finale inutile).                          |
-| `resetOf`                    | string \| null                                                                                    | Revanche de grande finale : id de la grande finale.                          |
-| `durationMinutes`, `station` | number \| null, string \| null                                                                    | Planning : durée estimée, poste / table / terrain.                           |
-| `reports`                    | `{ [participantId]: { scores, ranking, by, at } }`                                                | Déclarations des participants (double confirmation).                         |
-| `dispute`                    | `{ status: 'open' \| 'resolved', reason, evidenceUrl, openedBy, openedAt, decision }` \| null     | Litige.                                                                      |
-| `forfeitReason`              | `'forfeit' \| 'disqualification' \| 'late'` \| null                                               |                                                                              |
+| Champ                        | Type                                                                                                        | Description                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `position`                   | number                                                                                                      | Place du match dans son tour (affichage de l'arbre).                                                                  |
+| `bestOf`                     | number                                                                                                      | BO du match.                                                                                                          |
+| `slots[].source`             | `{ type: 'winner' \| 'loser', matchId }` \| `{ type: 'qualified', phaseId, group, rank }` \| null           | D'où vient l'occupant de la place (null = placé au lancement).                                                        |
+| `slots[].placement`          | number \| null                                                                                              | FFA : place obtenue (1 = premier). `score` = points de placement.                                                     |
+| `bye`                        | boolean                                                                                                     | Exempt : le seul participant est qualifié d'office. Pas de pronostic dessus.                                          |
+| `skipped`                    | boolean                                                                                                     | Match pas joué (revanche de grande finale inutile).                                                                   |
+| `resetOf`                    | string \| null                                                                                              | Revanche de grande finale : id de la grande finale.                                                                   |
+| `durationMinutes`, `station` | number \| null, string \| null                                                                              | Planning : durée estimée, poste / table / terrain.                                                                    |
+| `reports`                    | `{ [participantId]: { scores, ranking, by, at } }`                                                          | Déclarations des participants (double confirmation).                                                                  |
+| `dispute`                    | `{ status: 'open' \| 'resolved', reason, evidenceUrl, evidenceFile, openedBy, openedAt, decision }` \| null | Litige. `evidenceFile` : `{ id, name, type, size }` de la pièce jointe (contenu dans `disputeEvidence/{id}`) ou null. |
+| `forfeitReason`              | `'forfeit' \| 'disqualification' \| 'late'` \| null                                                         |                                                                                                                       |
 
 Pour un match nul (poules, suisse), `status = 'finished'` et `winnerId = null`.
 
@@ -225,6 +225,10 @@ Classement général, tous tournois confondus : `rows` (top 20, même forme), `p
 ### `pointsHistory/{id}`
 
 Points d'un pronostic modifiés par une correction de score : `userId`, `tournamentId`, `predictionId`, `matchId`, `before`, `after`, `reason`, `at`. Chacun lit les siennes.
+
+## `disputeEvidence/{id}`
+
+Pièce jointe d'un litige : `tournamentId`, `matchId`, `uploadedBy`, `name`, `type` (PNG, JPEG, WebP ou PDF), `size` (500 Ko maximum), `data` (contenu en base64), `at`. Gardée dans Firestore car le projet n'a pas de stockage de fichiers (Cloud Storage demande l'offre payante). Jamais lue par les clients : l'API la renvoie à l'admin et aux participants du match (`GET …/dispute/evidence`).
 
 ## `fileImports/{importId}`
 

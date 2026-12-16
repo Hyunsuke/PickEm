@@ -4,6 +4,7 @@ import type { DocumentReference } from 'firebase-admin/firestore';
 import { audit } from '../audit.js';
 import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
+import { oneAtATime } from '../oneAtATime.js';
 import type { GameDefinition } from '../games/routes.js';
 import { toDate } from '../validation.js';
 import {
@@ -126,8 +127,15 @@ const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringif
  * qualifiés, rondes suisses suivantes, statut des étapes, classement final.
  * Seuls les documents qui changent sont réécrits. Les résultats effacés par une
  * correction sont notés dans le journal d'audit.
+ *
+ * Un seul recalcul à la fois par tournoi : si deux résultats arrivent en même temps,
+ * le second recalcul attend la fin du premier et repart de l'état à jour.
  */
-export async function refreshTournament(id: string, actorId: string | null = null) {
+export function refreshTournament(id: string, actorId: string | null = null) {
+  return oneAtATime(`tournament:${id}`, () => recompute(id, actorId));
+}
+
+async function recompute(id: string, actorId: string | null) {
   const tournament = await loadTournament(id);
   if (tournament.data.readOnly || tournament.matches.length === 0) return;
   const ref = tournamentRef(id);

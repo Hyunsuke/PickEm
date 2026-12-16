@@ -201,12 +201,14 @@ Tout est dans [`/docs`](docs/) :
 
 ## Contribuer
 
-Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) _(à venir)_. En bref :
+Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) (stratégie de branches, commits, relecture, versions) et le [code de conduite](CODE_OF_CONDUCT.md). En bref :
 
 1. Choisir ou créer une issue dans le GitHub Project.
 2. Créer une branche `<type>/<n°issue>-<description>` depuis `main`.
 3. Committer au format [Conventional Commits](https://www.conventionalcommits.org/fr/).
-4. Ouvrir une pull request liée à l'issue (`Closes #<n°>`), relue avant le merge.
+4. Ouvrir une pull request liée à l'issue (`Closes #<n°>`). Elle ne peut être mergée qu'avec la CI verte et l'approbation d'un autre membre.
+
+Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 
 ## Usage de l'IA
 
@@ -219,4 +221,4 @@ Tout contenu généré est relu, testé et passe par une pull request comme le r
 
 ## Licence
 
-_À définir_ (fichier [`LICENSE`](LICENSE) à venir).
+Tous droits réservés : projet pédagogique, code public pour consultation et évaluation uniquement. Voir [`LICENSE`](LICENSE).

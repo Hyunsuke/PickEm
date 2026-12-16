@@ -11,7 +11,8 @@ import { usersRouter } from './users/routes.js';
 
 export const app = express();
 app.use(cors());
-app.use(express.json());
+// 1 Mo : laisse passer une pièce jointe de litige (500 Ko, un peu plus une fois encodée).
+app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', async (_req, res) => {
   await db.collection('health').doc('ping').set({ at: new Date() });
