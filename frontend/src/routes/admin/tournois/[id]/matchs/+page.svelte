@@ -5,11 +5,12 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { doc, onSnapshot } from 'firebase/firestore';
-  import { api } from '#lib/api.ts';
+  import { api, apiFile } from '#lib/api.ts';
   import { describeMatch } from '#lib/bracket.ts';
   import AdminOnly from '#lib/components/AdminOnly.svelte';
   import AdminTournamentNav from '#lib/components/AdminTournamentNav.svelte';
   import GamesEditor, { type GameInput } from '#lib/components/GamesEditor.svelte';
+  import { formatSize } from '#lib/evidence.ts';
   import { db } from '#lib/firebase.ts';
   import { LiveTournament } from '#lib/live.svelte.ts';
   import { groupMatches } from '#lib/matches.ts';
@@ -85,6 +86,19 @@
       busy = false;
     }
   }
+
+  // Pièce jointe d'un litige : servie par l'API (réservée à l'admin et aux joueurs du match).
+  const downloadEvidence = (match: Match) =>
+    run(async () => {
+      const file = match.dispute!.evidenceFile!;
+      const blob = await apiFile(`/tournaments/${id}/matches/${match.id}/dispute/evidence`);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = file.name;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      return `Pièce jointe « ${file.name} » téléchargée.`;
+    });
 
   const resultBody = (match: Match) =>
     formatOf(match) === 'ffa' ? { ranking, games } : { scores: scores.map(Number), games };
@@ -219,6 +233,15 @@
                 <a href={match.dispute!.evidenceUrl} target="_blank" rel="noopener noreferrer"
                   >Voir la preuve (nouvel onglet)</a
                 >
+              </p>
+            {/if}
+            {#if match.dispute!.evidenceFile}
+              {@const file = match.dispute!.evidenceFile}
+              <p>
+                <button type="button" class="secondary" onclick={() => downloadEvidence(match)}>
+                  Télécharger la pièce jointe
+                </button>
+                ({file.name}, {formatSize(file.size)})
               </p>
             {/if}
             {#if match.reports && Object.keys(match.reports).length}

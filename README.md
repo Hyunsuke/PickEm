@@ -17,6 +17,7 @@
 - [Prérequis](#prérequis)
 - [Installation](#installation)
 - [Lancement](#lancement)
+- [Déploiement continu](#déploiement-continu)
 - [Tests](#tests)
 - [Variables d'environnement](#variables-denvironnement)
 - [Documentation](#documentation)
@@ -80,23 +81,19 @@ Un accès au projet Firebase de l'équipe est nécessaire (demander les identifi
 
 ## Installation
 
+Une seule commande :
+
 ```bash
 git clone https://github.com/Hyunsuke/PickEm.git
 cd PickEm
-
-# Outils du dépôt (Prettier, hook pre-commit)
-npm install
-
-# Web
-cd frontend && npm install && cd ..
-
-# API
-cd backend && npm install && cd ..
+npm run setup
 ```
 
-Le `npm install` à la racine active le hook **pre-commit** : à chaque commit, les fichiers modifiés sont formatés avec Prettier et tous les tests sont lancés. Si un test échoue, le commit est refusé.
+`npm run setup` installe les dépendances (racine, `backend/`, `frontend/`), crée les fichiers `.env` à partir des `.env.example` et importe les données de démo. Il peut être relancé sans risque : rien n'est écrasé.
 
-> Objectif : une installation en une seule commande avec données de démonstration et simulateur. _À venir._
+La première fois, il s'arrête en indiquant les **identifiants manquants** dans `backend/.env` (compte de service Firebase et jeton start.gg) : demandez-les à un membre de l'équipe, complétez `backend/.env`, puis relancez `npm run setup`.
+
+L'installation active aussi le hook **pre-commit** : à chaque commit, les fichiers modifiés sont formatés avec Prettier et tous les tests sont lancés. Si un test échoue, le commit est refusé.
 
 ## Lancement
 
@@ -110,25 +107,38 @@ cd backend && npm run dev
 cd frontend && npm run dev
 ```
 
-Première fois, depuis `backend/` :
+Première fois, créer un compte administrateur (ou donner le rôle admin à un compte existant) :
 
 ```bash
-# Créer un compte administrateur (ou donner le rôle admin à un compte existant)
-npm run create-admin -- <email> <mot de passe>
-
-# Importer les 2 tournois start.gg de la démo
-npm run import-demo
+cd backend && npm run create-admin -- <email> <mot de passe>
 ```
 
 Se connecter sur http://localhost:5173/connexion avec ce compte : le menu propose **Jeux**, **Gérer les tournois** et **Importer de start.gg**. Les joueurs et spectateurs créent leur compte sur http://localhost:5173/inscription.
 
 Pour un premier tournoi interne : **Jeux** → déclarer un jeu, **Gérer les tournois** → **Créer un tournoi**, inscrire des joueurs (ou importer [`docs/exemples/import-participants.csv`](docs/exemples/import-participants.csv) depuis **Import de fichier**), puis **Lancer le tournoi**.
 
-| Commande (dans `backend/`)              | Effet                                                        |
-| --------------------------------------- | ------------------------------------------------------------ |
-| `npm run create-admin -- <email> <mdp>` | Crée un compte administrateur                                |
-| `npm run import-demo`                   | Importe les tournois start.gg de la démo                     |
-| `npm run deploy-rules`                  | Déploie les règles de sécurité Firestore (`firestore.rules`) |
+| Commande (dans `backend/`)              | Effet                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm run create-admin -- <email> <mdp>` | Crée un compte administrateur                                                                                |
+| `npm run import-demo`                   | Importe les tournois start.gg de la démo                                                                     |
+| `npm run deploy-rules`                  | Déploie les règles de sécurité Firestore (`firestore.rules`). Fait automatiquement à chaque merge sur `main` |
+
+## Déploiement continu
+
+À chaque merge sur `main`, une fois le format, les tests et les builds réussis, la CI (job **Deploy Firebase** de [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) met à jour le projet Firebase :
+
+1. déploie les règles de sécurité Firestore (`npm run deploy-rules`) ;
+2. réimporte les données de démo (`npm run import-demo`).
+
+Il n'y a donc **jamais** besoin de lancer ces deux commandes à la main après un merge. Ne les lancez pas depuis une branche non mergée : les règles s'appliquent à toute l'équipe.
+
+Le job lit ces **secrets GitHub** (Settings → Secrets and variables → Actions) : `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `STARTGG_API_TOKEN`. S'il en manque un, le job échoue avec le nom du secret. Pour les créer d'un coup depuis un `backend/.env` complet :
+
+```bash
+gh secret set -f backend/.env
+```
+
+Le déploiement du site web et de l'API viendra avec le choix de l'hébergement.
 
 ## Tests
 
@@ -175,12 +185,14 @@ Tout est dans [`/docs`](docs/) :
 
 ## Contribuer
 
-Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) _(à venir)_. En bref :
+Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) (stratégie de branches, commits, relecture, versions) et le [code de conduite](CODE_OF_CONDUCT.md). En bref :
 
 1. Choisir ou créer une issue dans le GitHub Project.
 2. Créer une branche `<type>/<n°issue>-<description>` depuis `main`.
 3. Committer au format [Conventional Commits](https://www.conventionalcommits.org/fr/).
-4. Ouvrir une pull request liée à l'issue (`Closes #<n°>`), relue avant le merge.
+4. Ouvrir une pull request liée à l'issue (`Closes #<n°>`). Elle ne peut être mergée qu'avec la CI verte et l'approbation d'un autre membre.
+
+Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 
 ## Usage de l'IA
 
@@ -193,4 +205,4 @@ Tout contenu généré est relu, testé et passe par une pull request comme le r
 
 ## Licence
 
-_À définir_ (fichier [`LICENSE`](LICENSE) à venir).
+Tous droits réservés : projet pédagogique, code public pour consultation et évaluation uniquement. Voir [`LICENSE`](LICENSE).

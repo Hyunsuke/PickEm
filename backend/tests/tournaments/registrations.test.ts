@@ -43,6 +43,14 @@ describe('inscriptions', () => {
     expect(res.status).toBe(403);
   });
 
+  it('compte sans pseudo : le nom public n’est jamais son e-mail', async () => {
+    const id = await createTournament();
+    await request(app).post(`/tournaments/${id}/registrations`).set(as('sanspseudo')).send({});
+    const participant = docsOf(id, 'participants')[0]!;
+    expect(participant.name).toBe('Joueur sansps');
+    expect(JSON.stringify(participant)).not.toContain('@');
+  });
+
   it('inscription sur validation par l’admin', async () => {
     const id = await createTournament({ registration: { mode: 'approval', maxParticipants: 8 } });
     await register(id, ['u1']);
@@ -132,6 +140,22 @@ describe('équipes', () => {
       .set(as('m3'))
       .send({ token });
     expect(full.status).toBe(409);
+  });
+
+  it('un spectateur ne peut pas rejoindre une équipe avec le lien d’invitation', async () => {
+    const id = await createTournament({ participantType: 'team', teamSize: { min: 2, max: 3 } });
+    const { inviteToken: token } = (
+      await request(app)
+        .post(`/tournaments/${id}/registrations`)
+        .set(as('cap'))
+        .send({ teamName: 'Les Rapides' })
+    ).body;
+    const res = await request(app)
+      .post(`/tournaments/${id}/teams/join`)
+      .set(as('spectateur'))
+      .send({ token });
+    expect(res.status).toBe(403);
+    expect(docsOf(id, 'participants')[0]!.memberIds).toEqual(['cap']);
   });
 
   it('le capitaine passe un membre remplaçant et peut le retirer ; un membre peut partir', async () => {

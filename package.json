@@ -1,10 +1,12 @@
 {
   "name": "pickem",
   "private": true,
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

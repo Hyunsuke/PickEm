@@ -36,7 +36,7 @@ Le score est validé quand votre adversaire déclare **le même**. Pour une équ
 
 ## Ouvrir un litige
 
-Désaccord sur un score, problème pendant le match : **Contester ce match**, expliquez ce qui s'est passé et ajoutez si possible un **lien vers une preuve** (capture d'écran, vidéo). L'organisateur tranche ; vous êtes notifié de sa décision. Si les deux déclarations ne correspondent pas, un litige s'ouvre automatiquement.
+Désaccord sur un score, problème pendant le match : **Contester ce match**, expliquez ce qui s'est passé et ajoutez si possible une preuve : une **pièce jointe** (capture d'écran, photo ou PDF de 500 Ko maximum) et/ou un **lien** (vidéo, par exemple). Seuls l'organisateur et les joueurs du match peuvent voir la pièce jointe. L'organisateur tranche ; vous êtes notifié de sa décision. Si les deux déclarations ne correspondent pas, un litige s'ouvre automatiquement.
 
 ## Suivre son parcours
 
