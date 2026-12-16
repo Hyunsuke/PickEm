@@ -70,3 +70,15 @@ export function predictionOutcomeText(p: Pick<MyPrediction, 'outcome' | 'points'
   if (p.outcome === 'void') return 'Match annulé (forfait) : pronostic sans effet';
   return 'En attente du résultat';
 }
+
+/**
+ * Score exact à envoyer, au format « 2-1 » ('' = pas de score exact) : celui choisi dans la
+ * liste, sinon celui déjà enregistré. Changer seulement le vainqueur ne l'efface donc pas.
+ */
+export function exactScoreToSend(
+  chosen: string | undefined,
+  saved: MyPrediction['score'] | undefined,
+): string {
+  if (chosen !== undefined) return chosen;
+  return saved ? `${saved.winner}-${saved.loser}` : '';
+}

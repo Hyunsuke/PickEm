@@ -634,10 +634,33 @@ paths:
             example:
               {
                 reason: 'Déconnexion pendant la manche 3',
-                evidenceUrl: 'https://exemple.fr/capture.png',
+                evidenceUrl: 'https://exemple.fr/video',
+                evidenceFile:
+                  { name: 'capture.png', type: 'image/png', data: '<contenu en base64>' },
               }
+      description: |
+        `evidenceUrl` et `evidenceFile` sont facultatifs. `evidenceFile` : image PNG, JPEG ou WebP,
+        ou PDF, 500 Ko maximum, contenu encodé en base64.
       responses:
         '201': { description: Litige ouvert }
+        '400':
+          { description: 'Motif trop court, lien invalide, format ou taille de fichier refusés' }
+
+  /tournaments/{tournamentId}/matches/{matchId}/dispute/evidence:
+    parameters:
+      [
+        { $ref: '#/components/parameters/tournamentId' },
+        { $ref: '#/components/parameters/matchId' },
+      ]
+    get:
+      tags: [Matchs]
+      summary: Télécharger la pièce jointe d'un litige (admin ou participants du match)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200':
+          description: Le fichier, avec son type (image/png, image/jpeg, image/webp ou application/pdf)
+        '403': { description: Ni admin ni participant du match }
+        '404': { description: Pas de pièce jointe sur ce litige }
 
   /tournaments/{tournamentId}/matches/{matchId}/dispute/resolve:
     parameters:

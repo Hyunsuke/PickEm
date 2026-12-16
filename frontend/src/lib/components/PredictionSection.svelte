@@ -11,6 +11,7 @@
   import {
     crowdText,
     exactScores,
+    exactScoreToSend,
     isOpen,
     predictionOutcomeText,
     type Crowd,
@@ -86,7 +87,7 @@
     message = '';
     errors[match.id] = null;
     const winnerId = winners[match.id] ?? mine[match.id]?.winnerId;
-    const exact = scores[match.id];
+    const exact = exactScoreToSend(scores[match.id], mine[match.id]?.score);
     const [winner, loser] = exact ? exact.split('-').map(Number) : [];
     try {
       await api(`/tournaments/${tournamentId}/predictions/${match.id}`, {

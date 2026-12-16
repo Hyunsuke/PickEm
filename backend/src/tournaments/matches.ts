@@ -10,6 +10,7 @@ import { notify } from '../notifications.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
 import { isoDate, parse } from '../validation.js';
 import type { EngineFormat, EnginePhase } from './engine/index.js';
+import { evidenceFileSchema, readEvidence, saveEvidence } from './evidence.js';
 import type { MatchDoc } from './model.js';
 import {
   recordForfeit,
@@ -47,6 +48,12 @@ const matchRef = (tournamentId: string, matchId: string) =>
 
 const participantsOf = (match: MatchDoc) =>
   match.slots.map((slot) => slot.participantId).filter((id): id is string => id !== null);
+
+/** Vrai si ce compte joue ce match (seul ou dans une équipe). */
+const isMatchPlayer = (tournament: LoadedTournament, match: MatchDoc, uid: string) =>
+  tournament.participants.some(
+    (p) => participantsOf(match).includes(p.id) && p.memberIds.includes(uid),
+  );
 
 const label = (tournament: LoadedTournament, match: MatchDoc) => {
   const names = participantsOf(match).map(
@@ -161,6 +168,7 @@ matchesRouter.post<Params>('/:matchId/report', requireUser, async (req, res) => 
       status: 'open' as const,
       reason: 'Les participants ont déclaré des scores différents',
       evidenceUrl: null,
+      evidenceFile: null,
       openedBy: 'system',
       openedAt: new Date(),
       decision: null,
@@ -179,7 +187,8 @@ matchesRouter.post<Params>('/:matchId/report', requireUser, async (req, res) => 
   res.json({ status: 'waiting_confirmation' });
 });
 
-// POST /tournaments/:id/matches/:matchId/dispute { reason, evidenceUrl? } → ouvrir un litige
+// POST /tournaments/:id/matches/:matchId/dispute { reason, evidenceUrl?, evidenceFile? }
+// → ouvrir un litige, avec une preuve en lien et/ou en pièce jointe
 matchesRouter.post<Params>('/:matchId/dispute', requireUser, async (req, res) => {
   const user = currentUser(res);
   const body = parse(
@@ -193,21 +202,28 @@ matchesRouter.post<Params>('/:matchId/dispute', requireUser, async (req, res) =>
         .url({ protocol: /^https?$/, error: 'Lien de preuve invalide (ex. https://…/capture.png)' })
         .nullable()
         .default(null),
+      evidenceFile: evidenceFileSchema.nullable().default(null),
     }),
     req.body,
   );
   const { tournament, match } = await loadMatch(req.params.tournamentId, req.params.matchId);
-  const isPlayer = tournament.participants.some(
-    (p) => participantsOf(match).includes(p.id) && p.memberIds.includes(user.uid),
-  );
-  if (!isPlayer)
+  if (!isMatchPlayer(tournament, match, user.uid))
     throw new HttpError(403, 'Seuls les participants du match peuvent ouvrir un litige');
   if (match.dispute?.status === 'open')
     throw new HttpError(409, 'Un litige est déjà ouvert sur ce match');
 
+  const evidenceFile = body.evidenceFile
+    ? await saveEvidence(body.evidenceFile, {
+        tournamentId: tournament.id,
+        matchId: match.id,
+        uploadedBy: user.uid,
+      })
+    : null;
   const dispute = {
     status: 'open',
-    ...body,
+    reason: body.reason,
+    evidenceUrl: body.evidenceUrl,
+    evidenceFile,
     openedBy: user.uid,
     openedAt: new Date(),
     decision: null,
@@ -220,6 +236,24 @@ matchesRouter.post<Params>('/:matchId/dispute', requireUser, async (req, res) =>
     matchId: match.id,
   });
   res.status(201).json({ ok: true });
+});
+
+// GET /tournaments/:id/matches/:matchId/dispute/evidence → pièce jointe du litige
+// (admin ou participants du match uniquement)
+matchesRouter.get<Params>('/:matchId/dispute/evidence', requireUser, async (req, res) => {
+  const user = currentUser(res);
+  const { tournament, match } = await loadMatch(req.params.tournamentId, req.params.matchId);
+  if (user.role !== 'admin' && !isMatchPlayer(tournament, match, user.uid)) {
+    throw new HttpError(403, 'Seuls l’admin et les participants du match voient la preuve');
+  }
+  const file = match.dispute?.evidenceFile;
+  if (!file) throw new HttpError(404, 'Ce litige n’a pas de pièce jointe');
+  res
+    .type(file.type)
+    // nosniff : le navigateur respecte le type annoncé (pas d'exécution d'un faux fichier).
+    .set('X-Content-Type-Options', 'nosniff')
+    .set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`)
+    .send(await readEvidence(file.id));
 });
 
 // POST /tournaments/:id/matches/:matchId/dispute/resolve { decision, result? } → l'admin tranche

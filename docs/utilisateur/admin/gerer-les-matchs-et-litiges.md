@@ -26,9 +26,9 @@ Même formulaire sur un match terminé (**Corriger le résultat**). Tout est rec
 
 ## Déclarations des joueurs et litiges
 
-Les joueurs peuvent déclarer eux-mêmes leur score : il est validé quand **les deux camps déclarent le même**. S'ils ne sont pas d'accord, ou si un joueur conteste (avec un lien vers une preuve), un **litige** s'ouvre et apparaît en haut de la page.
+Les joueurs peuvent déclarer eux-mêmes leur score : il est validé quand **les deux camps déclarent le même**. S'ils ne sont pas d'accord, ou si un joueur conteste (avec une pièce jointe et/ou un lien vers une preuve), un **litige** s'ouvre et apparaît en haut de la page.
 
-**Trancher ce litige** : lisez le motif, les déclarations et la preuve, écrivez votre **décision** (envoyée aux participants), puis :
+**Trancher ce litige** : lisez le motif, les déclarations et la preuve (bouton **Télécharger la pièce jointe** si le joueur en a joint une), écrivez votre **décision** (envoyée aux participants), puis :
 
 - **Trancher avec ce score** : saisissez le bon score ;
 - **Maintenir le résultat actuel** : le litige est fermé sans changement.
