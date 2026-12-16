@@ -10,6 +10,7 @@ import { availableQuestions, checkAnswer } from './engine.js';
 import {
   answerRef,
   loadPickemData,
+  loadPickemParticipants,
   newQuestion,
   questionsRef,
   resolvePickems,
@@ -94,7 +95,10 @@ pickemsRouter.put<Params & { questionId: string }>(
     if (question.status !== 'open' || toDate(question.closesAt)! <= new Date()) {
       throw new HttpError(409, 'Ce Pick’em est clos : il n’accepte plus de réponse');
     }
-    const checked = checkAnswer(question, req.body?.answer, await loadPickemData(tournamentId));
+    // Seules les réponses « participant » ont besoin de lire les participants (quotas Firestore).
+    const needsParticipants = question.answerType.startsWith('participant');
+    const participants = needsParticipants ? await loadPickemParticipants(tournamentId) : [];
+    const checked = checkAnswer(question, req.body?.answer, { participants });
     if ('error' in checked) throw new HttpError(400, checked.error, { answer: checked.error });
 
     await answerRef(tournamentId, questionId, user.uid).set({
