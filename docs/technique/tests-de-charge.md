@@ -35,7 +35,7 @@ Scénario : tournoi de 4 joueurs (3 matchs). Avant chaque match, **les N spectat
 | 500 (200)                          | 0       | 454 ms / 1,2 s / 1,9 s                  | 3,7 s / 4,3 s                                                 |
 
 - Les pronostics tiennent la charge : 500 votes simultanés sur un match, aucune erreur, 95 % en moins de 1,2 s. La répartition du public n'est recalculée qu'une fois par seconde, quel que soit le nombre de votes.
-- La mise à jour des classements (3,7 s) relit tous les pronostics du tournoi et lisait les pseudos un par un : ces lectures ont été mises en parallèle après la mesure. **À remesurer** (le quota de lectures du jour était épuisé).
+- La mise à jour des classements (3,7 s) relisait tous les pronostics du tournoi à chaque résultat. Depuis (2026-12-17), seuls les pronostics du match concerné sont relus et les totaux sont mis à jour par différence. **À remesurer** (le quota de lectures du jour était de nouveau épuisé, justement à cause de ces relectures complètes pendant la régénération de la démo).
 
 ## Limites et suite
 

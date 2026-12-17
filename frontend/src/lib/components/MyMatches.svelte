@@ -3,7 +3,13 @@
 -->
 <script lang="ts">
   import { api } from '#lib/api.ts';
-  import { EVIDENCE_ACCEPT, evidenceError, readEvidence } from '#lib/evidence.ts';
+  import {
+    downloadEvidence,
+    EVIDENCE_ACCEPT,
+    evidenceError,
+    formatSize,
+    readEvidence,
+  } from '#lib/evidence.ts';
   import { describeMatch, matchesOf } from '#lib/bracket.ts';
   import GamesEditor, { type GameInput } from '#lib/components/GamesEditor.svelte';
   import { session } from '#lib/session.svelte.ts';
@@ -158,6 +164,25 @@
 
           {#if match.dispute?.status === 'open'}
             <p class="notice">Litige en cours : {match.dispute.reason}</p>
+            {#if match.dispute.evidenceFile}
+              {@const file = match.dispute.evidenceFile}
+              <p>
+                <button
+                  type="button"
+                  class="secondary"
+                  onclick={() =>
+                    run(async () => {
+                      await downloadEvidence(tournamentId, match.id, file.name);
+                      return `Pièce jointe « ${file.name} » téléchargée.`;
+                    })}
+                >
+                  Télécharger la pièce jointe<span class="visually-hidden">
+                    : {match.roundName}</span
+                  >
+                </button>
+                ({file.name}, {formatSize(file.size)})
+              </p>
+            {/if}
           {:else if match.dispute?.decision}
             <p class="muted">Litige tranché : {match.dispute.decision}</p>
           {/if}

@@ -31,6 +31,12 @@ Code : [`backend/src/simulator/`](../../backend/src/simulator/) et les commandes
 
 Déroulé d'une simulation : comptes → tournoi et étapes → inscriptions → Pick'em (toutes les questions disponibles, closes au début) → réponses des spectateurs → lancement → pour chaque match prêt : pronostics des spectateurs, appel du match, résultat (les matchs prêts en parallèle) jusqu'à la fin du tournoi.
 
+## Nettoyer
+
+`npm run simulate:clean` supprime les tournois « [Simulation] », « [Test de charge] », « [Audit] » et les tournois de démo inachevés, avec leurs pronostics, réponses et pièces jointes (le journal d'audit est gardé). Options : `--demo` supprime aussi les tournois de démo terminés (avant un nouveau `simulate:demo`), `--accounts` supprime les comptes simulés (recréés à la prochaine simulation).
+
+`simulate:demo` supprime de lui-même un tournoi de démo inachevé (simulation interrompue) au lieu d'en créer un doublon. En temps réel, les comptes simulés sont reconnectés quand leur jeton (valable une heure) expire.
+
 ## Limites
 
 - Pronostics en mode arbre complet : pas encore d'API.

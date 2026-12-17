@@ -787,7 +787,10 @@ paths:
             example: { questionId: winner, points: 10, closesAt: '2027-01-20T18:00:00Z' }
       responses:
         '201': { description: 'Question créée (résolue tout de suite si le tournoi est terminé)' }
-        '400': { description: Question non résoluble avec les données de ce tournoi }
+        '400':
+          {
+            description: 'Question non résoluble avec les données de ce tournoi, ou date de clôture passée (fields.closesAt)',
+          }
         '409': { description: Question déjà posée }
 
   /tournaments/{tournamentId}/pickems/{questionId}/answer:

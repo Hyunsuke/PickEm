@@ -4,6 +4,7 @@
 import 'dotenv/config';
 import { db } from '../firebase.js';
 import { checkApi } from '../simulator/accounts.js';
+import { deleteTournamentData } from '../simulator/clean.js';
 import { simulateTournament, type SimFormat } from '../simulator/run.js';
 
 const DEMO: { name: string; format: SimFormat; players: number }[] = [
@@ -20,10 +21,13 @@ try {
       .where('name', '==', demo.name)
       .limit(1)
       .get();
-    if (existing.docs[0]?.data().status === 'finished') {
+    const found = existing.docs[0];
+    if (found?.data().status === 'finished') {
       console.log(`✔ Déjà présent : ${demo.name}`);
       continue;
     }
+    // Reste d'une simulation interrompue : on le supprime au lieu de créer un doublon.
+    if (found) await deleteTournamentData(found.id);
     console.log(`▶ ${demo.name}`);
     await simulateTournament({
       ...demo,

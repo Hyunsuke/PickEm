@@ -5,6 +5,7 @@
 // - tournaments/{id}/pickems/{questionId} : les questions (publiques) ;
 // - pickemAnswers/{tournamentId}_{questionId}_{userId} : les réponses (chacun lit les siennes).
 
+import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { audit } from '../audit.js';
 import { db } from '../firebase.js';
 import { notify } from '../notifications.js';
@@ -101,6 +102,44 @@ export async function loadPickemData(tournamentId: string): Promise<PickemData> 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
+ * Le tournoi n'est plus terminé (une correction a rouvert un match) : les questions déjà
+ * résolues ou annulées repassent « en attente », sans bonne réponse ni points.
+ */
+async function reopenPickems(tournamentId: string, docs: QueryDocumentSnapshot[]) {
+  for (const doc of docs) {
+    const question = doc.data() as QuestionDoc;
+    if (question.status === 'open') continue;
+    const answers = await db
+      .collection('pickemAnswers')
+      .where('tournamentId', '==', tournamentId)
+      .where('questionId', '==', doc.id)
+      .get();
+    const batch = chunkedBatch();
+    for (const answer of answers.docs) {
+      batch.set(answer.ref, { outcome: 'pending', points: 0 }, { merge: true });
+    }
+    batch.set(
+      doc.ref,
+      {
+        status: 'open',
+        correctAnswer: null,
+        cancelReason: null,
+        stats: { answers: answers.docs.length, correct: 0 },
+        resolvedAt: null,
+      },
+      { merge: true },
+    );
+    await batch.commit();
+    await audit('pickem_resolved', null, tournamentId, {
+      questionId: doc.id,
+      before: question.correctAnswer ?? null,
+      after: null,
+      reason: 'Tournoi de nouveau en cours après une correction',
+    });
+  }
+}
+
+/**
  * Résout les questions d'un tournoi terminé et met à jour les points de chaque réponse.
  * Recalcule tout à chaque appel : une correction de score met donc les points à jour.
  * Donnée manquante : question annulée, ceux qui ont répondu sont prévenus.
@@ -108,8 +147,13 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export async function resolvePickems(tournamentId: string) {
   const questions = await questionsRef(tournamentId).get();
   if (questions.docs.length === 0) return;
+  // Tant que le tournoi n'est pas terminé, on ne lit que son statut (quota Firestore).
+  const status = (await tournamentRef(tournamentId).get()).data()?.status;
+  if (status !== 'finished') {
+    await reopenPickems(tournamentId, questions.docs);
+    return;
+  }
   const data = await loadPickemData(tournamentId);
-  if (data.status !== 'finished') return;
 
   for (const doc of questions.docs) {
     const question = { ...(doc.data() as QuestionDoc), id: doc.id };

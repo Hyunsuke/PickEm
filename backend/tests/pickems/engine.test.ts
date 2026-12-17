@@ -251,7 +251,18 @@ describe('réponses et points', () => {
   it('vérifie la réponse selon le type de question', () => {
     expect(checkAnswer(find(data, 'winner'), 'b', data)).toEqual({ answer: 'b' });
     expect(checkAnswer(find(data, 'winner'), 'inconnu', data)).toHaveProperty('error');
-    expect(checkAnswer(find(data, 'most_picked-character'), 'Pirate', data)).toHaveProperty(
+    // Personnages trouvés dans les données d'un import : réponse libre (la liste n'est qu'une
+    // suggestion) ; pour une statistique déclarée par le jeu, la liste est fermée.
+    expect(checkAnswer(find(data, 'most_picked-character'), ' Pirate ', data)).toEqual({
+      answer: 'Pirate',
+    });
+    expect(checkAnswer(find(data, 'most_picked-character'), '', data)).toHaveProperty('error');
+    const declared = tournament({
+      stats: [
+        { key: 'character', label: 'Personnage', type: 'choice', choices: ['Ninja', 'Robot'] },
+      ],
+    });
+    expect(checkAnswer(find(declared, 'most_picked-character'), 'Pirate', declared)).toHaveProperty(
       'error',
     );
     expect(checkAnswer(find(data, 'count-forfeits'), -1, data)).toHaveProperty('error');
@@ -278,6 +289,14 @@ describe('réponses et points', () => {
       outcome: 'pending',
       points: 0,
     });
+  });
+
+  it('réponse libre : majuscules, accents et espaces ne comptent pas', () => {
+    const q = find(data, 'most_picked-character');
+    expect(q.open).toBe(true);
+    const resolved = { status: 'resolved' as const, correct: ['Écho'] };
+    expect(scoreAnswer(q, resolved, ' echo', 10)).toEqual({ outcome: 'correct', points: 10 });
+    expect(scoreAnswer(q, resolved, 'Nova', 10)).toEqual({ outcome: 'wrong', points: 0 });
   });
 
   it('top N : points au prorata des participants bien placés', () => {

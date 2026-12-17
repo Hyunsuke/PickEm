@@ -19,6 +19,8 @@ export interface PickemStat {
   label: string;
   type: 'choice' | 'number' | 'boolean';
   choices: string[];
+  /** Trouvée dans les données (import) et non déclarée pour le jeu : liste peut-être incomplète. */
+  observed?: boolean;
 }
 
 export interface PickemMatch {
@@ -93,6 +95,11 @@ export interface QuestionDef {
   choices: string[];
   /** Nombre de participants à choisir (top N). */
   size: number | null;
+  /**
+   * Réponse libre : les choix ne sont que des suggestions. C'est le cas d'une statistique
+   * d'import en cours (valeurs déjà vues) : la bonne réponse peut ne pas encore y figurer.
+   */
+  open?: boolean;
 }
 
 const CATEGORIES = {
@@ -156,6 +163,7 @@ export function statsOf(data: PickemData): PickemStat[] {
       label: KNOWN_LABELS[key] ?? key,
       type: numeric ? 'number' : 'choice',
       choices: numeric ? [] : [...values].map(String).sort((a, b) => a.localeCompare(b, 'fr')),
+      observed: true,
     });
   }
   return [...stats.values()];
@@ -188,7 +196,7 @@ function question(
   params: QuestionParams,
   title: string,
   answerType: AnswerType,
-  extra: { choices?: string[]; size?: number } = {},
+  extra: { choices?: string[]; size?: number; open?: boolean } = {},
 ): QuestionDef {
   return {
     // Ex. « most_picked-character », « count-final_stat_total-kills », « winner ».
@@ -200,6 +208,7 @@ function question(
     answerType,
     choices: extra.choices ?? [],
     size: extra.size ?? null,
+    open: extra.open ?? false,
   };
 }
 
@@ -223,7 +232,7 @@ export function availableQuestions(data: PickemData): QuestionDef[] {
         { statKey: stat.key },
         `${stat.label} : le plus joué du tournoi ?`,
         'choice',
-        { choices: stat.choices },
+        { choices: stat.choices, open: !!stat.observed },
       ),
     );
   }
@@ -314,16 +323,23 @@ export function availableQuestions(data: PickemData): QuestionDef[] {
 
 /** Réponse normalisée, ou un message d'erreur clair (avec la correction attendue). */
 export function checkAnswer(
-  q: Pick<QuestionDef, 'answerType' | 'choices' | 'size'>,
+  q: Pick<QuestionDef, 'answerType' | 'choices' | 'size' | 'open'>,
   answer: unknown,
   data: Pick<PickemData, 'participants'>,
 ): { answer: Answer } | { error: string } {
   const active = new Set(data.participants.filter((p) => p.active).map((p) => p.id));
   switch (q.answerType) {
-    case 'choice':
+    case 'choice': {
+      if (q.open) {
+        const text = typeof answer === 'string' ? answer.trim() : '';
+        return text.length > 0 && text.length <= 60
+          ? { answer: text }
+          : { error: 'Indiquez une valeur (ex. un nom de personnage), 60 caractères au plus' };
+      }
       return typeof answer === 'string' && q.choices.includes(answer)
         ? { answer }
         : { error: 'Choisissez une valeur de la liste' };
+    }
     case 'participant':
       return typeof answer === 'string' && active.has(answer)
         ? { answer }
@@ -468,6 +484,16 @@ export type Outcome = 'pending' | 'correct' | 'wrong' | 'void';
  * correct / wrong, void si la question est annulée, pending tant qu'elle n'est pas résolue.
  * Top N : points au prorata des participants bien placés.
  */
+/** Deux textes égaux sans tenir compte des majuscules, accents et espaces (réponses libres). */
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+const sameValue = (a: unknown, b: unknown) =>
+  typeof a === 'string' && typeof b === 'string' ? normalize(a) === normalize(b) : a === b;
+
 export function scoreAnswer(
   q: Pick<QuestionDef, 'answerType' | 'size'>,
   resolution: Resolution,
@@ -484,6 +510,8 @@ export function scoreAnswer(
     const earned = Math.round((points * hits) / q.size!);
     return { outcome: hits === q.size ? 'correct' : 'wrong', points: earned };
   }
-  const right = Array.isArray(correct) ? correct.includes(answer as string) : correct === answer;
+  const right = Array.isArray(correct)
+    ? correct.some((value) => sameValue(value, answer))
+    : sameValue(correct, answer);
   return right ? { outcome: 'correct', points } : { outcome: 'wrong', points: 0 };
 }

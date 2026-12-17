@@ -1,5 +1,6 @@
 // Pièce jointe d'un litige : vérification avant envoi et lecture du fichier.
 // Mêmes limites que l'API (backend/src/tournaments/evidence.ts).
+import { apiFile } from './api';
 
 export const EVIDENCE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
 export const EVIDENCE_MAX_BYTES = 500 * 1024;
@@ -36,3 +37,13 @@ export function readEvidence(file: File): Promise<{ name: string; type: string; 
 
 /** Taille lisible, ex. « 120 Ko ». */
 export const formatSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+
+/** Télécharge la pièce jointe d'un litige (réservée à l'admin et aux joueurs du match). */
+export async function downloadEvidence(tournamentId: string, matchId: string, name: string) {
+  const blob = await apiFile(`/tournaments/${tournamentId}/matches/${matchId}/dispute/evidence`);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}

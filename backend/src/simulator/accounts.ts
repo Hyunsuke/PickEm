@@ -32,7 +32,7 @@ function webApiKey() {
 }
 
 /**
- * Crée les comptes qui n'existent pas encore (par lots de 1000), avec leur rôle.
+ * Crée les comptes qui n'existent pas encore (par lots de 100, la limite de getUsers), avec leur rôle.
  * Les spectateurs n'ont pas besoin de rôle : un compte sans rôle est spectateur.
  */
 export async function ensureAccounts(accounts: { uid: string; name: string; role: SimRole }[]) {
@@ -98,16 +98,24 @@ export const API_URL =
 
 /** Appel à l'API au nom d'un compte. Lève une erreur claire si l'API refuse. */
 export async function call<T = unknown>(
-  account: Pick<SimAccount, 'token'>,
+  account: Pick<SimAccount, 'uid' | 'token'>,
   method: string,
   path: string,
   body?: unknown,
 ): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${account.token}` },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const send = () =>
+    fetch(`${API_URL}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${account.token}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  let res = await send();
+  // Jeton expiré (valable une heure, une simulation en temps réel peut durer plus) :
+  // on reconnecte le compte et on réessaie une fois.
+  if (res.status === 401) {
+    account.token = await signIn(account.uid);
+    res = await send();
+  }
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(`${method} ${path} → ${res.status} : ${data.error ?? 'erreur'}`);
   return data as T;

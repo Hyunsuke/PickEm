@@ -51,13 +51,13 @@ _À venir._
 
 ## Stack technique
 
-| Composant                    | Technologie                                                                      | Statut     |
-| ---------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| Web                          | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript                            | Initialisé |
-| API                          | [Express](https://expressjs.com) + TypeScript, validation [zod](https://zod.dev) | En place   |
-| Base de données & temps réel | [Cloud Firestore](https://firebase.google.com/docs/firestore)                    | En place   |
-| Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                 | En place   |
-| Mobile                       | _à définir_                                                                      | À venir    |
+| Composant                    | Technologie                                                                                            | Statut     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ | ---------- |
+| Web                          | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript                                                  | Initialisé |
+| API                          | [Express](https://expressjs.com) + TypeScript, validation [zod](https://zod.dev)                       | En place   |
+| Base de données & temps réel | [Cloud Firestore](https://firebase.google.com/docs/firestore)                                          | En place   |
+| Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                                       | En place   |
+| Mobile                       | [React Native](https://reactnative.dev) + TypeScript ([ADR 0003](docs/adr/0003-application-mobile.md)) | À venir    |
 
 Les choix de stack sont justifiés dans les [ADR](docs/adr/README.md).
 
@@ -134,7 +134,8 @@ npm run simulate                        # un tournoi en accéléré (double éli
 npm run simulate -- --format swiss      # autre format : single_elimination, round_robin, swiss, ffa
 npm run simulate -- --speed live        # temps réel : début dans 5 min, matchs de 1 à 2 min
 npm run simulate:demo                   # les 3 tournois de la démo (suisse, double élimination, FFA)
-npm run simulate:load                   # test de charge (1000 spectateurs)
+npm run simulate:load -- --spectators 500  # test de charge (500 au plus sur le quota gratuit)
+npm run simulate:clean                  # supprime les tournois de test (--demo, --accounts)
 ```
 
 Le tournoi apparaît en direct sur http://localhost:5173/tournois. Détails : [docs/technique/simulateur.md](docs/technique/simulateur.md).

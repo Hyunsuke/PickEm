@@ -23,11 +23,13 @@ Une question n'est **proposée** que si on saura la résoudre avec les données 
 
 **La finale** (`finalMatch`) : le dernier match joué du tableau principal de la dernière étape, si c'est une élimination. En double élimination, la revanche de la grande finale si elle a été jouée.
 
+**Réponse libre** : une statistique trouvée seulement dans les données d'un import (personnage, carte) n'a pas de liste complète des valeurs possibles. Sa question « le plus joué » accepte donc une **valeur libre** (`open: true`), les valeurs déjà vues n'étant que des suggestions ; la correction ignore majuscules, accents et espaces.
+
 **Statistiques** : celles déclarées pour le jeu (`games/{gameId}.stats`) pour un tournoi interne ; pour un import, celles trouvées dans les manches (`character` pour start.gg, `map` pour les cartes), avec les valeurs déjà observées comme choix.
 
 ## Barème et points
 
-- Chaque question a ses **points** (choisis par l'admin) et sa **date de clôture**.
+- Chaque question a ses **points** (choisis par l'admin) et sa **date de clôture**, qui doit être **dans le futur** (une question déjà close est refusée).
 - Résultat d'une réponse, avec le même vocabulaire que le moteur de pronostics : `pending` (pas encore résolue), `correct`, `wrong`, `void` (question annulée).
 - Bonne réponse : tous les points. Égalité : toutes les valeurs à égalité sont justes. Top N : `points × bien placés / N`, arrondi.
 - Les points des Pick'em sont dans `pickemAnswers` (`outcome`, `points`) : les classements de pronostiqueurs les additionnent aux points des pronostics.
@@ -35,7 +37,7 @@ Une question n'est **proposée** que si on saura la résoudre avec les données 
 ## Résolution et recalcul
 
 - `resolvePickems(tournamentId)` est l'étape 2 de [`onResultsChanged`](../../backend/src/results/onResultsChanged.ts) : elle tourne après chaque saisie, correction, litige, forfait, import de fichier et synchro start.gg.
-- Tant que le tournoi n'est pas terminé, rien ne se passe. Ensuite, **tout est recalculé à chaque appel** : une correction de score après la fin met à jour la bonne réponse, les points de chacun et le taux de réussite.
+- Tant que le tournoi n'est pas terminé, rien ne se passe (seul son statut est lu). Si une correction le fait repasser « en cours », les questions déjà résolues ou annulées redeviennent **en attente**, sans bonne réponse ni points. Ensuite, **tout est recalculé à chaque appel** : une correction de score après la fin met à jour la bonne réponse, les points de chacun et le taux de réussite.
 - Journal d'audit : `pickem_created`, `pickem_resolved` (avec la bonne réponse avant/après en cas de correction), `pickem_cancelled`.
 
 ## Réponses

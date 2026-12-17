@@ -10,7 +10,7 @@ import { notify } from '../notifications.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
 import { isoDate, parse } from '../validation.js';
 import type { EngineFormat, EnginePhase } from './engine/index.js';
-import { evidenceFileSchema, readEvidence, saveEvidence } from './evidence.js';
+import { deleteEvidence, evidenceFileSchema, readEvidence, saveEvidence } from './evidence.js';
 import type { MatchDoc } from './model.js';
 import {
   recordForfeit,
@@ -228,7 +228,16 @@ matchesRouter.post<Params>('/:matchId/dispute', requireUser, async (req, res) =>
     openedAt: new Date(),
     decision: null,
   };
-  await matchRef(tournament.id, match.id).set({ dispute }, { merge: true });
+  try {
+    await matchRef(tournament.id, match.id).set({ dispute }, { merge: true });
+  } catch (error) {
+    // Litige non enregistré : on ne garde pas un fichier rattaché à rien.
+    if (evidenceFile) await deleteEvidence(evidenceFile.id);
+    throw error;
+  }
+  // La pièce jointe d'un ancien litige sur ce match est remplacée : on la supprime.
+  const previous = match.dispute?.evidenceFile;
+  if (previous && previous.id !== evidenceFile?.id) await deleteEvidence(previous.id);
   await notify(userIdsOf(tournament.participants, participantsOf(match)), {
     type: 'dispute_opened',
     message: `Litige ouvert — ${label(tournament, match)}`,
