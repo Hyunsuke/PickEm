@@ -13,6 +13,8 @@ export interface Question {
   choices: string[];
   /** Top N : nombre de participants à choisir. */
   size: number | null;
+  /** Réponse libre : `choices` ne sont que des suggestions. */
+  open?: boolean;
   points: number;
   closesAt: Timestamp;
   status: 'open' | 'resolved' | 'cancelled';

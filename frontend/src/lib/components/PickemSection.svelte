@@ -183,6 +183,23 @@
                     aria-invalid={error ? 'true' : undefined}
                     aria-describedby={error ? `error-${q.id}` : undefined}
                   />
+                {:else if q.answerType === 'choice' && q.open}
+                  <!-- Réponse libre : les valeurs déjà vues sont proposées en suggestions. -->
+                  <p id="hint-{q.id}" class="hint">
+                    Tapez un nom ; suggestions : valeurs déjà vues dans le tournoi.
+                  </p>
+                  <input
+                    id="answer-{q.id}"
+                    list="choices-{q.id}"
+                    maxlength="60"
+                    value={draftOf(q) ?? ''}
+                    oninput={(e) => (drafts[q.id] = e.currentTarget.value)}
+                    aria-invalid={error ? 'true' : undefined}
+                    aria-describedby="hint-{q.id}{error ? ` error-${q.id}` : ''}"
+                  />
+                  <datalist id="choices-{q.id}">
+                    {#each q.choices as choice (choice)}<option value={choice}></option>{/each}
+                  </datalist>
                 {:else}
                   <select
                     id="answer-{q.id}"

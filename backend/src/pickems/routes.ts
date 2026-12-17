@@ -50,6 +50,12 @@ pickemsRouter.post<Params>('/', requireAdmin, async (req, res) => {
     req.body,
   );
 
+  // Une question déjà close au moment où on la pose ne servirait à rien.
+  if (body.closesAt <= new Date()) {
+    throw new HttpError(400, 'La clôture doit être dans le futur', {
+      closesAt: 'Choisissez une date à venir (par exemple la fin du prochain tour)',
+    });
+  }
   const data = await loadPickemData(tournamentId);
   const definition = availableQuestions(data).find((q) => q.id === body.questionId);
   if (!definition) {

@@ -43,11 +43,14 @@
     if (session.role === 'admin') loadAvailable().catch((e) => (error = e));
   });
 
-  // Clôture proposée par défaut : le début du tournoi (au format du champ datetime-local).
+  // Clôture proposée par défaut : le début du tournoi, ou dans une heure s'il a déjà commencé
+  // (une date passée est refusée). Format du champ datetime-local, à l'heure locale.
   $effect(() => {
     const start = tournament?.startAt?.toDate();
     if (start && !closesAt) {
-      closesAt = new Date(start.getTime() - start.getTimezoneOffset() * 60_000)
+      const inOneHour = Date.now() + 3_600_000;
+      const date = new Date(Math.max(start.getTime(), inOneHour));
+      closesAt = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
         .toISOString()
         .slice(0, 16);
     }

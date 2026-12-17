@@ -98,7 +98,18 @@ describe('réponses', () => {
 
   it('clôture sur l’horloge du serveur : plus de réponse après la date', async () => {
     const id = await startedTournament();
-    await create(id, 'winner', hours(-1));
+    const past = await create(id, 'winner', hours(-1));
+    expect(past.status).toBe(400); // une question déjà close au moment de la poser
+    expect(past.body.fields.closesAt).toBeDefined();
+
+    await create(id, 'winner', hours(1));
+    // Le temps passe : la date de clôture est dépassée.
+    await store.db
+      .collection('tournaments')
+      .doc(id)
+      .collection('pickems')
+      .doc('winner')
+      .set({ closesAt: new Date(Date.now() - 60_000) }, { merge: true });
     const res = await reply(id, 'winner', 'u1', participantId(id, 'U1'));
     expect(res.status).toBe(409);
     expect(res.body.error).toContain('clos');
@@ -165,10 +176,26 @@ describe('résolution automatique', () => {
     expect(auditActions()).toContain('pickem_cancelled');
   });
 
+  it('tournoi qui n’est plus terminé après une correction : Pick’em de nouveau en attente', async () => {
+    const id = await startedTournament();
+    await create(id, 'winner');
+    await reply(id, 'winner', 'fan1', participantId(id, 'U1'));
+    await playAll(id, [2, 0]);
+    expect(answer(id, 'winner', 'fan1').outcome).toBe('correct');
+
+    // L'admin corrige une demi-finale : la finale n'a plus les bons joueurs, elle est effacée.
+    await request(app)
+      .put(`/tournaments/${id}/matches/${matchAt(id, 1, 0).id}/result`)
+      .set(as('admin'))
+      .send({ scores: [0, 2] });
+    expect(question(id, 'winner')).toMatchObject({ status: 'open', correctAnswer: null });
+    expect(answer(id, 'winner', 'fan1')).toMatchObject({ outcome: 'pending', points: 0 });
+  });
+
   it('question posée sur un tournoi déjà terminé : résolue tout de suite', async () => {
     const id = await startedTournament();
     await playAll(id);
-    await create(id, 'count-forfeits', hours(-1));
+    await create(id, 'count-forfeits', hours(1));
     expect(question(id, 'count-forfeits')).toMatchObject({ status: 'resolved', correctAnswer: 0 });
   });
 });
