@@ -181,22 +181,23 @@ Actions des tournois internes : `score_correction` (avant/après), `result_inval
 
 Une question Pick'em (voir [pickem.md](pickem.md)). Publique. L'id est celui du modèle (`winner`, `most_picked-character`…) : une question n'est posée qu'une fois par tournoi.
 
-| Champ                                  | Type                                                                   | Description                                                        |
-| -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `template`                             | string                                                                 | Modèle (`most_picked`, `top_stat`, `count`, `winner`, `top_n`…).   |
-| `params`                               | `{ statKey?, metric?, n?, seedAbove? }`                                | Réglages du modèle.                                                |
-| `category`                             | string                                                                 | Catégorie affichée (« Le plus choisi », « Classement »…).          |
-| `title`                                | string                                                                 | La question, prête à afficher.                                     |
-| `answerType`                           | `'choice' \| 'participant' \| 'participants' \| 'number' \| 'boolean'` | Forme de la réponse attendue.                                      |
-| `choices`                              | string[]                                                               | Valeurs possibles (`choice`).                                      |
-| `size`                                 | number \| null                                                         | Top N : nombre de participants à choisir.                          |
-| `points`                               | number                                                                 | Points d'une bonne réponse.                                        |
-| `closesAt`                             | Timestamp                                                              | Clôture des réponses (horloge du serveur).                         |
-| `status`                               | `'open' \| 'resolved' \| 'cancelled'`                                  |                                                                    |
-| `correctAnswer`                        | réponse \| null                                                        | Bonne(s) réponse(s) une fois résolue (plusieurs en cas d'égalité). |
-| `cancelReason`                         | string \| null                                                         | Donnée manquante qui a fait annuler la question.                   |
-| `stats`                                | `{ answers, correct }`                                                 | Taux de réussite (dashboard).                                      |
-| `createdBy`, `createdAt`, `resolvedAt` |                                                                        |                                                                    |
+| Champ                                  | Type                                                                   | Description                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `template`                             | string                                                                 | Modèle (`most_picked`, `top_stat`, `count`, `winner`, `top_n`…).              |
+| `params`                               | `{ statKey?, metric?, n?, seedAbove? }`                                | Réglages du modèle.                                                           |
+| `category`                             | string                                                                 | Catégorie affichée (« Le plus choisi », « Classement »…).                     |
+| `title`                                | string                                                                 | La question, prête à afficher.                                                |
+| `answerType`                           | `'choice' \| 'participant' \| 'participants' \| 'number' \| 'boolean'` | Forme de la réponse attendue.                                                 |
+| `choices`                              | string[]                                                               | Valeurs possibles (`choice`).                                                 |
+| `size`                                 | number \| null                                                         | Top N : nombre de participants à choisir.                                     |
+| `open`                                 | boolean                                                                | Réponse libre : `choices` ne sont que des suggestions (statistique d'import). |
+| `points`                               | number                                                                 | Points d'une bonne réponse.                                                   |
+| `closesAt`                             | Timestamp                                                              | Clôture des réponses (horloge du serveur).                                    |
+| `status`                               | `'open' \| 'resolved' \| 'cancelled'`                                  |                                                                               |
+| `correctAnswer`                        | réponse \| null                                                        | Bonne(s) réponse(s) une fois résolue (plusieurs en cas d'égalité).            |
+| `cancelReason`                         | string \| null                                                         | Donnée manquante qui a fait annuler la question.                              |
+| `stats`                                | `{ answers, correct }`                                                 | Taux de réussite (dashboard).                                                 |
+| `createdBy`, `createdAt`, `resolvedAt` |                                                                        |                                                                               |
 
 ## `pickemAnswers/{tournamentId}_{questionId}_{userId}`
 
@@ -216,7 +217,7 @@ Répartition du public : `shares` (`{ participantId, votes, percent }[]`, la som
 
 ### `tournaments/{id}/live/standings`
 
-Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), `players`, `updatedAt`. Public.
+Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), le détail `predictionTotals` et `pickemTotals`, `scored` (signature de chaque match noté : seuls les pronostics des matchs dont la signature change sont relus), `players`, `updatedAt`. Public.
 
 ### `leaderboard/general`
 
