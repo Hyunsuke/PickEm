@@ -62,3 +62,8 @@ export async function readEvidence(id: string) {
   if (!data) throw new HttpError(404, 'Pièce jointe introuvable');
   return Buffer.from(String(data.data), 'base64');
 }
+
+/** Supprime une pièce jointe (litige remplacé, ou litige qui n'a pas pu être enregistré). */
+export async function deleteEvidence(id: string) {
+  await db.collection('disputeEvidence').doc(id).delete();
+}

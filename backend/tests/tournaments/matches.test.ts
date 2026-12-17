@@ -297,6 +297,34 @@ describe('déclarations des joueurs et litiges', () => {
     }
   });
 
+  it('nouveau litige sur le même match : l’ancienne pièce jointe est supprimée', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const file = (name: string) => ({
+      name,
+      type: 'image/png',
+      data: Buffer.from(name).toString('base64'),
+    });
+    const evidence = () => [...store.docs.keys()].filter((k) => k.startsWith('disputeEvidence/'));
+    const url = `/tournaments/${id}/matches/${semi.id}/dispute`;
+    await request(app)
+      .post(url)
+      .set(as('u1'))
+      .send({ reason: 'Premier litige, capture', evidenceFile: file('a.png') });
+    const first = evidence();
+    expect(first).toHaveLength(1);
+    await request(app)
+      .post(`${url}/resolve`)
+      .set(as('admin'))
+      .send({ decision: 'Résultat maintenu' });
+    await request(app)
+      .post(url)
+      .set(as('u1'))
+      .send({ reason: 'Second litige, capture', evidenceFile: file('b.png') });
+    expect(evidence()).toHaveLength(1);
+    expect(evidence()).not.toEqual(first);
+  });
+
   it('pièce jointe refusée : format non accepté ou fichier trop lourd', async () => {
     const id = await startedTournament();
     const url = `/tournaments/${id}/matches/${match(id, 1, 0).id}/dispute`;

@@ -106,6 +106,8 @@ jobs:
       - run: npm ci
       - name: Deploy Firestore rules
         run: npm run deploy-rules
+      - name: Migrate data
+        run: npm run migrate
       - name: Import demo data
         run: npm run import-demo
 

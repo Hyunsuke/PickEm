@@ -5,12 +5,12 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { doc, onSnapshot } from 'firebase/firestore';
-  import { api, apiFile } from '#lib/api.ts';
+  import { api } from '#lib/api.ts';
   import { describeMatch } from '#lib/bracket.ts';
   import AdminOnly from '#lib/components/AdminOnly.svelte';
   import AdminTournamentNav from '#lib/components/AdminTournamentNav.svelte';
   import GamesEditor, { type GameInput } from '#lib/components/GamesEditor.svelte';
-  import { formatSize } from '#lib/evidence.ts';
+  import { downloadEvidence, formatSize } from '#lib/evidence.ts';
   import { db } from '#lib/firebase.ts';
   import { LiveTournament } from '#lib/live.svelte.ts';
   import { groupMatches } from '#lib/matches.ts';
@@ -88,15 +88,10 @@
   }
 
   // Pièce jointe d'un litige : servie par l'API (réservée à l'admin et aux joueurs du match).
-  const downloadEvidence = (match: Match) =>
+  const download = (match: Match) =>
     run(async () => {
       const file = match.dispute!.evidenceFile!;
-      const blob = await apiFile(`/tournaments/${id}/matches/${match.id}/dispute/evidence`);
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = file.name;
-      link.click();
-      URL.revokeObjectURL(link.href);
+      await downloadEvidence(id, match.id, file.name);
       return `Pièce jointe « ${file.name} » téléchargée.`;
     });
 
@@ -238,7 +233,7 @@
             {#if match.dispute!.evidenceFile}
               {@const file = match.dispute!.evidenceFile}
               <p>
-                <button type="button" class="secondary" onclick={() => downloadEvidence(match)}>
+                <button type="button" class="secondary" onclick={() => download(match)}>
                   Télécharger la pièce jointe
                 </button>
                 ({file.name}, {formatSize(file.size)})
