@@ -168,6 +168,37 @@ describe('points et classements', () => {
   });
 });
 
+describe('mise à jour par différence', () => {
+  it('après résultats, corrections et nouveaux pronostics, les totaux égalent la somme des pronostics', async () => {
+    const id = await startedTournament();
+    const [semi1, semi2] = [matchAt(id, 1, 0), matchAt(id, 1, 1)];
+    const [u1, u4, u2] = [
+      participantId(id, 'U1'),
+      participantId(id, 'U4'),
+      participantId(id, 'U2'),
+    ];
+    await predict(id, semi1.id, 'a', { winnerId: u1, score: { winner: 2, loser: 0 } });
+    await predict(id, semi1.id, 'b', { winnerId: u4 });
+    await result(id, semi1.id, [2, 0]);
+    // Pronostic arrivé après la notation d'un autre match.
+    await predict(id, semi2.id, 'a', { winnerId: u2 });
+    await predict(id, semi2.id, 'c', { winnerId: u2 });
+    await result(id, semi2.id, [0, 2]);
+    await result(id, semi1.id, [1, 2]); // correction : U4 gagnait
+    await result(id, matchAt(id, 2).id, [2, 1]);
+
+    const docs = [...store.docs.entries()]
+      .filter(([k]) => k.startsWith(`predictions/${id}_`))
+      .map(([, v]) => v as Record<string, any>);
+    const expected: Record<string, number> = {};
+    for (const p of docs) expected[p.userId] = (expected[p.userId] ?? 0) + p.points;
+    const totals = standings(id).totals as Record<string, { points: number }>;
+    expect(Object.fromEntries(Object.entries(totals).map(([u, t]) => [u, t.points]))).toEqual(
+      expected,
+    );
+  });
+});
+
 describe('barème (admin)', () => {
   it('valide le barème et recalcule les points déjà gagnés', async () => {
     const id = await startedTournament();
