@@ -18,7 +18,8 @@
     "import-demo": "tsx src/scripts/import-demo.ts",
     "simulate": "tsx src/scripts/simulate.ts",
     "simulate:demo": "tsx src/scripts/simulate-demo.ts",
-    "simulate:load": "tsx src/scripts/simulate-load.ts"
+    "simulate:load": "tsx src/scripts/simulate-load.ts",
+    "simulate:clean": "tsx src/scripts/simulate-clean.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
