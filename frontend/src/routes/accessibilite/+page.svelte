@@ -23,7 +23,10 @@
 
 <section class="card" aria-labelledby="resultats">
   <h2 id="resultats">Résultats des tests</h2>
-  <p>Audit du 17 décembre 2026, sur 24 pages (publiques et d’administration) :</p>
+  <p>
+    Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
+    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours :
+  </p>
   <ul>
     <li>
       <strong>Tests automatiques</strong> (axe-core, critères WCAG 2.2 A et AA) : aucune erreur après

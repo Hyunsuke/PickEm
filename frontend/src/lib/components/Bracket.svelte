@@ -30,7 +30,8 @@
   >
     {#each section.rounds as round (round.round)}
       <section class="round" aria-label={round.name}>
-        <h5>{round.name}</h5>
+        <!-- Un niveau sous le titre de section, ou sous le titre de l'arbre s'il n'y en a pas. -->
+        <svelte:element this={sections.length > 1 ? 'h5' : 'h4'}>{round.name}</svelte:element>
         <ol>
           {#each round.matches as match (match.id)}
             <li class="match" class:bye={match.bye}>
@@ -79,7 +80,7 @@
     display: flex;
     flex-direction: column;
   }
-  .round h5 {
+  .round :is(h4, h5) {
     margin: 0 0 0.5rem;
     font-size: 0.95rem;
   }

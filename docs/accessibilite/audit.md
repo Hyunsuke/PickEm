@@ -49,10 +49,29 @@ Points vérifiés à la lecture :
 - Mises à jour en direct annoncées sans submerger : `aria-live="polite"` pour les messages d'action ; le dashboard annonce le dernier résultat au plus toutes les 15 secondes.
 - `prefers-reduced-motion` respecté (feuille de style globale).
 
-### Limites de cet audit
+### Limite de cet audit
 
-- Les **formulaires ouverts** de pronostic et de réponse aux Pick'em n'ont pas été audités sur une page réelle : tous les tournois disponibles étaient terminés, et le quota Firestore du jour ne permettait pas d'en créer un. Ils sont vérifiés par lecture du code (libellés, `fieldset`/`legend`, erreurs liées aux champs) ; à auditer sur un tournoi en cours (`npm run simulate -- --speed live`).
-- Les tests automatiques ne détectent qu'une partie des problèmes : les **tests au lecteur d'écran** restent à faire.
+Les formulaires ouverts n'avaient pas pu être audités (tous les tournois étaient terminés) : c'est fait le 19 décembre, ci-dessous.
+
+## Audit du 19 décembre 2026 : formulaires ouverts et arbre d'accessibilité
+
+**Tournoi en cours** créé avec le simulateur (élimination simple à 4) : demi-finales jouées, **pronostic de la finale ouvert** et **7 questions Pick'em ouvertes** (nombre, oui/non, liste, réponse libre). Le script d'audit visite maintenant aussi la page du tournoi et le dashboard **une fois connecté**, là où les formulaires s'affichent.
+
+En plus d'axe-core, l'**arbre d'accessibilité** de Chrome (ce que lit un lecteur d'écran : rôles, noms, titres) a été relevé sur la page du tournoi et le dashboard.
+
+### Problèmes trouvés et corrigés
+
+| Problème                                                                                                          | Critère WCAG                   | Correction                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Les 7 champs Pick'em s'appelaient tous « Votre réponse », et les boutons « Valider ma réponse », sans la question | 2.4.6 En-têtes et étiquettes   | La question est ajoutée au nom (texte masqué à l'écran) : « Votre réponse : Qui remportera le tournoi ? » |
+| Titres des tours de l'arbre en `h5` directement sous un `h3` (niveau sauté, gênant pour la navigation par titres) | 1.3.1 Information et relations | `h4` quand l'arbre n'a qu'une section (`h5` sous le titre de section sinon)                               |
+| Tableaux « Planning » et « Participants » sans nom                                                                | 1.3.1 Information et relations | Nommés par le titre de leur section (`aria-labelledby`)                                                   |
+
+### Résultat
+
+**22 pages sur 22 sans problème** (axe, clavier, zoom 200 %), dont la page et le dashboard du tournoi en cours, connecté. Le formulaire de pronostic est bien exposé : groupe « Finale : LynxRapide3 contre LoupRapide2 », boutons radio « … gagne », liste « Score exact (facultatif, bonus) », bouton « Pronostiquer ».
+
+La vérification avec un vrai lecteur d'écran (ce qui est annoncé, dans quel ordre) reste à faire : voir « À faire ».
 
 ## À faire
 
