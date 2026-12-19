@@ -61,11 +61,11 @@ En plus d'axe-core, l'**arbre d'accessibilité** de Chrome (ce que lit un lecteu
 
 ### Problèmes trouvés et corrigés
 
-| Problème                                                                                                          | Critère WCAG                   | Correction                                                                                                |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Les 7 champs Pick'em s'appelaient tous « Votre réponse », et les boutons « Valider ma réponse », sans la question | 2.4.6 En-têtes et étiquettes   | La question est ajoutée au nom (texte masqué à l'écran) : « Votre réponse : Qui remportera le tournoi ? » |
-| Titres des tours de l'arbre en `h5` directement sous un `h3` (niveau sauté, gênant pour la navigation par titres) | 1.3.1 Information et relations | `h4` quand l'arbre n'a qu'une section (`h5` sous le titre de section sinon)                               |
-| Tableaux « Planning » et « Participants » sans nom                                                                | 1.3.1 Information et relations | Nommés par le titre de leur section (`aria-labelledby`)                                                   |
+| Problème                                                                                                                               | Critère WCAG                   | Correction                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Les 7 champs Pick'em s'appelaient tous « Votre réponse », et les boutons « Valider ma réponse », sans la question                      | 2.4.6 En-têtes et étiquettes   | La question est ajoutée au nom (texte masqué à l'écran) : « Votre réponse : Qui remportera le tournoi ? »                              |
+| Titres des tours de l'arbre en `h5` sous un `h3` (page) ou un `h2` (dashboard) : niveaux sautés, gênants pour la navigation par titres | 1.3.1 Information et relations | Arbre et vue liste : titres un niveau sous le titre qui les précède (paramètre `level` : 4 sur la page du tournoi, 3 sur le dashboard) |
+| Tableaux « Planning » et « Participants » sans nom                                                                                     | 1.3.1 Information et relations | Nommés par le titre de leur section (`aria-labelledby`)                                                                                |
 
 ### Résultat
 

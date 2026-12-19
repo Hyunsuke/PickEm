@@ -39,7 +39,7 @@ const adminPages = [
   '/profil',
   '/notifications',
   ...tournaments.slice(0, 1).flatMap((id) => [
-    // Connecté : formulaires de pronostic et de Pick'em (ouverts si le tournoi n'a pas commencé).
+    // Connecté : formulaires de pronostic et de Pick'em (s'il reste des matchs ou des questions ouverts).
     `/tournois/${id}`,
     `/dashboard/${id}`,
     `/admin/tournois/${id}`,

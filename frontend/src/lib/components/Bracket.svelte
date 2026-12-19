@@ -11,13 +11,20 @@
     phase,
     matches,
     nameOf,
-  }: { phase: Phase; matches: Match[]; nameOf: (id: string | null) => string } = $props();
+    level = 4,
+  }: {
+    phase: Phase;
+    matches: Match[];
+    nameOf: (id: string | null) => string;
+    /** Niveau du premier titre (un de plus que le titre qui précède le composant). */
+    level?: number;
+  } = $props();
 
   const sections = $derived(bracketSections(phase, matches));
 </script>
 
 {#each sections as section (section.title)}
-  {#if sections.length > 1}<h4>{section.title}</h4>{/if}
+  {#if sections.length > 1}<svelte:element this={`h${level}`}>{section.title}</svelte:element>{/if}
   <!-- Zone qui défile horizontalement : atteignable au clavier (flèches) et nommée. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
@@ -30,8 +37,10 @@
   >
     {#each section.rounds as round (round.round)}
       <section class="round" aria-label={round.name}>
-        <!-- Un niveau sous le titre de section, ou sous le titre de l'arbre s'il n'y en a pas. -->
-        <svelte:element this={sections.length > 1 ? 'h5' : 'h4'}>{round.name}</svelte:element>
+        <!-- Un niveau sous le titre de section, s'il y en a un. -->
+        <svelte:element this={`h${sections.length > 1 ? level + 1 : level}`}
+          >{round.name}</svelte:element
+        >
         <ol>
           {#each round.matches as match (match.id)}
             <li class="match" class:bye={match.bye}>
@@ -80,7 +89,7 @@
     display: flex;
     flex-direction: column;
   }
-  .round :is(h4, h5) {
+  .round :is(h3, h4, h5) {
     margin: 0 0 0.5rem;
     font-size: 0.95rem;
   }
