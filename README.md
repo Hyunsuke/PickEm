@@ -75,7 +75,7 @@ Les choix de stack sont justifiés dans les [ADR](docs/adr/README.md).
 PickEm/
 ├── backend/      # API Express (+ Firebase Admin SDK)
 ├── frontend/     # Application web SvelteKit
-├── docs/         # Documentation utilisateur, technique, connecteurs (à venir)
+├── docs/         # Documentation utilisateur, technique, connecteurs, ADR, accessibilité, captures
 └── README.md
 ```
 
