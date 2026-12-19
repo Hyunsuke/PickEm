@@ -1,6 +1,6 @@
 // Simule un tournoi interne de bout en bout, en passant par l'API (qui doit tourner).
 // Usage : npm run simulate -- [--format swiss] [--players 16] [--spectators 20]
-//                             [--speed fast|live] [--start-in 5]
+//                             [--speed fast|live] [--start-in 5] [--window 60]
 // Formats : single_elimination, double_elimination, round_robin, swiss, ffa.
 import 'dotenv/config';
 import { parseArgs } from 'node:util';
@@ -14,6 +14,7 @@ const { values } = parseArgs({
     spectators: { type: 'string', default: '20' },
     speed: { type: 'string', default: 'fast' },
     'start-in': { type: 'string' },
+    window: { type: 'string' },
   },
 });
 
@@ -36,6 +37,7 @@ try {
     spectators: Number(values.spectators),
     speed: values.speed,
     startInMinutes: values['start-in'] ? Number(values['start-in']) : undefined,
+    predictionWindowSeconds: values.window ? Number(values.window) : undefined,
   });
   process.exit(0);
 } catch (error) {

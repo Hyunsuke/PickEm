@@ -132,7 +132,7 @@ Le simulateur crée des tournois internes avec des joueurs et spectateurs fictif
 cd backend
 npm run simulate                        # un tournoi en accéléré (double élimination, 16 joueurs)
 npm run simulate -- --format swiss      # autre format : single_elimination, round_robin, swiss, ffa
-npm run simulate -- --speed live        # temps réel : début dans 5 min, matchs de 1 à 2 min
+npm run simulate -- --speed live        # temps réel : début dans 5 min, 60 s pour pronostiquer chaque match, matchs de 1 à 2 min
 npm run simulate:demo                   # les 3 tournois de la démo (suisse, double élimination, FFA)
 npm run simulate:load -- --spectators 500  # test de charge (500 au plus sur le quota gratuit)
 npm run simulate:clean                  # supprime les tournois de test (--demo, --accounts)
