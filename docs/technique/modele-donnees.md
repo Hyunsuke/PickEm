@@ -108,19 +108,19 @@ Statuts : `pending` (attend la validation de l'admin), `registered`, `waitlist`,
 
 ## `tournaments/{id}/matches/{matchId}`
 
-| Champ       | Type                                                         | Description                                                                                                         |
-| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `phaseId`   | string                                                       | Phase du match.                                                                                                     |
-| `group`     | string \| null                                               | Poule du match dans sa phase (ex. « A1 »). Une phase sans poules n'en a qu'une.                                     |
-| `round`     | number                                                       | Numéro du tour. **Négatif = tableau des perdants** en double élimination (même convention que start.gg).            |
-| `roundName` | string                                                       | Ex. « Demi-finale ».                                                                                                |
-| `status`    | `'upcoming' \| 'ongoing' \| 'finished'`                      | État du match.                                                                                                      |
-| `startAt`   | Timestamp \| null                                            | Horaire prévu. Sert aussi au **verrouillage des pronostics**.                                                       |
-| `resultAt`  | Timestamp \| null                                            | Heure du dernier résultat saisi (tournois internes) : « derniers résultats » du dashboard.                          |
-| `slots`     | `{ participantId: string \| null, score: number \| null }[]` | Un emplacement par participant : 2 en duel, plus en FFA. `participantId: null` = place pas encore connue ou exempt. |
-| `winnerId`  | string \| null                                               | Participant vainqueur.                                                                                              |
-| `forfeit`   | boolean                                                      | Forfait ou disqualification.                                                                                        |
-| `games`     | `Game[]`                                                     | Les manches, dans le document du match (au plus quelques-unes par match).                                           |
+| Champ       | Type                                                         | Description                                                                                                                                       |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `phaseId`   | string                                                       | Phase du match.                                                                                                                                   |
+| `group`     | string \| null                                               | Poule du match dans sa phase (ex. « A1 »). Une phase sans poules n'en a qu'une.                                                                   |
+| `round`     | number                                                       | Numéro du tour. **Négatif = tableau des perdants** en double élimination (même convention que start.gg).                                          |
+| `roundName` | string                                                       | Ex. « Demi-finale ».                                                                                                                              |
+| `status`    | `'upcoming' \| 'ongoing' \| 'finished'`                      | État du match.                                                                                                                                    |
+| `startAt`   | Timestamp \| null                                            | Horaire prévu. Sert aussi au **verrouillage des pronostics**. Au lancement : heure du tournoi pour le 1er tour si elle est à venir, sinon `null`. |
+| `resultAt`  | Timestamp \| null                                            | Heure du dernier résultat saisi (tournois internes) : « derniers résultats » du dashboard.                                                        |
+| `slots`     | `{ participantId: string \| null, score: number \| null }[]` | Un emplacement par participant : 2 en duel, plus en FFA. `participantId: null` = place pas encore connue ou exempt.                               |
+| `winnerId`  | string \| null                                               | Participant vainqueur.                                                                                                                            |
+| `forfeit`   | boolean                                                      | Forfait ou disqualification.                                                                                                                      |
+| `games`     | `Game[]`                                                     | Les manches, dans le document du match (au plus quelques-unes par match).                                                                         |
 
 Champs supplémentaires des tournois internes (`MatchDoc` dans `model.ts`) :
 
