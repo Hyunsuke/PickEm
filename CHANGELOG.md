@@ -33,6 +33,7 @@ Première version de développement : tournois internes, import start.gg, Pick'e
 - Pick'em : réponse libre pour les statistiques des imports, date de clôture passée refusée, questions rouvertes si le tournoi n'est plus terminé (#86).
 - Pronostics : un résultat traité à la fois par tournoi, score exact conservé, changement de barème dans la même file que les résultats, moins de lectures Firestore par résultat (#88, #91).
 - Tournois importés sans visibilité : migration au déploiement (#85).
+- Pronostics du 1er tour ouverts quand le tournoi est lancé à l'heure ou en retard (#96).
 
 ### Documentation
 
