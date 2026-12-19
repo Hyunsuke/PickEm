@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app, as, hours, store } from '../helpers/api.js';
-import { matchAt, participantId, startedTournament } from '../tournaments/apiHelpers.js';
+import {
+  createTournament,
+  matchAt,
+  participantId,
+  register,
+  startedTournament,
+} from '../tournaments/apiHelpers.js';
 import { flushCrowd } from '../../src/predictions/store.js';
 
 beforeEach(() => store.docs.clear());
@@ -74,6 +80,27 @@ describe('pronostiquer un match', () => {
     expect((await predict(id, semi2.id, 'fan', { winnerId: participantId(id, 'U2') })).status).toBe(
       409,
     );
+  });
+
+  it('tournoi lancé après son heure de début : le 1er tour reste ouvert jusqu’à l’appel du match', async () => {
+    const id = await createTournament();
+    await register(id, ['u1', 'u2', 'u3', 'u4']);
+    const tournament = store.docs.get(`tournaments/${id}`) as Record<string, unknown>;
+    tournament.startAt = hours(-1); // l'admin lance en retard
+    await request(app).post(`/tournaments/${id}/start`).set(as('admin'));
+
+    const first = matchAt(id, 1, 0);
+    expect(first.startAt).toBeNull();
+    const [a, b] = first.slots.map((s: { participantId: string }) => s.participantId);
+    expect((await predict(id, first.id, 'fan', { winnerId: a })).status).toBe(200);
+    await request(app).post(`/tournaments/${id}/matches/${first.id}/call`).set(as('admin'));
+    expect((await predict(id, first.id, 'fan', { winnerId: b })).status).toBe(409);
+  });
+
+  it('tournoi lancé avant son heure de début : le 1er tour reprend cette heure', async () => {
+    const id = await startedTournament();
+    const startAt = (store.docs.get(`tournaments/${id}`) as Record<string, unknown>).startAt;
+    expect(matchAt(id, 1, 0).startAt).toEqual(startAt);
   });
 
   it('répartition du public, sans relire les pronostics à chaque vote', async () => {

@@ -290,10 +290,14 @@ tournamentsRouter.post<{ tournamentId: string }>(
       }
       generated.push(...matches);
     }
+    // Le 1er tour reprend l'heure du tournoi seulement si elle est à venir : une heure passée
+    // fermerait aussitôt ses pronostics. Sans heure, un match se ferme quand il est appelé.
+    const plannedStart = toDate(tournament.data.startAt);
+    const firstRoundStart = plannedStart && plannedStart > new Date() ? plannedStart : null;
     for (const match of generated) {
       batch.set(ref.collection('matches').doc(match.id), {
         ...engineFields(match),
-        startAt: match.round === 1 ? (tournament.data.startAt ?? null) : null,
+        startAt: match.round === 1 ? firstRoundStart : null,
         durationMinutes: null,
         station: null,
         reports: {},
