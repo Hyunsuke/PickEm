@@ -224,7 +224,7 @@ export async function simulateTournament(options: SimOptions) {
       playable.map(async (match) => {
         if (match.status === 'upcoming') {
           // Avant l'appel du match, les spectateurs pronostiquent (ensuite c'est verrouillé).
-          // En temps réel, le 1er tour est déjà fermé : il commence à l'heure du tournoi.
+          // Un match dont l'heure prévue est passée est déjà fermé : pas de pronostic.
           const players = match.slots.map((s) => sim.get(s.participantId!)!);
           const locked = isMatchLocked(
             { status: match.status, startAt: toDate(match.startAt) },
