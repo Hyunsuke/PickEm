@@ -117,10 +117,11 @@
     <fieldset class="field">
       <legend>Je veux</legend>
       <label class="choice"
-        ><input type="radio" bind:group={role} value="player" /> Jouer dans des tournois (et pronostiquer)</label
+        ><input type="radio" name="role" bind:group={role} value="player" /> Jouer dans des tournois (et
+        pronostiquer)</label
       >
       <label class="choice"
-        ><input type="radio" bind:group={role} value="spectator" /> Seulement suivre et pronostiquer</label
+        ><input type="radio" name="role" bind:group={role} value="spectator" /> Seulement suivre et pronostiquer</label
       >
       <p class="hint">Modifiable plus tard dans votre profil.</p>
     </fieldset>

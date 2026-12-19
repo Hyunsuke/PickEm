@@ -72,6 +72,7 @@ frontend/src/
 │   ├── firebase.ts           Firebase côté navigateur (auth, db)
 │   ├── session.svelte.ts     Utilisateur connecté (réactif)
 │   ├── api.ts                Appels à l'API avec le jeton de l'utilisateur
+│   ├── focus.ts              Rend le focus après l'envoi d'un formulaire (lecteurs d'écran)
 │   ├── types.ts              Forme des documents Firestore + libellés + formatDate
 │   ├── matches.ts            Rangement des matchs par phase → poule → tour (fonction pure, testée)
 │   ├── bracket.ts            Colonnes d'un arbre, résultat d'un match en toutes lettres (testé)
@@ -87,7 +88,7 @@ frontend/src/
 │       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte  Administration
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
-    ├── +layout.svelte        Navigation, lien d'évitement, focus visible
+    ├── +layout.svelte        Navigation, lien d'évitement, focus visible, focus rendu après un envoi
     ├── connexion/, inscription/, profil/, notifications/
     ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
     ├── dashboard/[id]/       Dashboard en direct, plein écran (matchs, arbre, classements, public, Pick'em)
@@ -237,6 +238,8 @@ Fonctionnement :
 | `groupMatches(phases, matches)`                                           | `frontend/src/lib/matches.ts`                          | Ranger les matchs par phase → poule → tour (vue liste d'un arbre, dashboard…).                                                                                                                                   |
 | `SourceInfo`                                                              | `frontend/src/lib/components/`                         | Sur toute page qui affiche un tournoi importé.                                                                                                                                                                   |
 | Classes CSS de base                                                       | `frontend/src/app.css`                                 | `card` (bloc), `grid` (grille de blocs), `inline-form`, `field`, `hint`, `error`, `notice`, `muted`, `table-wrapper`, `visually-hidden`, bouton `secondary`. Réutiliser plutôt qu'ajouter du CSS dans les pages. |
+
+Formulaires et lecteurs d'écran : désactiver le bouton pendant l'envoi (`disabled={busy}`) et marquer les champs en erreur (`aria-invalid`, message lié par `aria-describedby`) suffit. `keepFocusAfterSubmit` (`frontend/src/lib/focus.ts`, appelée une fois dans le layout) rend ensuite le focus au premier champ en erreur, sinon au bouton. Une erreur qui ne concerne aucun champ s'affiche avec `role="alert"`. Si un clic remplace le bouton par un panneau (ou l'inverse), déplacer le focus soi-même (voir `open`/`close` dans la page admin des matchs).
 
 ## Règles pour garder le code propre
 

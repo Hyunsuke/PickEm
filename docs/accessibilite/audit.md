@@ -71,19 +71,37 @@ En plus d'axe-core, l'**arbre d'accessibilité** de Chrome (ce que lit un lecteu
 
 **22 pages sur 22 sans problème** (axe, clavier, zoom 200 %), dont la page et le dashboard du tournoi en cours, connecté. Le formulaire de pronostic est bien exposé : groupe « Finale : LynxRapide3 contre LoupRapide2 », boutons radio « … gagne », liste « Score exact (facultatif, bonus) », bouton « Pronostiquer ».
 
-La vérification avec un vrai lecteur d'écran (ce qui est annoncé, dans quel ordre) reste à faire : voir « À faire ».
+## Audit du 19 décembre 2026 : parcours au lecteur d'écran
+
+Les 5 parcours prévus, faits sur un tournoi joué en direct par le simulateur (élimination simple à 4, 3 spectateurs), avec un compte spectateur créé pour l'occasion. Pour chaque étape, on a relevé ce que VoiceOver lit : l'arbre d'accessibilité de Chrome (noms, rôles, états, descriptions), **l'endroit où se trouve le focus** après chaque action, et le texte des zones `aria-live` et de leurs mises à jour, horodatées.
+
+| Parcours                                        | Ce qui est lu                                                                                                                                                                                                                                                   | Blocage                                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1. Créer un compte, se connecter                | Lien « Aller au contenu » en premier ; champs avec libellé et consigne (« Au moins 8 caractères. ») ; groupe « Je veux ». Après l'inscription, le titre de la nouvelle page est annoncé.                                                                        | Erreur de saisie non lue, focus perdu (1) ; boutons radio non groupés (2)                   |
+| 2. Ouvrir un tournoi                            | Titres sans saut de niveau (h1 → h2 → h3 → h4) ; menu « Sections de la page » ; boutons « Vue arbre » / « Vue liste » avec leur état ; vue liste en phrases (« LoupRapide2 contre LynxRapide3, en cours — 14:39 ») ; tableaux nommés avec en-têtes de colonnes. | Aucun                                                                                       |
+| 3. Pronostiquer, répondre à un Pick'em          | Chaque champ Pick'em porte sa question ; oui/non dans un groupe nommé ; confirmation annoncée (« Réponse enregistrée : « … » »).                                                                                                                                | Erreur non lue et focus perdu (1) ; erreur générale du pronostic jamais lue (3)             |
+| 4. Dashboard                                    | Une annonce par résultat, et rien d'autre : « Dernier résultat : Finale, LynxRapide3 2 – 1 FauconRapide4, vainqueur : LynxRapide3 » (3 annonces pour 3 matchs en 2 minutes). Classements nommés « Ce tournoi (3 pronostiqueurs) » et « Général ».               | Aucun                                                                                       |
+| 5. Admin : tournoi, score, litige (par le code) | Formulaire de création : erreurs liées aux champs ; saisie du score : groupe « Saisir le résultat (BO3) », « Manches gagnées par … » ; litige : motif, déclarations, « Décision (envoyée aux participants) ».                                                   | Focus perdu à l'ouverture et à la fermeture d'un match ou d'un litige (4) ; titre sauté (5) |
+
+### Problèmes trouvés et corrigés
+
+| #   | Problème                                                                                                                                                                                                                                               | Critère WCAG                                              | Correction                                                                                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Tous les formulaires** : le bouton est désactivé pendant l'envoi, le focus retombe alors sur la page entière. L'erreur s'affiche sous le champ mais n'est pas lue, et le lecteur d'écran repart du haut de la page (vérifié : inscription, Pick'em). | 3.3.1 Identification des erreurs, 2.4.3 Parcours du focus | `keepFocusAfterSubmit` (`frontend/src/lib/focus.ts`, une fois dans le layout) : le focus revient sur le premier champ en erreur (son libellé, « non valide » et le message sont lus), sinon sur le bouton. |
+| 2   | Boutons radio « joueur / spectateur » sans attribut `name` (inscription, profil) : deux groupes de 1, flèches inopérantes                                                                                                                              | 1.3.1 Information et relations                            | `name="role"`                                                                                                                                                                                              |
+| 3   | Pronostic : une erreur qui ne concerne aucun champ (match fermé entre-temps…) s'affichait sans être annoncée                                                                                                                                           | 4.1.3 Messages d'état                                     | `role="alert"` ; le bouton « Pronostiquer » porte aussi le nom du match (texte masqué)                                                                                                                     |
+| 4   | Admin, matchs : « Gérer » et « Trancher ce litige » sont remplacés par le formulaire, « Fermer » le fait disparaître : le focus était perdu                                                                                                            | 2.4.3 Parcours du focus                                   | Le focus va au premier champ du formulaire ouvert, puis revient sur « Gérer » à la fermeture                                                                                                               |
+| 5   | Admin, matchs : tours en `h4` directement sous le `h2` de la phase quand il n'y a pas de poules                                                                                                                                                        | 1.3.1 Information et relations                            | `h3` sans poules, `h4` sous « Poule … »                                                                                                                                                                    |
+
+Après corrections, refait sur la page du tournoi : Pick'em envoyé vide → focus sur le champ, avec `aria-invalid` et le message « Indiquez un nombre entier positif (ex. 3) » ; réponse valide → focus sur « Modifier ma réponse », confirmation annoncée.
+
+### Limites
+
+- **Écoute réelle** : la formulation exacte prononcée par VoiceOver, l'ordre et le moment des annonces, et les particularités de Safari n'ont pas été écoutés. Les parcours 1 et 3 (erreur de saisie) méritent une écoute de quelques minutes pour confirmer la correction (1).
+- **Pronostic d'un match** : le formulaire n'était pas ouvert pendant le parcours, car la finale est appelée dès la fin des demi-finales. Son balisage a déjà été relevé lors de l'audit précédent ; la correction (3) a été vérifiée dans le code.
+- **Admin** : parcours fait à la lecture du code, sans compte administrateur de test.
 
 ## À faire
-
-### Lecteur d'écran (VoiceOver sur macOS : `Cmd + F5`)
-
-Pour chaque parcours, noter ce qui est annoncé et tout blocage :
-
-1. Créer un compte, se connecter.
-2. Ouvrir un tournoi : naviguer par titres (`VO + Cmd + H`), lire l'arbre en **vue liste**, les classements (tableaux).
-3. Pronostiquer un match (choix du vainqueur, score exact), répondre à un Pick'em, provoquer une erreur de saisie et vérifier qu'elle est lue.
-4. Dashboard : vérifier que le dernier résultat est annoncé, sans flot d'annonces.
-5. Admin : créer un tournoi (étapes, erreurs de formulaire), saisir un score, trancher un litige.
 
 ### Application mobile
 
