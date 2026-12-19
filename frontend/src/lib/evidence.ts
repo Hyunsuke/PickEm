@@ -1,6 +1,6 @@
 // Pièce jointe d'un litige : vérification avant envoi et lecture du fichier.
 // Mêmes limites que l'API (backend/src/tournaments/evidence.ts).
-import { apiFile } from './api';
+import { apiFile } from '#lib/api.ts';
 
 export const EVIDENCE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
 export const EVIDENCE_MAX_BYTES = 500 * 1024;
