@@ -10,6 +10,7 @@
     { href: `/admin/tournois/${id}/matchs`, label: 'Matchs et litiges' },
     { href: `/admin/tournois/${id}/import`, label: 'Import de fichier' },
     { href: `/admin/pickem/${id}`, label: "Pick'em" },
+    { href: `/admin/pronostics/${id}`, label: 'Barème des pronostics' },
     { href: `/tournois/${id}`, label: 'Page publique' },
     { href: `/dashboard/${id}`, label: 'Dashboard' },
   ]);

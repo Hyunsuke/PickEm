@@ -193,6 +193,12 @@
                   <a href="/admin/pickem/{tournament.id}"
                     >Pick'em<span class="visually-hidden"> de {tournament.name}</span></a
                   >
+                  ·
+                  <a href="/admin/pronostics/{tournament.id}"
+                    >Barème des pronostics<span class="visually-hidden">
+                      de {tournament.name}</span
+                    ></a
+                  >
                 </td>
                 <td>{STATUS_LABELS[tournament.status]}</td>
                 <td>{formatDate(tournament.lastSyncedAt)}</td>

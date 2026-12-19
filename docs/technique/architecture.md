@@ -92,6 +92,7 @@ frontend/src/
     ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
     ├── dashboard/[id]/       Dashboard en direct, plein écran (matchs, arbre, classements, public, Pick'em)
     ├── admin/pickem/[id]/    Constructeur de Pick'em (admin)
+    ├── admin/pronostics/[id]/ Barème des pronostics (admin)
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
     └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants, matchs, import
