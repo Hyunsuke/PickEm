@@ -10,7 +10,7 @@ Référentiel : **WCAG 2.2 niveau AA** (équivalent RGAA). La déclaration publi
 | Semi-automatique (même script) | 20 appuis sur Tab sur chaque page                                        | Chaque élément atteint au clavier a un **focus visible**                                                                                     |
 | Semi-automatique (même script) | Page affichée sur 640 px de large (= zoom 200 % sur un écran de 1280 px) | **Pas de défilement horizontal** de la page                                                                                                  |
 | Manuel                         | Lecture du code et des pages                                             | Alternatives (vue liste des arbres), annonces en direct regroupées, information jamais portée par la seule couleur, `prefers-reduced-motion` |
-| Manuel                         | **Lecteur d'écran** (VoiceOver)                                          | Parcours complets : voir « À faire »                                                                                                         |
+| Manuel                         | **Lecteur d'écran** (VoiceOver)                                          | Parcours complets : voir l'audit du 19 décembre                                                                                              |
 
 Relancer l'audit automatique (site et API lancés, avec des tournois existants et un compte admin pour les pages d'administration) :
 
@@ -97,7 +97,7 @@ Après corrections, refait sur la page du tournoi : Pick'em envoyé vide → foc
 
 ### Limites
 
-- **Écoute réelle** : la formulation exacte prononcée par VoiceOver, l'ordre et le moment des annonces, et les particularités de Safari n'ont pas été écoutés. Les parcours 1 et 3 (erreur de saisie) méritent une écoute de quelques minutes pour confirmer la correction (1).
+- **Écoute réelle** : faite ensuite par Henri Gey Bechalier, le 19 décembre 2026, avec **VoiceOver sur macOS**. Les parcours ont été écoutés en plus du relevé ci-dessus. Pas encore écouté avec **NVDA** (Windows).
 - **Pronostic d'un match** : le formulaire n'était pas ouvert pendant le parcours, car la finale est appelée dès la fin des demi-finales. Son balisage a déjà été relevé lors de l'audit précédent ; la correction (3) a été vérifiée dans le code.
 - **Admin** : parcours fait à la lecture du code, sans compte administrateur de test.
 

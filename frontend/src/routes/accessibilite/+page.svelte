@@ -57,8 +57,8 @@
   <h2 id="limites">Limites connues</h2>
   <ul>
     <li>
-      Les parcours au <strong>lecteur d’écran</strong> ont été vérifiés sur ce qu’il lit (noms, rôles,
-      focus, annonces), pas encore à l’écoute avec VoiceOver ou NVDA.
+      Les parcours au <strong>lecteur d’écran</strong> ont été vérifiés avec VoiceOver sur macOS, pas
+      encore avec NVDA (Windows).
     </li>
     <li>
       La <strong>vue graphique des arbres</strong> se lit difficilement au lecteur d’écran : la
@@ -76,7 +76,7 @@
 <section class="card" aria-labelledby="actions">
   <h2 id="actions">Actions prévues</h2>
   <ul>
-    <li>Écoute des parcours avec VoiceOver (Safari) et NVDA (Firefox).</li>
+    <li>Écoute des parcours avec NVDA (Firefox, Windows).</li>
     <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
     <li>
       Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).
