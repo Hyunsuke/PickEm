@@ -141,7 +141,7 @@
           <form onsubmit={(e) => submit(e, q)}>
             {#if q.answerType === 'participants'}
               <fieldset aria-describedby="hint-{q.id}{error ? ` error-${q.id}` : ''}">
-                <legend>Votre top {q.size}</legend>
+                <legend>Votre top {q.size}<span class="visually-hidden"> : {q.title}</span></legend>
                 <p id="hint-{q.id}" class="hint">Cochez exactement {q.size} participants.</p>
                 {#each active as p (p.id)}
                   <label class="choice">
@@ -156,7 +156,7 @@
               </fieldset>
             {:else if q.answerType === 'boolean'}
               <fieldset aria-describedby={error ? `error-${q.id}` : undefined}>
-                <legend>Votre réponse</legend>
+                <legend>Votre réponse<span class="visually-hidden"> : {q.title}</span></legend>
                 {#each [true, false] as value (value)}
                   <label class="choice">
                     <input
@@ -171,7 +171,9 @@
               </fieldset>
             {:else}
               <div class="field">
-                <label for="answer-{q.id}">Votre réponse</label>
+                <label for="answer-{q.id}"
+                  >Votre réponse<span class="visually-hidden"> : {q.title}</span></label
+                >
                 {#if q.answerType === 'number'}
                   <input
                     id="answer-{q.id}"
@@ -224,7 +226,9 @@
             {/if}
             {#if error}<p id="error-{q.id}" class="error">{error}</p>{/if}
             <button type="submit" disabled={busy}>
-              {answer ? 'Modifier ma réponse' : 'Valider ma réponse'}
+              {answer ? 'Modifier ma réponse' : 'Valider ma réponse'}<span class="visually-hidden">
+                : {q.title}</span
+              >
             </button>
           </form>
         {/if}

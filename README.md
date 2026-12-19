@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Hyunsuke/PickEm/actions/workflows/ci.yml/badge.svg)](https://github.com/Hyunsuke/PickEm/actions/workflows/ci.yml)
 
-**Démo en ligne** : _à venir_ · **Documentation** : [`/docs`](docs/) _(à venir)_
+**Démo en ligne** : [nostra.hyunsuke.fr](https://nostra.hyunsuke.fr) · **Documentation** : [`/docs`](docs/)
 
 ---
 
@@ -155,7 +155,7 @@ Le job lit ces **secrets GitHub** (Settings → Secrets and variables → Action
 gh secret set -f backend/.env
 ```
 
-**Plateforme en ligne** : la CI publie aussi, à chaque merge sur `main`, l'image Docker de la plateforme (`ghcr.io/hyunsuke/pickem`). Sur le Mac mini qui héberge la plateforme (port 6100), Watchtower l'installe automatiquement. Installation et commandes : [deploy/README.md](deploy/README.md).
+**Plateforme en ligne** : la CI publie aussi, à chaque merge sur `main`, l'image Docker de la plateforme (`ghcr.io/hyunsuke/pickem`). Sur le Mac mini qui héberge la plateforme (port 6100, publiée sur [nostra.hyunsuke.fr](https://nostra.hyunsuke.fr)), Watchtower l'installe automatiquement. Installation et commandes : [deploy/README.md](deploy/README.md).
 
 ## Tests
 

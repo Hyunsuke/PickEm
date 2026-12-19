@@ -38,15 +38,16 @@ const adminPages = [
   '/admin/imports',
   '/profil',
   '/notifications',
-  ...tournaments
-    .slice(0, 1)
-    .flatMap((id) => [
-      `/admin/tournois/${id}`,
-      `/admin/tournois/${id}/participants`,
-      `/admin/tournois/${id}/matchs`,
-      `/admin/tournois/${id}/import`,
-      `/admin/pickem/${id}`,
-    ]),
+  ...tournaments.slice(0, 1).flatMap((id) => [
+    // Connecté : formulaires de pronostic et de Pick'em (s'il reste des matchs ou des questions ouverts).
+    `/tournois/${id}`,
+    `/dashboard/${id}`,
+    `/admin/tournois/${id}`,
+    `/admin/tournois/${id}/participants`,
+    `/admin/tournois/${id}/matchs`,
+    `/admin/tournois/${id}/import`,
+    `/admin/pickem/${id}`,
+  ]),
 ];
 
 // ---------- Chrome piloté par le protocole DevTools ----------

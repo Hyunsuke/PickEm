@@ -11,7 +11,14 @@
     phase,
     matches,
     nameOf,
-  }: { phase: Phase; matches: Match[]; nameOf: (id: string | null) => string } = $props();
+    level = 4,
+  }: {
+    phase: Phase;
+    matches: Match[];
+    nameOf: (id: string | null) => string;
+    /** Niveau du premier titre (un de plus que le titre qui précède le composant). */
+    level?: number;
+  } = $props();
 
   const pools = $derived(
     groupMatches(
@@ -22,11 +29,13 @@
 </script>
 
 {#each pools as { pool, rounds } (pool)}
-  {#if pools.length > 1}<h4>Poule {pool}</h4>{/if}
+  {#if pools.length > 1}<svelte:element this={`h${level}`}>Poule {pool}</svelte:element>{/if}
   <div class="grid">
     {#each rounds as round (round.round)}
       <div>
-        <h5>{round.name}</h5>
+        <svelte:element this={`h${pools.length > 1 ? level + 1 : level}`}
+          >{round.name}</svelte:element
+        >
         <ul>
           {#each round.matches as match (match.id)}
             <li>
