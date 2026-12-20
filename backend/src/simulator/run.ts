@@ -3,6 +3,7 @@
 // du tournoi se fait directement dans Firestore (comme le web, qui lit en temps réel).
 
 import { db } from '../firebase.js';
+import { isMatchLocked } from '../predictions/lock.js';
 import { toDate } from '../validation.js';
 import { accounts, call, type SimAccount } from './accounts.js';
 import { mapLimit } from './mapLimit.js';
@@ -102,6 +103,7 @@ interface MatchDoc {
   status: string;
   bye?: boolean;
   skipped?: boolean;
+  startAt?: unknown;
   slots: { participantId: string | null }[];
 }
 
@@ -222,18 +224,24 @@ export async function simulateTournament(options: SimOptions) {
       playable.map(async (match) => {
         if (match.status === 'upcoming') {
           // Avant l'appel du match, les spectateurs pronostiquent (ensuite c'est verrouillé).
+          // Un match dont l'heure prévue est passée est déjà fermé : pas de pronostic.
           const players = match.slots.map((s) => sim.get(s.participantId!)!);
-          await mapLimit(spectators, concurrency, (spectator) =>
-            timed(
-              predictionTimes,
-              call(
-                spectator,
-                'PUT',
-                `/tournaments/${id}/predictions/${match.id}`,
-                guessWinner(random, players, match.bestOf),
-              ),
-            ),
+          const locked = isMatchLocked(
+            { status: match.status, startAt: toDate(match.startAt) },
+            new Date(),
           );
+          if (!locked)
+            await mapLimit(spectators, concurrency, (spectator) =>
+              timed(
+                predictionTimes,
+                call(
+                  spectator,
+                  'PUT',
+                  `/tournaments/${id}/predictions/${match.id}`,
+                  guessWinner(random, players, match.bestOf),
+                ),
+              ),
+            );
           await call(admin!, 'POST', `/tournaments/${id}/matches/${match.id}/call`);
         }
         const duration = options.speed === 'live' ? 60_000 + random() * 60_000 : 200;

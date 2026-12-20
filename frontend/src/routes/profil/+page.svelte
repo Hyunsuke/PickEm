@@ -65,10 +65,12 @@
         <fieldset class="field">
           <legend>Rôle</legend>
           <label class="choice"
-            ><input type="radio" bind:group={role} value="player" /> Joueur : je m’inscris à des tournois</label
+            ><input type="radio" name="role" bind:group={role} value="player" /> Joueur : je m’inscris
+            à des tournois</label
           >
           <label class="choice"
-            ><input type="radio" bind:group={role} value="spectator" /> Spectateur : je suis et je pronostique</label
+            ><input type="radio" name="role" bind:group={role} value="spectator" /> Spectateur : je suis
+            et je pronostique</label
           >
         </fieldset>
       {/if}

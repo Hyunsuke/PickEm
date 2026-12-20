@@ -4,9 +4,13 @@
   import { signOut } from 'firebase/auth';
   import { auth } from '#lib/firebase.ts';
   import { session } from '#lib/session.svelte.ts';
+  import { keepFocusAfterSubmit } from '#lib/focus.ts';
+  import { onMount } from 'svelte';
   import type { LayoutProps } from './$types';
 
   let { children }: LayoutProps = $props();
+
+  onMount(keepFocusAfterSubmit);
 </script>
 
 <svelte:head>

@@ -214,7 +214,7 @@
     <section class="card" id="planning" aria-labelledby="schedule-title">
       <h2 id="schedule-title">Planning</h2>
       <div class="table-wrapper">
-        <table>
+        <table aria-labelledby="schedule-title">
           <thead>
             <tr>
               <th scope="col">Horaire</th>
@@ -252,7 +252,7 @@
       <p>Aucun participant pour le moment.</p>
     {:else}
       <div class="table-wrapper">
-        <table>
+        <table aria-labelledby="participants-title">
           <thead>
             <tr>
               <th scope="col">Seed</th>

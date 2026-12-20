@@ -195,9 +195,9 @@
               </button>
             </div>
             {#if view === 'graphic'}
-              <Bracket {phase} matches={live.matches} nameOf={live.nameOf} />
+              <Bracket {phase} matches={live.matches} nameOf={live.nameOf} level={3} />
             {:else}
-              <MatchList {phase} matches={live.matches} nameOf={live.nameOf} />
+              <MatchList {phase} matches={live.matches} nameOf={live.nameOf} level={3} />
             {/if}
           {/if}
         </section>

@@ -165,13 +165,15 @@
           {/if}
         {/if}
         {#if error && !fieldError(error, 'score')}
-          <p class="error">{(error as Error).message}</p>
+          <p class="error" role="alert">{(error as Error).message}</p>
         {/if}
         {#if !session.user}
           <p><a href="/connexion">Connectez-vous</a> pour pronostiquer.</p>
         {:else}
           <button type="submit" disabled={busy}>
-            {current ? 'Modifier mon pronostic' : 'Pronostiquer'}
+            {current ? 'Modifier mon pronostic' : 'Pronostiquer'}<span class="visually-hidden"
+              >: {describeMatch(match, nameOf)}</span
+            >
           </button>
         {/if}
       </fieldset>

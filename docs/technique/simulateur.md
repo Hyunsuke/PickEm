@@ -35,7 +35,7 @@ Déroulé d'une simulation : comptes → tournoi et étapes → inscriptions →
 
 `npm run simulate:clean` supprime les tournois « [Simulation] », « [Test de charge] », « [Audit] » et les tournois de démo inachevés, avec leurs pronostics, réponses et pièces jointes (le journal d'audit est gardé). Options : `--demo` supprime aussi les tournois de démo terminés (avant un nouveau `simulate:demo`), `--accounts` supprime les comptes simulés (recréés à la prochaine simulation) ; leurs pronostics et réponses dans un tournoi qui n'est pas un tournoi de test (cas qui n'arrive pas avec le simulateur) restent en base.
 
-`simulate:demo` supprime de lui-même un tournoi de démo inachevé (simulation interrompue) au lieu d'en créer un doublon. En temps réel, les comptes simulés sont reconnectés quand leur jeton (valable une heure) expire.
+`simulate:demo` supprime de lui-même un tournoi de démo inachevé (simulation interrompue) au lieu d'en créer un doublon. En temps réel, les comptes simulés sont reconnectés quand leur jeton (valable une heure) expire. Les spectateurs simulés ne pronostiquent que les matchs encore ouverts (heure prévue pas encore passée).
 
 ## Limites
 

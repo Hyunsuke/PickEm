@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { page } from '$app/state';
+  import { tick } from 'svelte';
   import { doc, onSnapshot } from 'firebase/firestore';
   import { api } from '#lib/api.ts';
   import { describeMatch } from '#lib/bracket.ts';
@@ -58,7 +59,9 @@
 
   const current = $derived(live.matches.find((m) => m.id === selected) ?? null);
 
-  function open(match: Match) {
+  // Le bouton cliqué est remplacé par le panneau (et inversement) : on déplace le focus nous-mêmes,
+  // sinon il retombe en haut de la page pour un lecteur d'écran.
+  async function open(match: Match) {
     selected = match.id;
     scores = [String(match.slots[0]?.score ?? ''), String(match.slots[1]?.score ?? '')];
     ranking = [];
@@ -72,6 +75,18 @@
     decision = '';
     message = '';
     error = '';
+    await tick();
+    document
+      .querySelector<HTMLElement>(
+        `:is(#dispute-${match.id}, #match-${match.id}) :is(input, select, textarea)`,
+      )
+      ?.focus();
+  }
+
+  async function close(match: Match) {
+    selected = null;
+    await tick();
+    document.getElementById(`manage-${match.id}`)?.focus();
   }
 
   async function run(action: () => Promise<string>) {
@@ -220,7 +235,7 @@
       <section class="card" aria-labelledby="disputes-title">
         <h2 id="disputes-title">Litiges à trancher ({disputes.length})</h2>
         {#each disputes as match (match.id)}
-          <article class="dispute">
+          <article class="dispute" id="dispute-{match.id}">
             <h3>{match.roundName} : {describeMatch(match, live.nameOf)}</h3>
             <p><strong>Motif :</strong> {match.dispute!.reason}</p>
             {#if match.dispute!.evidenceUrl}
@@ -290,7 +305,7 @@
         {#each pools as { pool, rounds } (pool)}
           {#if pools.length > 1}<h3>Poule {pool}</h3>{/if}
           {#each rounds as round (round.round)}
-            <h4>{round.name}</h4>
+            <svelte:element this={pools.length > 1 ? 'h4' : 'h3'}>{round.name}</svelte:element>
             <form
               class="inline-form round-time"
               onsubmit={(e) => scheduleRound(e, phase.id, round.round)}
@@ -308,7 +323,7 @@
             </form>
             <ul class="matches">
               {#each round.matches as match (match.id)}
-                <li>
+                <li id="match-{match.id}">
                   <p>
                     {describeMatch(match, live.nameOf)}
                     <span class="muted">
@@ -396,13 +411,18 @@
                           </fieldset>
                         </form>
                       {/if}
-                      <button type="button" class="secondary" onclick={() => (selected = null)}
+                      <button type="button" class="secondary" onclick={() => close(match)}
                         >Fermer</button
                       >
                     </div>
                   {:else}
                     <div class="actions">
-                      <button type="button" class="secondary" onclick={() => open(match)}>
+                      <button
+                        type="button"
+                        class="secondary"
+                        id="manage-{match.id}"
+                        onclick={() => open(match)}
+                      >
                         Gérer<span class="visually-hidden">
                           le match {describeMatch(match, live.nameOf)}</span
                         >

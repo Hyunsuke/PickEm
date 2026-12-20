@@ -23,7 +23,10 @@
 
 <section class="card" aria-labelledby="resultats">
   <h2 id="resultats">Résultats des tests</h2>
-  <p>Audit du 17 décembre 2026, sur 24 pages (publiques et d’administration) :</p>
+  <p>
+    Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
+    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours :
+  </p>
   <ul>
     <li>
       <strong>Tests automatiques</strong> (axe-core, critères WCAG 2.2 A et AA) : aucune erreur après
@@ -38,6 +41,11 @@
       arbres défilent dans leur propre zone).
     </li>
     <li>
+      <strong>Lecteur d’écran</strong> : parcours inscription, page d’un tournoi (titres, vue liste, tableaux),
+      Pick’em et pronostics, dashboard en direct et administration. Les erreurs de saisie sont lues (le
+      focus revient sur le champ concerné) et le dashboard annonce chaque résultat sans flot d’annonces.
+    </li>
+    <li>
       <strong>Animations</strong> : réduites quand l’utilisateur le demande (<code
         >prefers-reduced-motion</code
       >).
@@ -49,8 +57,8 @@
   <h2 id="limites">Limites connues</h2>
   <ul>
     <li>
-      Les tests complets avec un <strong>lecteur d’écran</strong> (VoiceOver, NVDA) n’ont pas encore été
-      faits sur tous les parcours.
+      Les parcours au <strong>lecteur d’écran</strong> ont été vérifiés avec VoiceOver sur macOS, pas
+      encore avec NVDA (Windows).
     </li>
     <li>
       La <strong>vue graphique des arbres</strong> se lit difficilement au lecteur d’écran : la
@@ -68,9 +76,7 @@
 <section class="card" aria-labelledby="actions">
   <h2 id="actions">Actions prévues</h2>
   <ul>
-    <li>
-      Parcours complets au lecteur d’écran (VoiceOver) : inscription, pronostic, Pick’em, dashboard.
-    </li>
+    <li>Écoute des parcours avec NVDA (Firefox, Windows).</li>
     <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
     <li>
       Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).
