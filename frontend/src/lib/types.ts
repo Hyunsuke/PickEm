@@ -37,6 +37,15 @@ export interface Tournament {
   customFields?: CustomField[];
   checkIn?: { opensAt: Timestamp; closesAt: Timestamp } | null;
   isTemplate?: boolean;
+  /** Barème des pronostics (absent = barème par défaut). */
+  scoring?: Scoring | null;
+}
+
+export interface Scoring {
+  winnerPoints: number;
+  exactScoreBonus: number;
+  bracketPoints: number;
+  roundGrowth: number;
 }
 
 export type Tiebreaker = 'head_to_head' | 'game_difference' | 'games_won' | 'buchholz' | 'seed';

@@ -88,6 +88,7 @@
       <li><a href="/dashboard/{t.id}">Dashboard en direct</a></li>
       {#if session.role === 'admin'}
         <li><a href="/admin/pickem/{t.id}">Gérer les Pick'em</a></li>
+        <li><a href="/admin/pronostics/{t.id}">Barème des pronostics</a></li>
       {/if}
     </ul>
   </nav>
