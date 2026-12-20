@@ -47,6 +47,7 @@ const adminPages = [
     `/admin/tournois/${id}/matchs`,
     `/admin/tournois/${id}/import`,
     `/admin/pickem/${id}`,
+    `/admin/pronostics/${id}`,
   ]),
 ];
 
