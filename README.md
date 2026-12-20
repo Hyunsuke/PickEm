@@ -47,7 +47,15 @@ Chaque résultat de match, saisi sur la plateforme ou récupéré depuis [start.
 
 ## Captures
 
-_À venir._
+Tournois de démo générés par le simulateur (données fictives).
+
+| Liste des tournois                                         | Arbre en direct (vue graphique, vue liste à côté)   |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| ![Liste des tournois](docs/captures/tournois.png)          | ![Arbre d'un tournoi](docs/captures/arbre.png)      |
+| **Pick'em résolus** (bonne réponse, taux de réussite)      | **Dashboard en direct** (projetable en plein écran) |
+| ![Pick'em résolus](docs/captures/pickem.png)               | ![Dashboard](docs/captures/dashboard.png)           |
+| **Administration** : création d'un tournoi                 |                                                     |
+| ![Création d'un tournoi](docs/captures/admin-creation.png) |                                                     |
 
 ## Stack technique
 
@@ -67,7 +75,7 @@ Les choix de stack sont justifiés dans les [ADR](docs/adr/README.md).
 PickEm/
 ├── backend/      # API Express (+ Firebase Admin SDK)
 ├── frontend/     # Application web SvelteKit
-├── docs/         # Documentation utilisateur, technique, connecteurs (à venir)
+├── docs/         # Documentation utilisateur, technique, connecteurs, ADR, accessibilité, captures
 └── README.md
 ```
 
