@@ -14,6 +14,7 @@ L'administrateur choisit le mode par tournoi ou par phase : match par match, arb
 ## Verrouillage (`lock.ts`)
 
 - Un match se verrouille dès son heure de début (`startAt`) **ou** dès qu'il n'est plus `upcoming` (s'il démarre en avance).
+- Au lancement, le 1er tour reprend l'heure de début du tournoi **seulement si elle est encore à venir**. Lancé à l'heure ou en retard, il n'a pas d'heure : ses pronostics restent ouverts jusqu'à l'appel du match.
 - Une phase se verrouille dès que l'un de ses matchs l'est. `phaseLockAt` donne l'heure à afficher (« ferme dans 02:14 ») et à utiliser pour les notifications.
 - **L'heure vient toujours du serveur.** L'API appelle `isMatchLocked(match, new Date())` avant d'enregistrer un pronostic et refuse après le début : une horloge de téléphone modifiée ne change rien.
 
