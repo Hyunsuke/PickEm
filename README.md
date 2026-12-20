@@ -47,7 +47,7 @@ Chaque résultat de match, saisi sur la plateforme ou récupéré depuis [start.
 
 ## Captures
 
-Tournois de démo générés par le simulateur (données fictives).
+Tournois de démo générés par le simulateur (données fictives) et tournois importés de start.gg (données publiques).
 
 | Liste des tournois                                         | Arbre en direct (vue graphique, vue liste à côté)   |
 | ---------------------------------------------------------- | --------------------------------------------------- |

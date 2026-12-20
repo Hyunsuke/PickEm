@@ -6,6 +6,19 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 
 ## [Non publié]
 
+### Ajouté
+
+- Page d'administration du barème des pronostics, pour les tournois internes et importés (#98).
+- Simulateur en temps réel : chaque match reste ouvert aux pronostics pendant `--window` secondes avant son appel, pour que le public (le jury en démo) ait le temps de voter (#104).
+
+### Corrigé
+
+- Simulateur en temps réel : plus d'attente devant un match déjà fermé aux pronostics (#106).
+
+### Documentation
+
+- Captures des pages principales dans le README (#100).
+
 ## [0.1.0] — 2026-12-19
 
 Première version de développement : tournois internes, import start.gg, Pick'em, pronostics, classements, dashboard, simulateur et déploiement. L'application mobile n'est pas encore commencée.
