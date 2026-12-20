@@ -29,6 +29,8 @@ export interface SimOptions {
   speed: 'fast' | 'live';
   /** Minutes avant le début : le public répond aux Pick'em pendant ce temps. */
   startInMinutes?: number;
+  /** En temps réel : secondes pendant lesquelles un match prêt reste ouvert aux pronostics. */
+  predictionWindowSeconds?: number;
   name?: string;
   visibility?: 'public' | 'invite';
   seed?: number;
@@ -201,6 +203,9 @@ export async function simulateTournament(options: SimOptions) {
   const phases = await db.collection('tournaments').doc(id).collection('phases').get();
   const formatOf = new Map(phases.docs.map((doc) => [doc.id, String(doc.data().format)]));
 
+  const predictionWindow = options.predictionWindowSeconds ?? 60;
+  if (options.speed === 'live')
+    log(`Chaque match reste ouvert aux pronostics ${predictionWindow} s avant son appel`);
   let played = 0;
   // Durée de chaque saisie de résultat : elle inclut toute la chaîne (arbre, Pick'em…).
   const resultTimes: number[] = [];
@@ -242,6 +247,9 @@ export async function simulateTournament(options: SimOptions) {
                 ),
               ),
             );
+          // En temps réel, le vrai public (le jury en démo) a le temps de pronostiquer avant
+          // l'appel du match, qui ferme les pronostics.
+          if (options.speed === 'live') await sleep(predictionWindow * 1000);
           await call(admin!, 'POST', `/tournaments/${id}/matches/${match.id}/call`);
         }
         const duration = options.speed === 'live' ? 60_000 + random() * 60_000 : 200;
