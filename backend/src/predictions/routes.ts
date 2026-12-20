@@ -5,11 +5,12 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { currentUser, requireAdmin, requireUser } from '../auth.js';
 import { HttpError } from '../errors.js';
+import { onResultsChanged } from '../results/onResultsChanged.js';
 import { tournamentRef } from '../tournaments/store.js';
 import { parse } from '../validation.js';
 import { isMatchLocked } from './lock.js';
 import { validateRules } from './rules.js';
-import { predictionRef, resolvePredictions, scheduleCrowd, toMatchResult } from './store.js';
+import { predictionRef, scheduleCrowd, toMatchResult } from './store.js';
 
 export const predictionsRouter = Router({ mergeParams: true });
 
@@ -32,8 +33,9 @@ predictionsRouter.put<Params>('/scoring', requireAdmin, async (req, res) => {
     { scoring: { winnerPoints, exactScoreBonus, bracketPoints, roundGrowth } },
     { merge: true },
   );
-  // Les points déjà gagnés sont recalculés avec le nouveau barème.
-  await resolvePredictions(req.params.tournamentId);
+  // Les points déjà gagnés sont recalculés avec le nouveau barème, dans la même file que les
+  // résultats : deux recalculs en même temps fausseraient les totaux mis à jour par différence.
+  await onResultsChanged(req.params.tournamentId, currentUser(res).uid);
   res.json({ ok: true });
 });
 
