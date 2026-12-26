@@ -94,3 +94,25 @@ Les trois polices sont sous licence libre (SIL Open Font License) et auto-héber
 | Web       | Thème sombre par défaut, thème clair selon le système. Variables dans `frontend/src/lib/styles/nostra.css`. |
 | Dashboard | Toujours sombre (projection en salle). Chiffres en Plex Mono très grands, logo en haut à gauche.            |
 | Mobile    | Mêmes couleurs et polices. Zones tactiles de 48 dp minimum, tailles de texte dynamiques respectées.         |
+
+## Dans le code (web)
+
+La charte est appliquée à tout le site. Deux feuilles de style globales, chargées une fois par `src/routes/+layout.svelte` :
+
+| Fichier                              | Contenu                                                                                                  |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `frontend/src/lib/styles/nostra.css` | Variables (couleurs, typos, espacements), titres, liens, focus, boutons, étiquettes, « en direct »       |
+| `frontend/src/app.css`               | Composants communs : cartes, formulaires, tableaux, messages, mise en page (n'utilise que les variables) |
+
+| Besoin                                    | À écrire                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| Action principale (une par bloc)          | `<button>` (aplat sodium) ou, pour un lien, `<a class="btn btn-primary">`             |
+| Action secondaire                         | `<button class="secondary">` ou `<a class="btn">` ; `btn-sm` pour la version compacte |
+| Choix d'affichage (vue arbre / vue liste) | `<div class="toggle-group" role="group">` + boutons `aria-pressed`                    |
+| Métadonnée, en-tête de colonne            | `<span class="label">`                                                                |
+| Format, source, statut                    | `<span class="tag">` ; ton pronostic : `tag tag-mine` ; litige : `tag tag-danger`     |
+| En direct                                 | `<span class="live">En direct</span>` (carré plein + texte)                           |
+| Chiffres (scores, points, horaires)       | `class="mono"`, ou `<time>` / `<data>` (monospace automatique)                        |
+| Bloc sombre quel que soit le thème        | `data-theme="dark"` sur le bloc (utilisé par le dashboard)                            |
+
+Composants de marque : `Logo` et `LockIcon` (`frontend/src/lib/brand/`), `SiteHeader` et `TournamentList` (`frontend/src/lib/components/`), `MatchCard` (`frontend/src/lib/home/`).

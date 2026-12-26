@@ -6,6 +6,16 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 
 ## [Non publié]
 
+### Ajouté
+
+- Identité NOSTRA : nom, logo, icône, charte graphique (document et PDF), polices libres auto-hébergées (#47).
+- Page d'accueil : un vrai match en direct avec la répartition du public, tournois en direct et à venir, fonctionnement des pronostics, meilleurs pronostiqueurs ; maquette de l'accueil connecté sur `/maquette/accueil` (#48).
+
+### Modifié
+
+- Charte NOSTRA appliquée à tout le site (thème sombre par défaut, clair selon le système, dashboard toujours sombre) : en-tête et pied de page, cartes de tournois, arbre, pronostics en tuiles, dashboard, formulaires et tableaux ; captures du README refaites. Audit d'accessibilité relancé dans les deux thèmes (#47).
+- Le produit s'appelle NOSTRA dans toute l'interface (titres des pages, source « NOSTRA » des tournois internes).
+
 ## [0.1.0] — 2026-12-19
 
 Première version de développement : tournois internes, import start.gg, Pick'em, pronostics, classements, dashboard, simulateur et déploiement. L'application mobile n'est pas encore commencée.

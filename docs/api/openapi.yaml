@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: API PickEm
+  title: API NOSTRA
   version: 0.1.0
   description: |
-    API Express de PickEm. Toutes les écritures de la plateforme passent par cette API ;
+    API Express de NOSTRA. Toutes les écritures de la plateforme passent par cette API ;
     les clients lisent Firestore directement pour le temps réel.
 
     Authentification : jeton Firebase de l'utilisateur connecté, dans l'en-tête
