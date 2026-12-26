@@ -8,6 +8,8 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 
 ### Ajouté
 
+- Page d'administration du barème des pronostics, pour les tournois internes et importés (#98).
+- Simulateur en temps réel : chaque match reste ouvert aux pronostics pendant `--window` secondes avant son appel, pour que le public (le jury en démo) ait le temps de voter (#104).
 - Identité NOSTRA : nom, logo, icône, charte graphique (document et PDF), polices libres auto-hébergées (#47).
 - Page d'accueil : un vrai match en direct avec la répartition du public, tournois en direct et à venir, fonctionnement des pronostics, meilleurs pronostiqueurs ; maquette de l'accueil connecté sur `/maquette/accueil` (#48).
 
@@ -15,6 +17,14 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 
 - Charte NOSTRA appliquée à tout le site (thème sombre par défaut, clair selon le système, dashboard toujours sombre) : en-tête et pied de page, cartes de tournois, arbre, pronostics en tuiles, dashboard, formulaires et tableaux ; captures du README refaites. Audit d'accessibilité relancé dans les deux thèmes (#47).
 - Le produit s'appelle NOSTRA dans toute l'interface (titres des pages, source « NOSTRA » des tournois internes).
+
+### Corrigé
+
+- Simulateur en temps réel : plus d'attente devant un match déjà fermé aux pronostics (#106).
+
+### Documentation
+
+- Captures des pages principales dans le README (#100).
 
 ## [0.1.0] — 2026-12-19
 

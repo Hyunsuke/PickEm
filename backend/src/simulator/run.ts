@@ -235,7 +235,7 @@ export async function simulateTournament(options: SimOptions) {
             { status: match.status, startAt: toDate(match.startAt) },
             new Date(),
           );
-          if (!locked)
+          if (!locked) {
             await mapLimit(spectators, concurrency, (spectator) =>
               timed(
                 predictionTimes,
@@ -247,9 +247,10 @@ export async function simulateTournament(options: SimOptions) {
                 ),
               ),
             );
-          // En temps réel, le vrai public (le jury en démo) a le temps de pronostiquer avant
-          // l'appel du match, qui ferme les pronostics.
-          if (options.speed === 'live') await sleep(predictionWindow * 1000);
+            // En temps réel, le vrai public (le jury en démo) a le temps de pronostiquer avant
+            // l'appel du match, qui ferme les pronostics.
+            if (options.speed === 'live') await sleep(predictionWindow * 1000);
+          }
           await call(admin!, 'POST', `/tournaments/${id}/matches/${match.id}/call`);
         }
         const duration = options.speed === 'live' ? 60_000 + random() * 60_000 : 200;
