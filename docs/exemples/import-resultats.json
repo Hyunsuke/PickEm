@@ -1,0 +1,7 @@
+{
+  "results": [
+    { "phase": "Arbre", "participants": ["Les Rapides", "Kraken"], "scores": [2, 0] },
+    { "phase": "Arbre", "participants": ["Team Nova", "Les Gobelins"], "scores": [1, 2] },
+    { "phase": "Arbre", "participants": ["Les Rapides", "Les Gobelins"], "scores": [2, 1] }
+  ]
+}

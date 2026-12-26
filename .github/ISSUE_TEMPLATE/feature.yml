@@ -1,0 +1,34 @@
+name: Fonctionnalité
+description: Une nouvelle fonctionnalité de la plateforme, du mobile ou du simulateur.
+type: Feature
+labels: [enhancement]
+projects: [Hyunsuke/2]
+body:
+  - type: markdown
+    attributes:
+      value: Titre en langage naturel, sans préfixe de commit (ex. « Générer l'arbre de double élimination avec exempts »). Pensez à remplir les champs du Project (Priority, Size, dates).
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Ce qu'il faut faire et pourquoi.
+    validations:
+      required: true
+  - type: input
+    id: sujet
+    attributes:
+      label: Partie du sujet
+      placeholder: ex. §F Pick'em personnalisés
+    validations:
+      required: true
+  - type: textarea
+    id: a-faire
+    attributes:
+      label: À faire
+      description: Critères de fin, sous forme de cases à cocher.
+      value: |
+        - [ ] 
+        - [ ] Tests
+        - [ ] Documentation
+    validations:
+      required: true

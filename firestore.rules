@@ -1,0 +1,78 @@
+rules_version = '2';
+
+// Règles de sécurité Firestore. Déploiement : cd backend && npm run deploy-rules
+//
+// Les clients (web, mobile) ne font que LIRE Firestore. Toutes les écritures passent
+// par l'API, qui utilise le SDK Admin : ces règles ne s'appliquent pas à elle.
+// Tout ce qui n'est pas listé ici est interdit.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Tournois : chacun peut lire un tournoi dont il a le lien, mais seuls les tournois
+    // publics peuvent être listés (les requêtes doivent filtrer sur visibility == 'public').
+    // Un tournoi sur invitation n'apparaît donc que pour les admins et les personnes invitées.
+    match /tournaments/{tournamentId} {
+      allow get: if true;
+      allow list: if isAdmin() || resource.data.visibility == 'public';
+
+      // Sous-collections (phases, participants, matchs) : lisibles avec le lien du tournoi.
+      match /{document=**} {
+        allow read: if true;
+      }
+    }
+
+    // Jeux et statistiques suivies : publics.
+    match /games/{gameId} {
+      allow read: if true;
+    }
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // Profil : lisible par son propriétaire et par les admins.
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Notifications : chacun lit uniquement les siennes.
+    match /notifications/{notificationId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Réponses aux Pick'em : chacun lit uniquement les siennes (requête filtrée sur userId).
+    match /pickemAnswers/{answerId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Pronostics et historique des points : chacun lit uniquement les siens (requête filtrée
+    // sur userId). Les pronostics des autres restent cachés avant le début du match.
+    match /predictions/{predictionId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+    match /pointsHistory/{entryId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Classement général des pronostiqueurs : public (dashboard). La répartition du public et
+    // le classement d'un tournoi sont dans tournaments/{id}/crowd et tournaments/{id}/live.
+    match /leaderboard/{docId} {
+      allow read: if true;
+    }
+
+    // Journal d'audit : admins uniquement.
+    match /auditLog/{entryId} {
+      allow read: if isAdmin();
+    }
+
+    // Historique des imports de fichiers : admins uniquement.
+    match /fileImports/{importId} {
+      allow read: if isAdmin();
+    }
+
+    // tournamentSecrets (codes d'invitation), teamInvites (liens d'équipe) et
+    // disputeEvidence (pièces jointes des litiges) : jamais lus directement, uniquement à
+    // travers l'API.
+  }
+}

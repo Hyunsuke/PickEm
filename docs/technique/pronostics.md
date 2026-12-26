@@ -14,6 +14,7 @@ L'administrateur choisit le mode par tournoi ou par phase : match par match, arb
 ## Verrouillage (`lock.ts`)
 
 - Un match se verrouille dès son heure de début (`startAt`) **ou** dès qu'il n'est plus `upcoming` (s'il démarre en avance).
+- Au lancement, le 1er tour reprend l'heure de début du tournoi **seulement si elle est encore à venir**. Lancé à l'heure ou en retard, il n'a pas d'heure : ses pronostics restent ouverts jusqu'à l'appel du match.
 - Une phase se verrouille dès que l'un de ses matchs l'est. `phaseLockAt` donne l'heure à afficher (« ferme dans 02:14 ») et à utiliser pour les notifications.
 - **L'heure vient toujours du serveur.** L'API appelle `isMatchLocked(match, new Date())` avant d'enregistrer un pronostic et refuse après le début : une horloge de téléphone modifiée ne change rien.
 
@@ -79,15 +80,26 @@ Ce recalcul sera appelé par la fonction commune `onResultsChanged(tournamentId)
 
 `crowdSplit(pronostics, matchId)` donne, pour chaque participant, le nombre de votes et un pourcentage entier (« 72 % voient Kestrel gagner »). Les arrondis sont répartis pour que la somme fasse toujours 100 %.
 
-## Données Firestore prévues (à valider avec l'équipe)
+## Stockage et API (`store.ts`, `routes.ts`)
 
-Ces collections seront ajoutées à `modele-donnees.md` avec l'API des pronostics.
+Le moteur ci-dessus est branché sur Firestore et l'API. Détail des champs dans [modele-donnees.md](modele-donnees.md).
 
-| Collection                                    | Contenu                                                                                            | Lecture client                                                                   |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `tournaments/{id}/predictions/{predictionId}` | `userId`, `kind`, `matchId` ou `phaseId`, `winnerId`, `score` ou `picks`, `createdAt`, `updatedAt` | Non : via l'API (les pronostics des amis ne sont visibles qu'après verrouillage) |
-| `tournaments/{id}/crowd/{matchId}`            | Répartition du public, mise à jour par l'API                                                       | Oui (temps réel)                                                                 |
-| `tournaments/{id}/standings/{userId}`         | Ligne de classement du tournoi                                                                     | Oui (temps réel)                                                                 |
-| `pointsHistory/{entryId}`                     | `predictionId`, `userId`, `tournamentId`, `before`, `after`, `reason`, `at`                        | Oui, ses propres lignes                                                          |
-| `groups/{groupId}`                            | `name`, `ownerId`, `memberIds`, `inviteCode`                                                       | Membres uniquement                                                               |
-| `tournaments/{id}` (champ `scoring`)          | Barème et mode de pronostic (`match`, `bracket`, `both`), par tournoi ou par phase                 | Oui                                                                              |
+| Données                                      | Où                                                                                           | Lecture client                                                                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pronostic                                    | `predictions/{tournamentId}_{userId}_{matchId}`                                              | Ses propres pronostics uniquement. Hors de `tournaments/{id}`, car tout ce qui est dessous est public : les pronostics des autres restent cachés avant le match. |
+| Répartition du public                        | `tournaments/{id}/crowd/{matchId}`                                                           | Publique                                                                                                                                                         |
+| Classement du tournoi (pronostics + Pick'em) | `tournaments/{id}/live/standings` : top 20 avec pseudos, et `totals` de chaque pronostiqueur | Public                                                                                                                                                           |
+| Classement général                           | `leaderboard/general` : top 20                                                               | Public                                                                                                                                                           |
+| Historique des points                        | `pointsHistory/{id}`                                                                         | Ses propres lignes                                                                                                                                               |
+| Barème                                       | champ `scoring` du tournoi                                                                   | Public                                                                                                                                                           |
+
+- **Pronostiquer** : `PUT /tournaments/:id/predictions/:matchId { winnerId, score? }`, tout utilisateur connecté. `isMatchLocked(match, new Date())` est appelé avec l'horloge du serveur. Seul le match concerné est lu, pour tenir des milliers de votes simultanés.
+- **Répartition du public** : recalculée au plus une fois par seconde et par match (`scheduleCrowd`), pas à chaque vote.
+- **Barème** : `PUT /tournaments/:id/predictions/scoring` (admin), vérifié par `validateRules`. Les points déjà gagnés sont recalculés par `onResultsChanged`, dans la même file que les résultats (deux recalculs en même temps fausseraient les totaux mis à jour par différence).
+- **Points et classements** : `resolvePredictions(tournamentId)` est l'étape 3 de `onResultsChanged`. Elle note avec `scoreAll` les pronostics **des matchs qui ont changé** (signature du match : statut, vainqueur, scores, barème), met à jour les totaux par différence, n'écrit que les pronostics qui changent, ajoute une ligne à `pointsHistory` quand un pronostic **déjà noté** change de points (correction de score), puis calcule le classement du tournoi avec `rankRows` (pronostics + réponses aux Pick'em, relues seulement quand le tournoi est terminé), et le classement général avec `rankRows` (somme des `totals` de tous les tournois).
+- **Coût** : un résultat ne relit que les pronostics du match concerné (et des matchs que la correction a modifiés), le tournoi et son classement. Avant cette optimisation, chaque résultat relisait tous les pronostics et réponses : environ 20 000 lectures pour un tournoi de démo de 32 matchs, soit une bonne partie du quota gratuit quotidien. Voir [tests-de-charge.md](tests-de-charge.md).
+
+## Pas encore fait
+
+- Mode **arbre complet** : le moteur le gère (`BracketPrediction`, `isPhaseLocked`), mais il n'y a ni route ni page. Le choix du mode par l'admin viendra avec.
+- **Groupes d'amis** et leur classement (`computeStandings(résultats, membres)` est prêt), **pronostics des amis visibles après le verrouillage**, classement **par saison**, **badges et titres**.

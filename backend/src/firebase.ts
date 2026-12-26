@@ -11,4 +11,6 @@ initializeApp({
 });
 
 export const db = getFirestore();
+// Un champ facultatif absent (undefined) n'est simplement pas écrit, au lieu de lever une erreur.
+db.settings({ ignoreUndefinedProperties: true });
 export const auth = getAuth();

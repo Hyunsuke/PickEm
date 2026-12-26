@@ -44,7 +44,15 @@ export function computeStandings(results: PredictionResult[], members?: string[]
     rows.set(result.userId, row);
   }
 
-  const sorted = [...rows.values()].sort(
+  return rankRows([...rows.values()]);
+}
+
+/**
+ * Trie des lignes déjà additionnées et leur donne un rang (égalités partagées).
+ * Sert aussi au classement général, qui additionne les classements des tournois.
+ */
+export function rankRows(rows: Omit<StandingRow, 'rank'>[]): StandingRow[] {
+  const sorted = [...rows].sort(
     (a, b) =>
       b.points - a.points ||
       b.exact - a.exact ||
