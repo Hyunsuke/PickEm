@@ -1,13 +1,15 @@
 <script lang="ts">
+  // Carte d'un match : équipes, scores, répartition du public, ton pronostic, verrouillage.
   import LockIcon from '#lib/brand/LockIcon.svelte';
-  import type { DemoMatch } from './demo-data.ts';
+  import type { CardMatch } from './match-card.ts';
 
-  let { match, compact = false }: { match: DemoMatch; compact?: boolean } = $props();
+  let { match, compact = false }: { match: CardMatch; compact?: boolean } = $props();
 
   const leader = $derived(match.teams.find((team) => team.crowd !== undefined));
   const summary = $derived(
-    match.teams.map((team) => `${team.name} ${team.score ?? ''}`).join(' contre ') +
-      (match.pick ? `, ton pronostic ${match.pick}` : ''),
+    match.teams
+      .map((team) => (team.score === null ? team.name : `${team.name} ${team.score}`))
+      .join(' contre ') + (match.pick ? `, ton pronostic ${match.pick}` : ''),
   );
 </script>
 
@@ -79,6 +81,8 @@
   }
 
   .name {
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

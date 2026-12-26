@@ -25,7 +25,7 @@
 </script>
 
 <svelte:head>
-  <title>Rejoindre une équipe – PickEm</title>
+  <title>Rejoindre une équipe – NOSTRA</title>
 </svelte:head>
 
 <div class="card">

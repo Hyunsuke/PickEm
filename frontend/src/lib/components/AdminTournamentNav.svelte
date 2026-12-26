@@ -29,16 +29,31 @@
 </nav>
 
 <style>
+  nav {
+    padding-block: var(--space-2);
+  }
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  [aria-current='page'] {
-    font-weight: 700;
+  a {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-muted);
+    font: 600 0.8125rem / 1.2 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-text);
+  }
+  [aria-current='page'] {
+    color: var(--color-text);
+    box-shadow: inset 0 -3px 0 var(--color-accent);
   }
 </style>

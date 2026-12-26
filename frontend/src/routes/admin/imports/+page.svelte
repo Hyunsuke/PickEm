@@ -81,7 +81,7 @@
 </script>
 
 <svelte:head>
-  <title>Importer un tournoi – PickEm</title>
+  <title>Importer un tournoi – NOSTRA</title>
 </svelte:head>
 
 <h1>Importer un tournoi start.gg</h1>

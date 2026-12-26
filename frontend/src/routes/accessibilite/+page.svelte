@@ -3,13 +3,13 @@
   À mettre à jour à chaque audit : docs/accessibilite/audit.md.
 -->
 <svelte:head>
-  <title>Accessibilité – PickEm</title>
+  <title>Accessibilité – NOSTRA</title>
 </svelte:head>
 
 <h1>Déclaration d’accessibilité</h1>
 
 <p>
-  L’équipe de PickEm s’engage à rendre la plateforme accessible à toutes et à tous, quel que soit le
+  L’équipe de NOSTRA s’engage à rendre la plateforme accessible à toutes et à tous, quel que soit le
   handicap. Cette déclaration s’applique au site web de la plateforme.
 </p>
 
@@ -25,12 +25,14 @@
   <h2 id="resultats">Résultats des tests</h2>
   <p>
     Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
-    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours :
+    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 26 décembre 2026,
+    après l’application de la charte graphique, l’audit automatique a été refait sur les pages
+    publiques, en thème sombre et en thème clair :
   </p>
   <ul>
     <li>
       <strong>Tests automatiques</strong> (axe-core, critères WCAG 2.2 A et AA) : aucune erreur après
-      corrections.
+      corrections, contrastes compris dans les deux thèmes.
     </li>
     <li>
       <strong>Navigation au clavier</strong> : toutes les pages sont utilisables au clavier, avec un focus
@@ -65,10 +67,11 @@
       <strong>vue liste</strong>, équivalente, est proposée à côté de chaque arbre.
     </li>
     <li>
-      L’<strong>application mobile</strong> n’est pas encore auditée.
+      Les <strong>pages d’administration</strong> n’ont pas été repassées dans l’audit automatique depuis
+      l’application de la charte graphique.
     </li>
     <li>
-      La charte graphique définitive n’est pas encore appliquée : les contrastes seront revérifiés.
+      L’<strong>application mobile</strong> n’est pas encore auditée.
     </li>
   </ul>
 </section>
@@ -77,6 +80,7 @@
   <h2 id="actions">Actions prévues</h2>
   <ul>
     <li>Écoute des parcours avec NVDA (Firefox, Windows).</li>
+    <li>Audit automatique des pages d’administration avec la charte graphique appliquée.</li>
     <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
     <li>
       Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).
@@ -88,7 +92,9 @@
   <h2 id="technique">Établissement de cette déclaration</h2>
   <ul>
     <li>Technologies : HTML, CSS, JavaScript (SvelteKit).</li>
-    <li>Environnement de test : Google Chrome 159 sur macOS, axe-core 4.14.</li>
+    <li>
+      Environnement de test : Google Chrome 159 sur macOS et Chromium 140 sous Linux, axe-core 4.14.
+    </li>
     <li>Méthode et détail des résultats : rapport d’audit dans la documentation du projet.</li>
   </ul>
 </section>

@@ -101,7 +101,7 @@
 </script>
 
 <svelte:head>
-  <title>Import de fichier – {live.tournament?.name ?? 'Tournoi'} – PickEm</title>
+  <title>Import de fichier – {live.tournament?.name ?? 'Tournoi'} – NOSTRA</title>
 </svelte:head>
 
 <AdminOnly>

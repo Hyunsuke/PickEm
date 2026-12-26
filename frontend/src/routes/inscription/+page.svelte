@@ -61,7 +61,7 @@
 </script>
 
 <svelte:head>
-  <title>Créer un compte – PickEm</title>
+  <title>Créer un compte – NOSTRA</title>
 </svelte:head>
 
 <div class="card narrow">

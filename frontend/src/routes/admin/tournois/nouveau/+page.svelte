@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-  <title>Nouveau tournoi – PickEm</title>
+  <title>Nouveau tournoi – NOSTRA</title>
 </svelte:head>
 
 <h1>Nouveau tournoi</h1>

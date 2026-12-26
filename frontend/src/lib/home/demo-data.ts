@@ -1,6 +1,7 @@
-// Données d'exemple de la maquette de l'accueil (/maquette/accueil).
-// Toutes fictives. Elles seront remplacées par les lectures Firestore (tournois, matchs)
-// et par l'API des pronostics (points, classements, groupes).
+// Données d'exemple de la maquette de l'accueil connecté (/maquette/accueil).
+// Toutes fictives : groupes d'amis, séries et badges n'existent pas encore.
+// Elles seront remplacées par les lectures Firestore et l'API des pronostics.
+import type { CardMatch } from './match-card.ts';
 
 export type Outcome = 'exact' | 'correct' | 'wrong' | 'void';
 
@@ -10,28 +11,6 @@ export interface DemoUser {
   points: number;
   streak: number;
   successRate: number;
-}
-
-export interface DemoMatch {
-  id: string;
-  label: string;
-  live: boolean;
-  teams: { name: string; score: number | null; crowd?: number }[];
-  /** Équipe pronostiquée par l'utilisateur. */
-  pick?: string;
-  /** Pied de carte : état du verrouillage ou gain possible. */
-  footer: { left: string; right: string; locked: boolean };
-}
-
-export interface DemoTournament {
-  id: string;
-  name: string;
-  game: string;
-  format: string;
-  source: 'Interne' | 'start.gg';
-  /** null = à venir, sinon en direct. */
-  when: string | null;
-  stats: { value: string; label: string }[];
 }
 
 export interface DemoToPredict {
@@ -53,65 +32,6 @@ export const user: DemoUser = {
   streak: 4,
   successRate: 68,
 };
-
-export const heroMatch: DemoMatch = {
-  id: 'hero',
-  label: "Coupe d'hiver · Demi-finale · BO5",
-  live: true,
-  teams: [
-    { name: 'Kestrel', score: 2, crowd: 72 },
-    { name: 'Brume', score: 1, crowd: 28 },
-  ],
-  pick: 'Kestrel',
-  footer: { left: 'Pronostics verrouillés', right: '+15 si 3-1', locked: true },
-};
-
-export const tournaments: DemoTournament[] = [
-  {
-    id: 'coupe-hiver',
-    name: "Coupe d'hiver",
-    game: 'Rocket arena',
-    format: 'Double élim.',
-    source: 'Interne',
-    when: null,
-    stats: [
-      { value: 'Demies', label: 'Phase' },
-      { value: '1 284', label: 'Pronos' },
-    ],
-  },
-  {
-    id: 'open-baie',
-    name: 'Open de la Baie',
-    game: 'Jeu de combat',
-    format: 'Ronde suisse',
-    source: 'start.gg',
-    when: null,
-    stats: [
-      { value: 'Tour 4/6', label: 'Phase' },
-      { value: '642', label: 'Pronos' },
-    ],
-  },
-  {
-    id: 'nuit-babyfoot',
-    name: 'Nuit du babyfoot',
-    game: 'Babyfoot',
-    format: 'Poules + arbre',
-    source: 'Interne',
-    when: 'Samedi 20:00',
-    stats: [
-      { value: '16', label: 'Équipes' },
-      { value: 'Ouvert', label: 'Pronos' },
-    ],
-  },
-];
-
-export const topPlayers = [
-  { rank: 1, pseudo: 'Orage_Calme', title: 'Voyant', points: 4820 },
-  { rank: 2, pseudo: 'Pixel_Noé', title: 'Série ×9', points: 4655 },
-  { rank: 3, pseudo: 'Lunette', title: 'Score exact', points: 4410 },
-  { rank: 4, pseudo: 'Ferraille42', title: null, points: 4120 },
-  { rank: 5, pseudo: 'Saphir', title: null, points: 3990 },
-];
 
 export const toPredict: DemoToPredict[] = [
   {
@@ -137,7 +57,7 @@ export const toPredict: DemoToPredict[] = [
   },
 ];
 
-export const myLiveMatches: DemoMatch[] = [
+export const myLiveMatches: CardMatch[] = [
   {
     id: 'kestrel-brume',
     label: 'Demi-finale · BO5',

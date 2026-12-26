@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-  <title>Mon profil – PickEm</title>
+  <title>Mon profil – NOSTRA</title>
 </svelte:head>
 
 <div class="card narrow">

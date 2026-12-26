@@ -21,7 +21,7 @@
 </script>
 
 <svelte:head>
-  <title>Notifications – PickEm</title>
+  <title>Notifications – NOSTRA</title>
 </svelte:head>
 
 <h1>Notifications</h1>
@@ -36,7 +36,7 @@
     {#each notifications.slice(0, 50) as n (n.id)}
       <li>
         <a href="/tournois/{n.tournamentId}">{n.message}</a>
-        <span class="muted"> — {formatDate(n.at)}</span>
+        <span class="muted mono"> — {formatDate(n.at)}</span>
       </li>
     {/each}
   </ul>
@@ -44,11 +44,16 @@
 
 <style>
   .list {
+    padding: 0 var(--space-6);
     list-style: none;
   }
+  .list li {
+    padding-block: var(--space-3);
+  }
   .list li + li {
-    border-top: 1px solid var(--border);
-    padding-top: 0.5rem;
-    margin-top: 0.5rem;
+    border-top: var(--border) solid var(--color-line);
+  }
+  .mono {
+    font-size: var(--text-sm);
   }
 </style>

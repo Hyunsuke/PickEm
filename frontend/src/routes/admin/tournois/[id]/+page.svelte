@@ -68,7 +68,7 @@
 </script>
 
 <svelte:head>
-  <title>{t?.name ?? 'Tournoi'} (admin) – PickEm</title>
+  <title>{t?.name ?? 'Tournoi'} (admin) – NOSTRA</title>
 </svelte:head>
 
 <AdminOnly>

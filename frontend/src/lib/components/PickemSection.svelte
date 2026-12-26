@@ -239,11 +239,20 @@
 
 <style>
   .question + .question {
-    border-top: 1px solid var(--border);
-    margin-top: 1rem;
-    padding-top: 0.5rem;
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: var(--border) solid var(--color-line);
   }
   .question h3 {
-    margin-bottom: 0.25rem;
+    margin-bottom: var(--space-1);
+  }
+  /* Top N : les participants en colonnes */
+  .question fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    column-gap: var(--space-4);
+  }
+  .question fieldset > :is(legend, .hint) {
+    grid-column: 1 / -1;
   }
 </style>

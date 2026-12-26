@@ -111,13 +111,22 @@
     bonus pour le score exact ; les points augmentent à chaque tour de l’arbre.
   </p>
   {#if myTotal}
-    <p>
-      <strong>Vos points : {myTotal.points}</strong>
-      {#if myRank}· rang {myRank} sur {standings?.players}{/if}
-      · {myTotal.correct} bon{myTotal.correct > 1 ? 's' : ''} pronostic{myTotal.correct > 1
-        ? 's'
-        : ''} (Pick’em compris)
-    </p>
+    <dl class="kpis">
+      <div>
+        <dt class="label">Vos points</dt>
+        <dd class="mono">{myTotal.points}</dd>
+      </div>
+      {#if myRank}
+        <div>
+          <dt class="label">Rang</dt>
+          <dd class="mono">{myRank}<small> / {standings?.players}</small></dd>
+        </div>
+      {/if}
+      <div>
+        <dt class="label">Bons pronostics <span class="nowrap">(Pick’em compris)</span></dt>
+        <dd class="mono">{myTotal.correct}</dd>
+      </div>
+    </dl>
   {/if}
   <p role="status" aria-live="polite">{message}</p>
 
@@ -132,19 +141,27 @@
       <fieldset>
         <legend>{match.roundName} : {describeMatch(match, nameOf)}</legend>
         <p class="muted">Public : {crowdText(crowds[match.id], (id) => nameOf(id))}</p>
-        {#each match.slots as slot (slot.participantId)}
-          <label class="choice">
-            <input
-              type="radio"
-              name="winner-{match.id}"
-              value={slot.participantId}
-              checked={(winners[match.id] ?? current?.winnerId) === slot.participantId}
-              onchange={() => (winners[match.id] = slot.participantId!)}
-              required
-            />
-            {nameOf(slot.participantId)} gagne
-          </label>
-        {/each}
+        {#if crowds[match.id]?.total}
+          <!-- Répartition en barre : redite visuelle du texte ci-dessus. -->
+          <div class="crowd" aria-hidden="true">
+            <i style:width="{crowds[match.id]!.shares[0]?.percent ?? 0}%"></i>
+          </div>
+        {/if}
+        <div class="picks">
+          {#each match.slots as slot (slot.participantId)}
+            <label class="choice pick">
+              <input
+                type="radio"
+                name="winner-{match.id}"
+                value={slot.participantId}
+                checked={(winners[match.id] ?? current?.winnerId) === slot.participantId}
+                onchange={() => (winners[match.id] = slot.participantId!)}
+                required
+              />
+              <span>{nameOf(slot.participantId)} <span class="win">gagne</span></span>
+            </label>
+          {/each}
+        </div>
         {#if choices.length}
           <label for="score-{match.id}">Score exact (facultatif, bonus)</label>
           <select
@@ -182,12 +199,16 @@
 
   {#if done.length}
     <h3>Mes pronostics joués</h3>
-    <ul>
+    <ul class="played-list">
       {#each done as match (match.id)}
-        <li>
-          {match.roundName} : {describeMatch(match, nameOf)} — vous aviez choisi
-          {nameOf(mine[match.id]!.winnerId)}.
-          <strong>{predictionOutcomeText(mine[match.id]!)}</strong>
+        <li class="played">
+          <span>
+            {match.roundName} : {describeMatch(match, nameOf)} — vous aviez choisi
+            {nameOf(mine[match.id]!.winnerId)}.
+          </span>
+          <strong class="outcome {mine[match.id]!.outcome}"
+            >{predictionOutcomeText(mine[match.id]!)}</strong
+          >
         </li>
       {/each}
     </ul>
@@ -195,7 +216,92 @@
 </section>
 
 <style>
+  .kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-8);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-4) 0;
+    border-block: var(--border) solid var(--color-line);
+  }
+  .kpis dd {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .kpis small {
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+  }
+  .nowrap {
+    white-space: nowrap;
+  }
   .prediction fieldset {
-    margin-bottom: 1rem;
+    background: var(--color-bg);
+  }
+  .prediction legend {
+    font: 800 var(--text-lg) / 1.2 var(--font-display);
+    text-transform: uppercase;
+  }
+  .crowd {
+    display: flex;
+    height: 8px;
+    margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+    background: var(--color-line);
+  }
+  .crowd i {
+    background: var(--color-text);
+  }
+  /* Choix du vainqueur : de vrais boutons radio, présentés en grandes tuiles */
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+  .pick {
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
+    border: var(--border) solid var(--color-line-strong);
+    background: var(--color-surface);
+    font: 800 var(--text-lg) / 1.1 var(--font-display);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .pick:hover {
+    border-color: var(--color-text);
+  }
+  /* Ton pronostic : bande sodium, comme sur les cartes de match */
+  .pick:has(input:checked) {
+    border-color: var(--color-accent);
+    box-shadow: inset 6px 0 0 var(--color-accent);
+  }
+  .win {
+    color: var(--color-text-muted);
+    font: 600 0.75rem / 1 var(--font-mono);
+    letter-spacing: 0.1em;
+  }
+  .played-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .played {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) 0;
+    border-bottom: var(--border) solid var(--color-line);
+  }
+  .outcome {
+    font: 600 var(--text-sm) / 1.4 var(--font-mono);
+  }
+  .outcome.wrong {
+    color: var(--color-danger);
+  }
+  .outcome.void {
+    color: var(--color-text-muted);
   }
 </style>

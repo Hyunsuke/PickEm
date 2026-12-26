@@ -23,6 +23,7 @@
     formatDate,
     LOCATION_LABELS,
     PARTICIPANT_STATUS_LABELS,
+    SOURCE_LABELS,
     STATUS_LABELS,
     type GameStat,
   } from '#lib/types.ts';
@@ -62,7 +63,7 @@
 </script>
 
 <svelte:head>
-  <title>{t?.name ?? 'Tournoi'} – PickEm</title>
+  <title>{t?.name ?? 'Tournoi'} – NOSTRA</title>
 </svelte:head>
 
 {#if live.notFound}
@@ -71,13 +72,22 @@
 {:else if !t}
   <p role="status">Chargement du tournoi…</p>
 {:else}
+  <p class="tags">
+    {#if t.status === 'ongoing'}
+      <span class="live">En direct</span>
+    {:else}
+      <span class="tag">{STATUS_LABELS[t.status]}</span>
+    {/if}
+    <span class="tag">{t.game}</span>
+    <span class="tag">{t.readOnly ? (SOURCE_LABELS[t.source] ?? t.source) : 'Interne'}</span>
+  </p>
   <h1>{t.name}</h1>
-  <p class="muted">
-    {t.game} · {STATUS_LABELS[t.status]} · début : {formatDate(t.startAt)}
-    {#if t.endAt}· fin : {formatDate(t.endAt)}{/if}
+  <p class="label dates">
+    Début : <span class="mono">{formatDate(t.startAt)}</span>
+    {#if t.endAt}· fin : <span class="mono">{formatDate(t.endAt)}</span>{/if}
   </p>
 
-  <nav aria-label="Sections de la page" class="card">
+  <nav aria-label="Sections de la page" class="sections-nav">
     <ul class="sections">
       <li><a href="#infos">Infos</a></li>
       {#if live.matches.length}<li><a href="#matchs">Arbres et matchs</a></li>{/if}
@@ -85,12 +95,12 @@
       <li><a href="#participants">Participants ({shown.length})</a></li>
       <li><a href="#pronostics">Pronostics</a></li>
       <li><a href="#pickem">Pick'em</a></li>
-      <li><a href="/dashboard/{t.id}">Dashboard en direct</a></li>
       {#if session.role === 'admin'}
         <li><a href="/admin/pickem/{t.id}">Gérer les Pick'em</a></li>
         <li><a href="/admin/pronostics/{t.id}">Barème des pronostics</a></li>
       {/if}
     </ul>
+    <a class="btn btn-sm" href="/dashboard/{t.id}">Dashboard en direct</a>
   </nav>
 
   <SourceInfo tournament={t} />
@@ -102,9 +112,12 @@
   {#if standings.length}
     <section class="card" aria-labelledby="final-title">
       <h2 id="final-title">Classement final</h2>
-      <ol>
+      <ol class="podium">
         {#each standings.slice(0, 8) as participant (participant.id)}
-          <li value={participant.placement}>{participant.name}</li>
+          <li value={participant.placement}>
+            <span class="mono place">{participant.placement}</span>
+            {participant.name}
+          </li>
         {/each}
       </ol>
     </section>
@@ -175,22 +188,25 @@
       {#each live.sortedPhases as phase (phase.id)}
         <div class="card">
           <h3>
-            {phase.name} <span class="muted">— {FORMAT_LABELS[phase.format] ?? phase.format}</span>
+            {phase.name}
+            {#if phase.name.toLowerCase() !== (FORMAT_LABELS[phase.format] ?? phase.format).toLowerCase()}
+              <span class="tag">{FORMAT_LABELS[phase.format] ?? phase.format}</span>
+            {/if}
           </h3>
           {#if phase.standings?.length}
             <StandingsTable {phase} nameOf={live.nameOf} />
           {/if}
           {#if isElimination(phase)}
-            <div class="view-switch" role="group" aria-label="Affichage de {phase.name}">
+            <div class="toggle-group" role="group" aria-label="Affichage de {phase.name}">
               <button
                 type="button"
-                class="secondary"
+                class="secondary btn-sm"
                 aria-pressed={viewOf(phase.id) === 'graphic'}
                 onclick={() => (views[phase.id] = 'graphic')}>Vue arbre</button
               >
               <button
                 type="button"
-                class="secondary"
+                class="secondary btn-sm"
                 aria-pressed={viewOf(phase.id) === 'list'}
                 onclick={() => (views[phase.id] = 'list')}>Vue liste</button
               >
@@ -285,21 +301,83 @@
 {/if}
 
 <style>
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+  }
+  .dates {
+    margin: 0 0 var(--space-6);
+  }
+  /* Sommaire de la page : onglets en monospace, et le dashboard à droite */
+  .sections-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+    padding-block: var(--space-2);
+    border-block: var(--border) solid var(--color-line);
+  }
   .sections {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .sections a {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-muted);
+    font: 600 0.8125rem / 1.2 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .sections a:hover {
+    color: var(--color-text);
+    box-shadow: inset 0 -3px 0 var(--color-accent);
+  }
+  h3 .tag {
+    margin-left: var(--space-2);
+    vertical-align: middle;
+  }
+  /* Classement final : rang en monospace, le vainqueur en tête */
+  .podium {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .podium li {
+    display: flex;
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-bottom: var(--border) solid var(--color-line);
+  }
+  .podium li:first-child {
+    font: 800 var(--text-lg) / 1.2 var(--font-display);
+    text-transform: uppercase;
+  }
+  .place {
+    min-width: 2ch;
+    color: var(--color-text-muted);
+  }
   .infos {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 0.25rem 1rem;
+    gap: var(--space-2) var(--space-6);
   }
   .infos dt {
-    font-weight: 600;
+    padding-top: 0.2em;
+    color: var(--color-text-muted);
+    font: 600 0.75rem / 1.4 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
   .infos dd {
     margin: 0;
@@ -307,18 +385,12 @@
   .pre {
     white-space: pre-line;
   }
-  .view-switch {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-  .view-switch [aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--accent-text);
-  }
   @media (max-width: 30rem) {
     .infos {
       grid-template-columns: 1fr;
+    }
+    .infos dd + dt {
+      margin-top: var(--space-2);
     }
   }
 </style>

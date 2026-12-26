@@ -171,7 +171,7 @@
         link={{ href: '/classements', label: 'Général' }}
       />
       <table class="board">
-        <caption class="sr-only">Classement général autour de ta position</caption>
+        <caption class="visually-hidden">Classement général autour de ta position</caption>
         <thead>
           <tr
             ><th scope="col">#</th><th scope="col">Pronostiqueur</th><th scope="col" class="r"

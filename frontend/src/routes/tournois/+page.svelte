@@ -2,17 +2,18 @@
 <script lang="ts">
   import { collection, onSnapshot, query, where } from 'firebase/firestore';
   import { db } from '#lib/firebase.ts';
-  import {
-    formatDate,
-    SOURCE_LABELS,
-    STATUS_LABELS,
-    type Status,
-    type Tournament,
-  } from '#lib/types.ts';
+  import TournamentList from '#lib/components/TournamentList.svelte';
+  import type { Status, Tournament } from '#lib/types.ts';
 
   let tournaments = $state<Tournament[]>([]);
   let loaded = $state(false);
   let filter = $state<Status | 'all'>('all');
+  const FILTERS: { value: Status | 'all'; label: string }[] = [
+    { value: 'all', label: 'Tous' },
+    { value: 'ongoing', label: 'En cours' },
+    { value: 'upcoming', label: 'À venir' },
+    { value: 'finished', label: 'Terminés' },
+  ];
 
   $effect(() =>
     // Seuls les tournois publics peuvent être listés (règle Firestore) : un tournoi sur
@@ -36,55 +37,41 @@
 </script>
 
 <svelte:head>
-  <title>Tournois – PickEm</title>
+  <title>Tournois – NOSTRA</title>
 </svelte:head>
 
 <h1>Tournois</h1>
+<p class="lead muted">
+  Tournois internes et tournois importés de start.gg, mis à jour en direct. Pronostics ouverts
+  jusqu’au début de chaque match.
+</p>
 
-<div class="field filter">
-  <label for="status-filter">Afficher</label>
-  <select id="status-filter" bind:value={filter}>
-    <option value="all">Tous les tournois</option>
-    <option value="upcoming">À venir</option>
-    <option value="ongoing">En cours</option>
-    <option value="finished">Terminés</option>
-  </select>
+<div class="toggle-group" role="group" aria-label="Afficher">
+  {#each FILTERS as f (f.value)}
+    <button
+      type="button"
+      class="secondary btn-sm"
+      aria-pressed={filter === f.value}
+      onclick={() => (filter = f.value)}>{f.label}</button
+    >
+  {/each}
 </div>
 
 {#if !loaded}
   <p role="status">Chargement…</p>
 {:else if listed.length === 0}
-  <p class="card">Aucun tournoi pour le moment.</p>
+  <p class="card">
+    {filter === 'all' ? 'Aucun tournoi pour le moment.' : 'Aucun tournoi dans cette catégorie.'}
+  </p>
 {:else}
-  <ul class="tournaments" aria-live="polite">
-    {#each listed as t (t.id)}
-      <li class="card">
-        <h2><a href="/tournois/{t.id}">{t.name}</a></h2>
-        <p class="muted">
-          {t.game} · {STATUS_LABELS[t.status]} · {formatDate(t.startAt)}
-          {#if t.readOnly}· importé depuis {SOURCE_LABELS[t.source] ?? t.source}{/if}
-        </p>
-      </li>
-    {/each}
-  </ul>
+  <div aria-live="polite">
+    <TournamentList tournaments={listed} />
+  </div>
 {/if}
 
 <style>
-  .filter {
-    max-width: 16rem;
-  }
-  .tournaments {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: 1rem;
-  }
-  .tournaments .card {
-    margin: 0;
-  }
-  h2 {
-    font-size: 1.15rem;
-    margin: 0 0 0.25rem;
+  .lead {
+    max-width: 60ch;
+    margin: 0 0 var(--space-6);
   }
 </style>

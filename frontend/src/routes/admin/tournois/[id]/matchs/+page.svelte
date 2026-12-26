@@ -193,7 +193,7 @@
 </script>
 
 <svelte:head>
-  <title>Matchs – {t?.name ?? 'Tournoi'} – PickEm</title>
+  <title>Matchs – {t?.name ?? 'Tournoi'} – NOSTRA</title>
 </svelte:head>
 
 {#snippet resultFields(match: Match)}
@@ -459,7 +459,7 @@
     padding: 0;
   }
   .matches > li {
-    border-top: 1px solid var(--border);
+    border-top: var(--border) solid var(--color-line);
     padding: 0.5rem 0;
   }
   .matches p {
@@ -469,7 +469,7 @@
     margin-bottom: 0.75rem;
   }
   .dispute + .dispute {
-    border-top: 1px solid var(--border);
+    border-top: var(--border) solid var(--color-line);
     margin-top: 1rem;
     padding-top: 1rem;
   }

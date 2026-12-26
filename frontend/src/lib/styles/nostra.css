@@ -1,11 +1,14 @@
 /*
- * Charte NOSTRA : couleurs, typos et styles de base du web.
+ * Charte NOSTRA : couleurs, typos et éléments de base du web.
  * Référence et règles d'usage : docs/charte-graphique.md.
  * Thème sombre par défaut (dashboard en LAN), thème clair si le système le demande.
+ * Un bloc peut forcer le thème sombre avec data-theme="dark" (ex. le dashboard projeté).
  * Ne jamais utiliser de couleur en dur dans un composant : toujours une variable ci-dessous.
+ * Les composants communs du site (cartes, formulaires, tableaux) sont dans src/app.css.
  */
 
-:root {
+:root,
+[data-theme='dark'] {
   /* Couleurs, thème sombre */
   --color-bg: #0f0f0d; /* charbon */
   --color-surface: #1a1a17; /* cartes, lignes de match */
@@ -18,6 +21,10 @@
   --color-accent-text: #ffc21a; /* accent utilisé comme couleur de texte */
   --color-danger: #ff4f5e; /* erreurs et litiges, toujours avec une icône ou un texte */
 
+  color-scheme: dark;
+}
+
+:root {
   /* Typos (auto-hébergées, chargées par index.ts) */
   --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif;
   --font-body: 'Archivo Variable', system-ui, sans-serif;
@@ -51,8 +58,6 @@
     var(--color-line) 0 6px,
     transparent 6px 12px
   );
-
-  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
@@ -81,6 +86,12 @@
   color-scheme: light;
 }
 
+/* Bloc forcé en sombre : il repeint son propre fond et son texte. */
+[data-theme='dark'] {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
 *,
 *::before,
 *::after {
@@ -96,6 +107,8 @@ body {
   line-height: 1.55;
 }
 
+/* ---------- Titres ---------- */
+
 h1,
 h2,
 h3 {
@@ -105,19 +118,37 @@ h3 {
   text-transform: uppercase;
   letter-spacing: 0.01em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: var(--text-3xl);
+  margin: 0 0 var(--space-4);
+  font-size: clamp(2.5rem, 2rem + 3vw, var(--text-3xl));
+  font-weight: 900;
+  line-height: 0.95;
 }
 
 h2 {
-  font-size: var(--text-2xl);
+  margin: var(--space-8) 0 var(--space-4);
+  font-size: var(--text-xl);
 }
 
 h3 {
-  font-size: var(--text-xl);
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: var(--text-lg);
 }
+
+/* Petits titres (tours d'un arbre, sous-parties) : libellé technique en monospace */
+h4,
+h5,
+h6 {
+  margin: var(--space-4) 0 var(--space-2);
+  font: 600 0.8125rem / 1.3 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- Texte ---------- */
 
 a {
   color: inherit;
@@ -132,9 +163,22 @@ a:hover {
 /* Scores, horaires, points : chiffres alignés comme sur un tableau d'affichage */
 .mono,
 time,
-data {
+data,
+code,
+kbd {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+code {
+  padding: 0 0.2em;
+  background: var(--color-line);
+  font-size: 0.9em;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 /* Focus toujours visible, contraste garanti sur les deux thèmes */
@@ -144,7 +188,6 @@ data {
   box-shadow: 0 0 0 5px var(--color-bg);
 }
 
-/* Bouton principal : aplat sodium, survol = inversion franche, sans transition */
 /* Conteneur de page : largeur maximale et marges latérales */
 .wrap {
   max-width: 1240px;
@@ -153,23 +196,45 @@ data {
   padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
 }
 
+/* ---------- Boutons ----------
+ * <button> seul = action principale (aplat sodium). <button class="secondary"> ou .btn = contour.
+ * Pour un lien qui a l'air d'un bouton : <a class="btn"> ou <a class="btn btn-primary">.
+ * Survol = inversion franche des couleurs, sans transition.
+ */
+
+button,
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   min-height: 44px;
-  padding: 0 var(--space-4);
-  border: var(--border) solid var(--color-text);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border) solid var(--color-accent);
   border-radius: var(--radius);
-  background: transparent;
-  color: var(--color-text);
-  font: 700 var(--text-sm) / 1 var(--font-body);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: 700 var(--text-sm) / 1.15 var(--font-body);
+  text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   text-decoration: none;
   cursor: pointer;
 }
 
+button:hover {
+  background: transparent;
+  color: var(--color-accent-text);
+}
+
+button.secondary,
+.btn {
+  border-color: var(--color-text);
+  background: transparent;
+  color: var(--color-text);
+}
+
+button.secondary:hover,
 .btn:hover {
   background: var(--color-text);
   color: var(--color-bg);
@@ -186,23 +251,34 @@ data {
   color: var(--color-accent-text);
 }
 
-.btn:disabled {
+/* Bouton enfoncé (choix d'affichage, filtre) */
+button[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+/* Désactivé = verrouillé : hachures, jamais la seule opacité */
+button:disabled,
+button:disabled:hover {
   border-color: var(--color-line-strong);
   background: var(--pattern-locked);
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
-.btn-sm {
+.btn-sm,
+button.btn-sm {
   min-height: 36px;
-  padding: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   font-size: 0.75rem;
-  white-space: nowrap;
 }
+
+/* ---------- Étiquettes et libellés ---------- */
 
 /* Libellé technique : métadonnées, en-têtes de colonnes, horaires */
 .label {
-  font: 600 0.75rem / 1.2 var(--font-mono);
+  font: 600 0.75rem / 1.3 var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -217,12 +293,19 @@ data {
   font: 600 0.6875rem / 1 var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .tag-mine {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
+}
+
+/* Étiquette d'alerte (litige) : contour et texte d'alerte, toujours avec un mot */
+.tag-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 /* En direct : carré plein + texte, jamais la couleur seule */
@@ -237,26 +320,20 @@ data {
 
 .live::before {
   content: '';
+  flex: none;
   width: 10px;
   height: 10px;
   background: var(--color-danger);
 }
 
 /* Texte lu par les lecteurs d'écran mais invisible à l'écran */
-.sr-only {
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.sr-only-focusable:focus {
-  position: static;
-  width: auto;
-  height: auto;
-  clip-path: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

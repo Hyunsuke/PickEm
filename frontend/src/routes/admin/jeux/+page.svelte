@@ -88,7 +88,7 @@
 </script>
 
 <svelte:head>
-  <title>Jeux – PickEm</title>
+  <title>Jeux – NOSTRA</title>
 </svelte:head>
 
 <h1>Jeux et statistiques</h1>
@@ -228,7 +228,7 @@
 
 <style>
   .stat {
-    border-bottom: 1px solid var(--border);
+    border-bottom: var(--border) solid var(--color-line);
     padding-bottom: 0.75rem;
     margin-bottom: 0.75rem;
   }

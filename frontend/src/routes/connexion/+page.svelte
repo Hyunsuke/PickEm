@@ -29,7 +29,7 @@
 </script>
 
 <svelte:head>
-  <title>Connexion – PickEm</title>
+  <title>Connexion – NOSTRA</title>
 </svelte:head>
 
 <div class="card login">
