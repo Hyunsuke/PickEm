@@ -76,12 +76,14 @@ const chrome = spawn(CHROME, [
   'about:blank',
 ]);
 let target;
-for (let i = 0; i < 50 && !target; i++) {
+// Jusqu'à 60 s : en CI, Chrome démarre pendant que le simulateur occupe la machine.
+for (let i = 0; i < 300 && !target; i++) {
   await sleep(200);
   target = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })
     .then((r) => r.json())
     .catch(() => null);
 }
+if (!target) throw new Error('Chrome ne répond pas');
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
 let nextId = 0;
