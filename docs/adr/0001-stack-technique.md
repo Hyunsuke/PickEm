@@ -11,15 +11,15 @@ Contraintes de l'équipe : trois personnes, environ trois mois, et chaque membre
 
 ## Décisions
 
-| Besoin                        | Choix                                                    | Autres options étudiées                                 |
-| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
-| Langage                       | **TypeScript** (web et API)                              | JavaScript                                              |
-| Site web                      | **SvelteKit** (Svelte 5)                                 | React / Next.js, Vue / Nuxt                             |
-| API                           | **Express** (Node.js)                                    | Fastify, NestJS                                         |
-| Base de données et temps réel | **Cloud Firestore**                                      | PostgreSQL + WebSocket, Supabase                        |
-| Comptes                       | **Firebase Authentication**                              | Comptes maison (mots de passe hachés nous-mêmes), Auth0 |
-| Tests                         | **Vitest** (+ Supertest pour l'API)                      | Jest                                                    |
-| Formatage et contrôles        | **Prettier**, **Husky** (pre-commit), **GitHub Actions** | ESLint seul, GitLab CI                                  |
+| Besoin                        | Choix                                                                | Autres options étudiées                                 |
+| ----------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------- |
+| Langage                       | **TypeScript** (web et API)                                          | JavaScript                                              |
+| Site web                      | **SvelteKit** (Svelte 5)                                             | React / Next.js, Vue / Nuxt                             |
+| API                           | **Express** (Node.js)                                                | Fastify, NestJS                                         |
+| Base de données et temps réel | **Cloud Firestore**                                                  | PostgreSQL + WebSocket, Supabase                        |
+| Comptes                       | **Firebase Authentication**                                          | Comptes maison (mots de passe hachés nous-mêmes), Auth0 |
+| Tests                         | **Vitest** (+ Supertest pour l'API)                                  | Jest                                                    |
+| Formatage et contrôles        | **Prettier**, **ESLint**, **Husky** (pre-commit), **GitHub Actions** | Biome, GitLab CI                                        |
 
 ## Pourquoi
 
@@ -31,7 +31,7 @@ Contraintes de l'équipe : trois personnes, environ trois mois, et chaque membre
 - **Firestore** : le **temps réel est intégré** (`onSnapshot`) : le web, le mobile et le dashboard reçoivent les changements sans serveur WebSocket à écrire. Pas de serveur de base de données à installer ni à maintenir, et une offre gratuite suffisante pour le projet.
 - **Firebase Authentication** : mots de passe hachés et sessions gérés par Firebase (exigence de sécurité du sujet) ; les rôles sont des _custom claims_ vérifiés par l'API à chaque requête. Fonctionne aussi sur mobile.
 - **Vitest** : rapide, même configuration que Vite (utilisé par SvelteKit), compatible avec la syntaxe de Jest.
-- **Prettier, Husky, GitHub Actions** : formatage automatique sans débat de style, tests avant chaque commit, CI gratuite et intégrée au dépôt et au GitHub Project.
+- **Prettier, ESLint, Husky, GitHub Actions** : formatage automatique sans débat de style, code mort et erreurs courantes signalés (ESLint, ajouté le 28 décembre 2026), tests avant chaque commit, CI gratuite et intégrée au dépôt et au GitHub Project.
 
 ## Conséquences
 

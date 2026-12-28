@@ -88,7 +88,9 @@ PickEm/
 | [Node.js](https://nodejs.org) | 24 ou plus (voir `.nvmrc`) | Web et API              |
 | npm                           | fourni avec Node           | Gestion des dépendances |
 
-Un accès au projet Firebase de l'équipe est nécessaire (demander les identifiants à un membre du groupe).
+| [Java (JDK)](https://adoptium.net) | 25 ou plus | Émulateur Firestore (`npm run demo`) |
+
+Aucun identifiant n'est nécessaire pour lancer la plateforme avec des tournois simulés.
 
 ## Installation
 
@@ -100,15 +102,29 @@ cd PickEm
 npm run setup
 ```
 
-`npm run setup` installe les dépendances (racine, `backend/`, `frontend/`), crée les fichiers `.env` à partir des `.env.example` et importe les données de démo. Il peut être relancé sans risque : rien n'est écrasé.
+`npm run setup` installe les dépendances (racine, `backend/`, `frontend/`), crée les fichiers `.env` à partir des `.env.example` et importe les données de démo si les identifiants de l'équipe sont renseignés. Il peut être relancé sans risque : rien n'est écrasé.
 
-La première fois, il s'arrête en indiquant les **identifiants manquants** dans `backend/.env` (compte de service Firebase et jeton start.gg) : demandez-les à un membre de l'équipe, complétez `backend/.env`, puis relancez `npm run setup`.
-
-L'installation active aussi le hook **pre-commit** : à chaque commit, les fichiers modifiés sont formatés avec Prettier et tous les tests sont lancés. Si un test échoue, le commit est refusé.
+L'installation active aussi le hook **pre-commit** : à chaque commit, les fichiers modifiés sont vérifiés par ESLint, formatés avec Prettier, et tous les tests sont lancés. Si une vérification échoue, le commit est refusé.
 
 ## Lancement
 
-Dans deux terminaux :
+### Démo locale, sans identifiants
+
+```bash
+npm run demo
+```
+
+Cette commande lance les émulateurs Firebase, l'API et le site, puis joue les tournois simulés : une ronde suisse, une double élimination et une FFA terminées, puis un tournoi **en direct** qui commence 2 minutes plus tard. La première fois, elle télécharge environ 400 Mo.
+
+- Site : http://localhost:5173
+- Compte administrateur : `admin@demo.invalid` / `nostra-demo`
+- `Ctrl+C` arrête tout et efface les données de la démo.
+
+Tout reste sur votre machine : le projet Firebase de l'équipe n'est jamais contacté et **aucun quota n'est consommé**, même si `backend/.env` contient de vrais identifiants. L'import start.gg demande un jeton (`STARTGG_API_TOKEN` dans `backend/.env`).
+
+### Avec le projet Firebase de l'équipe
+
+Demandez à un membre de l'équipe les valeurs de `backend/.env` (compte de service Firebase et jeton start.gg), relancez `npm run setup`, puis dans deux terminaux :
 
 ```bash
 # 1. API Express — http://localhost:3000
@@ -181,6 +197,8 @@ npm test
 | `cd backend && npx vitest run tests/health.test.ts` | Un seul fichier de test                                               |
 | `cd backend && npx vitest run tests/tournaments`    | Tests des tournois internes (moteur d'arbres, API, import de fichier) |
 | `cd frontend && npm run check`                      | Vérification des types Svelte/TypeScript                              |
+| `npm run lint` (racine)                             | Vérifie tout le dépôt avec ESLint                                     |
+| `npm run demo -- --audit` (racine)                  | Audit d'accessibilité de toutes les pages, sur la démo locale         |
 | `npm run format` (racine)                           | Formate tout le dépôt avec Prettier                                   |
 
 ## Variables d'environnement
@@ -229,6 +247,9 @@ Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Claude Code (Anthropic) | Rédaction du README et des ADR ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                    |
 | Claude (Anthropic)      | Code, tests et documentation des tournois internes : comptes et rôles, jeux, moteur des formats, inscriptions, équipes, check-in, matchs et litiges, import de fichier (backend et web) |
+| Claude (Anthropic)      | Visuels : identité NOSTRA (logo, icône, charte graphique) et maquettes de l'accueil                                                                                                     |
+| Claude (Anthropic)      | Code, tests et documentation du simulateur : comptes fictifs, résultats réalistes, tournois de démo, tests de charge                                                                    |
+| Claude (Anthropic)      | Démo locale sur l'émulateur Firebase, configuration d'ESLint, limite de requêtes de l'API, script et rapport d'audit d'accessibilité, relecture et corrections de la page d'accueil     |
 
 Tout contenu généré est relu, testé et passe par une pull request comme le reste du code. Chaque membre du groupe doit pouvoir expliquer n'importe quelle partie du projet.
 
