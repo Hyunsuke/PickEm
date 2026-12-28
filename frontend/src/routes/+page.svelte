@@ -59,26 +59,33 @@
   // Match mis en avant : dans le tournoi en cours le plus récent (sinon le prochain à venir),
   // un match en cours, sinon le prochain match ouvert aux pronostics.
   const featured = $derived(ongoing[0] ?? upcoming[0] ?? null);
+  // L'identifiant seul : `featured` est un nouvel objet à chaque mise à jour de la liste, ce qui
+  // relancerait toutes les écoutes ci-dessous.
+  const featuredId = $derived(featured?.id);
   const live = new LiveTournament();
   $effect(() => {
-    const id = featured?.id;
-    if (id) return live.watch(id);
+    if (featuredId) return live.watch(featuredId);
   });
   $effect(() => {
-    const id = featured?.id;
-    if (!id) return;
-    return onSnapshot(collection(db, 'tournaments', id, 'crowd'), (snap) => {
+    if (!featuredId) return;
+    return onSnapshot(collection(db, 'tournaments', featuredId, 'crowd'), (snap) => {
       crowds = Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as Crowd]));
     });
   });
+  // Un match dont l'heure passe n'est plus ouvert, même sans nouvelle donnée reçue.
+  let now = $state(Date.now());
+  $effect(() => {
+    const timer = setInterval(() => (now = Date.now()), 30_000);
+    return () => clearInterval(timer);
+  });
+  const heroReady = $derived(!featured || (live.loaded && live.tournament?.id === featured.id));
   const heroMatch = $derived.by(() => {
-    if (!featured || live.tournament?.id !== featured.id) return null;
+    if (!featured || !heroReady) return null;
     const ready = live.matches.filter(
       (m) => !m.bye && !m.skipped && m.slots.length >= 2 && m.slots.every((s) => s.participantId),
     );
     const byStart = (a: (typeof ready)[number], b: (typeof ready)[number]) =>
       (a.startAt?.toMillis() ?? Infinity) - (b.startAt?.toMillis() ?? Infinity);
-    const now = Date.now();
     const match =
       ready
         .filter((m) => m.status === 'ongoing')
@@ -86,7 +93,12 @@
       ready.filter((m) => isOpen(m, now)).sort(byStart)[0];
     return match ? toCardMatch(match, featured.name, live.nameOf, crowds[match.id]) : null;
   });
-  const leader = $derived(heroMatch?.teams.find((team) => team.crowd !== undefined));
+  // Équipe la plus pronostiquée par le public.
+  const favorite = $derived(
+    heroMatch?.teams
+      .filter((team) => team.crowd !== undefined)
+      .sort((a, b) => b.crowd! - a.crowd!)[0],
+  );
 
   const top = $derived(general?.rows.slice(0, 5) ?? []);
   const fr = (n: number) => n.toLocaleString('fr-FR');
@@ -121,8 +133,8 @@
     <figure>
       <MatchCard match={heroMatch} />
       <figcaption>
-        {#if leader?.crowd !== undefined}
-          <span class="label">{leader.crowd} % du public voit {leader.name} gagner</span>
+        {#if favorite?.crowd !== undefined}
+          <span class="label">{favorite.crowd} % du public voit {favorite.name} gagner</span>
         {:else}
           <span class="label">Pas encore de pronostic sur ce match</span>
         {/if}
@@ -131,10 +143,13 @@
         </a>
       </figcaption>
     </figure>
-  {:else if loaded}
+  {:else if loaded && heroReady}
     <div class="empty">
       <span class="label">Match en direct</span>
-      <p>Aucun match en cours ni ouvert aux pronostics pour le moment.</p>
+      <p>
+        Aucun match en cours ni ouvert aux pronostics
+        {featured ? `dans « ${featured.name} »` : ''} pour le moment.
+      </p>
       <a class="label" href="/tournois">Tous les tournois →</a>
     </div>
   {/if}

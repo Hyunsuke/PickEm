@@ -99,7 +99,7 @@ input:focus,
 input:focus-within,
 select:focus,
 textarea:focus {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 input[type='checkbox'],

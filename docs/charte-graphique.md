@@ -48,6 +48,7 @@ Le thème sombre est celui par défaut (web, dashboard projeté en LAN, mobile).
 | Texte secondaire                   | `#A29F94` | `#5C5A52` | Métadonnées, libellés                                      |
 | Accent (`--color-accent`)          | `#FFC21A` | `#FFC21A` | Jaune sodium, **en fond uniquement**, texte charbon dessus |
 | Accent en texte                    | `#FFC21A` | `#7A5A00` | Liens actifs, ton pronostic                                |
+| Focus (`--color-focus`)            | `#FFC21A` | `#7A5A00` | Contour du focus clavier                                   |
 | Alerte (`--color-danger`)          | `#FF4F5E` | `#B3261E` | Erreurs, litiges : toujours avec une icône ou un texte     |
 
 ### Contrastes vérifiés (WCAG 2.2 AA)
@@ -63,6 +64,7 @@ Le thème sombre est celui par défaut (web, dashboard projeté en LAN, mobile).
 | Accent en texte sur fond (clair)      | 5,5:1  | 4,5:1 ✓            |
 | Alerte sur fond (clair)               | 5,6:1  | 4,5:1 ✓            |
 | Trait fort sur fond (clair)           | 3,8:1  | 3:1 (composants) ✓ |
+| Focus sur fond (clair)                | 5,5:1  | 3:1 (composants) ✓ |
 
 Le jaune sodium n'est **jamais** utilisé comme couleur de texte sur fond clair (ratio trop faible) : on prend alors `--color-accent-text`.
 
@@ -84,7 +86,7 @@ Les trois polices sont sous licence libre (SIL Open Font License) et auto-héber
 - **Verrouillé** : un pronostic ou un bouton verrouillé prend le motif hachuré (`--pattern-locked`) **et** une icône de cadenas avec le texte « Verrouillé ».
 - **Juste / faux** : ✓ et « Juste », ✕ et « Faux ». La couleur ne fait que renforcer.
 - **En direct** : un carré plein ● suivi de « EN DIRECT » en majuscules. Pas de pulsation (ou une seule, désactivée avec `prefers-reduced-motion`).
-- **Focus clavier** : contour sodium de 3 px, toujours visible.
+- **Focus clavier** : contour de 3 px (`--color-focus`), sodium en sombre et `#7A5A00` en clair, toujours visible.
 - **Arbre de tournoi** : traits de 2 px en `--color-line`, chemin du vainqueur en `--color-text`, ton pronostic marqué par la pupille sodium.
 
 ## Déclinaisons

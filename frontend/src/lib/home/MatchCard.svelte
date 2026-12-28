@@ -5,7 +5,8 @@
 
   let { match, compact = false }: { match: CardMatch; compact?: boolean } = $props();
 
-  const leader = $derived(match.teams.find((team) => team.crowd !== undefined));
+  // La barre part de la gauche : elle montre la part de la première équipe.
+  const firstCrowd = $derived(match.teams[0]?.crowd);
   const summary = $derived(
     match.teams
       .map((team) => (team.score === null ? team.name : `${team.name} ${team.score}`))
@@ -19,7 +20,8 @@
     {#if match.live}<span class="live">{compact ? 'Live' : 'En direct'}</span>{/if}
   </div>
 
-  {#each match.teams as team, index (team.name)}
+  <!-- Clé = position : deux équipes peuvent porter le même nom. -->
+  {#each match.teams as team, index (index)}
     <div class="team" class:pick={team.name === match.pick}>
       <span class="name">
         {team.name}
@@ -30,8 +32,8 @@
       {#if team.crowd !== undefined}<span class="crowd-pct mono">{team.crowd} %</span>{/if}
       <span class="score mono">{team.score ?? '–'}</span>
     </div>
-    {#if index === 0 && leader?.crowd !== undefined}
-      <div class="crowd" aria-hidden="true"><i style:width="{leader.crowd}%"></i></div>
+    {#if index === 0 && firstCrowd !== undefined}
+      <div class="crowd" aria-hidden="true"><i style:width="{firstCrowd}%"></i></div>
     {/if}
   {/each}
 

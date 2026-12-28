@@ -115,7 +115,7 @@ Environnement : Chromium 140 sous Linux (WSL), axe-core 4.14, site en développe
 
 Changements qui touchent l'accessibilité, vérifiés à la lecture :
 
-- **Focus** : contour sodium de 3 px, plus un liseré de la couleur du fond pour rester visible sur un aplat sodium.
+- **Focus** : contour de 3 px, sodium en thème sombre et plus foncé (`#7A5A00`) en thème clair, plus un liseré de la couleur du fond pour rester visible sur un aplat sodium.
 - **Boutons désactivés** : hachures (et non une simple opacité), en plus de l'attribut `disabled`.
 - **Liste des tournois** (accueil et `/tournois`) : chaque carte a un vrai titre qui porte le lien ; le filtre passe d'une liste déroulante à des boutons `aria-pressed` groupés (`role="group"`, « Afficher »).
 - **Pronostic d'un match** : les boutons radio restent de vrais `input type="radio"`, présentés en grandes tuiles (56 px de haut) ; la barre de répartition du public est décorative (`aria-hidden`), le pourcentage reste écrit.

@@ -19,6 +19,7 @@
   --color-accent: #ffc21a; /* jaune sodium : toujours en fond, texte --color-on-accent */
   --color-on-accent: #0f0f0d;
   --color-accent-text: #ffc21a; /* accent utilisé comme couleur de texte */
+  --color-focus: #ffc21a; /* contour du focus : 3:1 minimum sur le fond */
   --color-danger: #ff4f5e; /* erreurs et litiges, toujours avec une icône ou un texte */
 
   color-scheme: dark;
@@ -69,6 +70,7 @@
     --color-text: #0f0f0d;
     --color-text-muted: #5c5a52;
     --color-accent-text: #7a5a00; /* le sodium n'est pas lisible en texte sur fond clair */
+    --color-focus: #7a5a00;
     --color-danger: #b3261e;
     color-scheme: light;
   }
@@ -82,6 +84,7 @@
   --color-text: #0f0f0d;
   --color-text-muted: #5c5a52;
   --color-accent-text: #7a5a00;
+  --color-focus: #7a5a00;
   --color-danger: #b3261e;
   color-scheme: light;
 }
@@ -183,7 +186,7 @@ code {
 
 /* Focus toujours visible, contraste garanti sur les deux thèmes */
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--color-bg);
 }
