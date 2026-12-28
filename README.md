@@ -83,12 +83,11 @@ PickEm/
 
 ## Prérequis
 
-| Outil                         | Version                    | Utilité                 |
-| ----------------------------- | -------------------------- | ----------------------- |
-| [Node.js](https://nodejs.org) | 24 ou plus (voir `.nvmrc`) | Web et API              |
-| npm                           | fourni avec Node           | Gestion des dépendances |
-
-| [Java (JDK)](https://adoptium.net) | 25 ou plus | Émulateur Firestore (`npm run demo`) |
+| Outil                              | Version                    | Utilité                              |
+| ---------------------------------- | -------------------------- | ------------------------------------ |
+| [Node.js](https://nodejs.org)      | 24 ou plus (voir `.nvmrc`) | Web et API                           |
+| npm                                | fourni avec Node           | Gestion des dépendances              |
+| [Java (JDK)](https://adoptium.net) | 25 ou plus                 | Émulateur Firestore (`npm run demo`) |
 
 Aucun identifiant n'est nécessaire pour lancer la plateforme avec des tournois simulés.
 
