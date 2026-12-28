@@ -120,9 +120,9 @@ if (!existsSync('backend/node_modules') || !existsSync('frontend/node_modules'))
 }
 const java = spawnSync('java', ['-version'], { encoding: 'utf8' });
 const javaVersion = Number(java.stderr?.match(/version "(\d+)/)?.[1] ?? 0);
-if (javaVersion < 21) {
+if (javaVersion < 25) {
   fail(
-    `Java 21 ou plus est nécessaire à l'émulateur Firestore (${javaVersion ? `version ${javaVersion} trouvée` : 'introuvable'}).\n  Installez-le depuis https://adoptium.net, puis relancez : npm run demo`,
+    `Java 25 ou plus est nécessaire à l'émulateur Firestore (${javaVersion ? `version ${javaVersion} trouvée` : 'introuvable'}).\n  Installez-le depuis https://adoptium.net, puis relancez : npm run demo`,
   );
 }
 for (const port of [3000, 5173, 8080, 9099]) {

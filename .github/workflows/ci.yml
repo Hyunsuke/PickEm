@@ -77,8 +77,8 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #7.1.0
         with:
           node-version-file: .nvmrc
-      # Java 21 : nécessaire à l'émulateur Firestore, déjà installé sur les machines GitHub.
-      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV" && echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      # Java 25 : nécessaire à l'émulateur Firestore, déjà installé sur les machines GitHub.
+      - run: echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV" && echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"
       - run: npm run setup
       - run: npm run demo -- --audit
 
