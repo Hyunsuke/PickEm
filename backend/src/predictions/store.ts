@@ -3,17 +3,28 @@
 //
 // Stockage :
 // - predictions/{tournamentId}_{userId}_{matchId} : un pronostic (chacun lit les siens) ;
+// - predictions/{tournamentId}_{userId}_bracket_{phaseId} : l'arbre complet d'une phase ;
 // - tournaments/{id}/crowd/{matchId} : répartition du public sur un match (public) ;
 // - tournaments/{id}/live/standings : classement du tournoi, pronostics + Pick'em (public) ;
-// - leaderboard/general : classement général, tous tournois confondus (public) ;
+// - leaderboard/general et leaderboard/season_{saison} : tous tournois confondus (public) ;
 // - pointsHistory/{id} : points modifiés par une correction de score (chacun lit les siennes).
 
 import { db } from '../firebase.js';
-import { chunkedBatch, loadTournament, tournamentRef } from '../tournaments/store.js';
+import {
+  chunkedBatch,
+  loadTournament,
+  tournamentRef,
+  type LoadedTournament,
+} from '../tournaments/store.js';
+import { oneAtATime } from '../oneAtATime.js';
+import { publicName } from '../users/publicName.js';
 import { toDate } from '../validation.js';
+import { awardBadges, BADGES, type BadgeId } from './badges.js';
 import { crowdSplit } from './crowd.js';
+import { modeOf } from './modes.js';
 import { DEFAULT_RULES } from './rules.js';
-import { scoreAll } from './scoring.js';
+import { scoreAll, scoreBracketPick, type ScoringContext } from './scoring.js';
+import { seasonOf } from './seasons.js';
 import { rankRows, type StandingRow } from './standings.js';
 import type {
   ExactScore,
@@ -57,6 +68,135 @@ export const toMatchResult = (match: Record<string, unknown> & { id: string }): 
   winnerId: (match.winnerId as string | null) ?? null,
   forfeit: !!match.forfeit,
 });
+
+// ---------- Arbres complets ----------
+
+interface BracketDoc {
+  id: string;
+  userId: string;
+  phaseId: string;
+  picks: Record<string, string>;
+  /** pending tant que la phase n'est pas finie : les points en direct sont dans le classement. */
+  outcome: 'pending' | 'scored';
+  points: number;
+  correct: number;
+  wrong: number;
+}
+
+const bracketRef = (tournamentId: string, userId: string, phaseId: string) =>
+  db.collection('predictions').doc(`${tournamentId}_${userId}_bracket_${phaseId}`);
+
+// Un arbre ne change plus après le début de sa phase. On garde donc ceux d'un tournoi en mémoire :
+// sinon chaque résultat relirait l'arbre de tous les spectateurs (quota Firestore).
+const bracketCache = new Map<string, Promise<BracketDoc[]>>();
+
+function loadBrackets(tournamentId: string): Promise<BracketDoc[]> {
+  const cached = bracketCache.get(tournamentId);
+  if (cached) return cached;
+  const loading = db
+    .collection('predictions')
+    .where('tournamentId', '==', tournamentId)
+    .where('kind', '==', 'bracket')
+    .get()
+    .then((s) => s.docs.map((doc) => ({ ...(doc.data() as BracketDoc), id: doc.id })));
+  bracketCache.set(tournamentId, loading);
+  loading.catch(() => bracketCache.delete(tournamentId));
+  return loading;
+}
+
+export async function saveBracket(
+  tournamentId: string,
+  userId: string,
+  phaseId: string,
+  picks: Record<string, string>,
+) {
+  await bracketRef(tournamentId, userId, phaseId).set({
+    tournamentId,
+    userId,
+    kind: 'bracket',
+    phaseId,
+    picks,
+    updatedAt: new Date(),
+    outcome: 'pending',
+    points: 0,
+    correct: 0,
+    wrong: 0,
+  });
+  bracketCache.delete(tournamentId);
+}
+
+/** Match tel qu'il était à la dernière notation, relu dans sa signature. */
+function fromSignature(id: string, phaseId: string, signature: string) {
+  const [status, winnerId, forfeit, slots, round, , rules] = JSON.parse(signature);
+  const match: MatchResult = {
+    id,
+    phaseId,
+    status,
+    winnerId,
+    forfeit,
+    slots,
+    round,
+    startAt: null,
+  };
+  return { match, rules: rules as ScoringRules };
+}
+
+/**
+ * Note les arbres complets. Tout est recalculé à chaque fois (rien à relire, voir bracketCache) ;
+ * un arbre n'est réécrit qu'à la fin de sa phase, ou si une correction change ensuite ses points.
+ */
+async function scoreBrackets(
+  tournamentId: string,
+  brackets: BracketDoc[],
+  ctx: ScoringContext,
+  scored: Record<string, string>,
+  changed: string[],
+) {
+  const totals: Totals = {};
+  const perfect = new Set<string>();
+  const batch = chunkedBatch();
+  for (const bracket of brackets) {
+    let [points, correct, wrong, pending] = [0, 0, 0, 0];
+    for (const [matchId, winnerId] of Object.entries(bracket.picks)) {
+      const pick = scoreBracketPick(matchId, winnerId, ctx);
+      points += pick.points;
+      if (pick.outcome === 'correct') correct++;
+      if (pick.outcome === 'wrong') wrong++;
+      if (pick.outcome === 'pending') pending++;
+      adjust(totals, bracket.userId, pick, 1);
+
+      // Match déjà noté, dont les points changent : correction de score.
+      const signature = changed.includes(matchId) ? scored[matchId] : undefined;
+      if (!signature) continue;
+      const { match, rules } = fromSignature(matchId, bracket.phaseId, signature);
+      if (match.status !== 'finished') continue;
+      const matches = new Map([[matchId, match]]);
+      const before = scoreBracketPick(matchId, winnerId, { ...ctx, matches, rules }).points;
+      if (before === pick.points) continue;
+      batch.set(db.collection('pointsHistory').doc(), {
+        userId: bracket.userId,
+        tournamentId,
+        predictionId: bracket.id,
+        matchId,
+        before,
+        after: pick.points,
+        reason: 'Résultat du match corrigé',
+        at: new Date(),
+      });
+    }
+    const outcome = pending === 0 ? 'scored' : 'pending';
+    if (outcome === 'scored' && wrong === 0 && correct > 0) perfect.add(bracket.userId);
+    const next = { outcome, points, correct, wrong } as const;
+    const written = bracket.outcome === 'scored' || outcome === 'scored';
+    const { outcome: o, points: p, correct: c, wrong: w } = bracket;
+    if (written && !same({ outcome: o, points: p, correct: c, wrong: w }, next)) {
+      batch.set(bracketRef(tournamentId, bracket.userId, bracket.phaseId), next, { merge: true });
+      Object.assign(bracket, next); // la copie en mémoire reste à jour
+    }
+  }
+  await batch.commit();
+  return { totals, perfect };
+}
 
 // ---------- Répartition du public ----------
 
@@ -102,17 +242,9 @@ export async function flushCrowd() {
 
 // ---------- Points, historique et classements ----------
 
-/** Pseudos publics de ces comptes (jamais l'e-mail). */
-async function displayNames(userIds: string[]) {
-  // Lectures en parallèle : une vingtaine de profils au plus.
-  const profiles = await Promise.all(userIds.map((uid) => db.collection('users').doc(uid).get()));
-  return new Map(
-    userIds.map((uid, i) => [
-      uid,
-      String(profiles[i]!.data()?.displayName ?? `Joueur ${uid.slice(0, 6)}`),
-    ]),
-  );
-}
+/** Pseudos publics de ces comptes, lus en parallèle (une vingtaine au plus). */
+const displayNames = async (userIds: string[]) =>
+  new Map(await Promise.all(userIds.map(async (uid) => [uid, await publicName(uid)] as const)));
 
 type Totals = Record<string, Omit<StandingRow, 'rank' | 'userId'>>;
 
@@ -128,6 +260,15 @@ function adjust(
   if (result.outcome === 'correct') row.correct += sign;
   if (result.outcome === 'wrong') row.wrong += sign;
   if (result.exact) row.exact += sign;
+}
+
+/** Ajoute des totaux déjà calculés (autre source de points, autre tournoi). */
+function addTotals(totals: Totals, userId: string, row: Totals[string]) {
+  const sum = (totals[userId] ??= { points: 0, correct: 0, exact: 0, wrong: 0 });
+  sum.points += row.points;
+  sum.correct += row.correct;
+  sum.exact += row.exact;
+  sum.wrong += row.wrong;
 }
 
 /** Totaux des Pick'em d'un tournoi (ils ne rapportent des points qu'une fois le tournoi terminé). */
@@ -188,6 +329,7 @@ export async function resolvePredictions(tournamentId: string) {
     predictionTotals?: Totals;
     pickemTotals?: Totals;
     totals?: Totals;
+    badges?: Record<string, BadgeId[]>;
   };
   const scored = previous.scored ?? {};
   const rules = rulesOf(tournament.data as { scoring?: ScoringRules });
@@ -263,77 +405,174 @@ export async function resolvePredictions(tournamentId: string) {
   });
   await batch.commit();
 
-  const pickems = tournament.data.status === 'finished' ? await pickemTotals(tournamentId) : {};
-  await refreshStandings(tournamentId, previous, {
-    scored: signatures,
-    predictionTotals,
-    pickemTotals: pickems,
-  });
+  const withBrackets = tournament.phases.some(
+    (phase) => modeOf(tournament.data.predictions, phase) !== 'match',
+  );
+  const brackets = await scoreBrackets(
+    tournamentId,
+    withBrackets ? await loadBrackets(tournamentId) : [],
+    { matches, phaseFormats, rules },
+    scored,
+    changed,
+  );
+
+  const finished = tournament.data.status === 'finished';
+  if (finished) bracketCache.delete(tournamentId); // plus de résultat attendu : mémoire libérée
+  const pickems = finished ? await pickemTotals(tournamentId) : {};
+  await refreshStandings(
+    tournamentId,
+    previous,
+    {
+      scored: signatures,
+      predictionTotals,
+      bracketTotals: brackets.totals,
+      pickemTotals: pickems,
+    },
+    // Les badges s'attribuent à la fin du tournoi.
+    async (rows) =>
+      finished
+        ? awardBadges({
+            rows,
+            outcomes: await outcomesInOrder(tournament),
+            perfectBrackets: brackets.perfect,
+          })
+        : {},
+  );
+}
+
+/** Résultats des pronostics de chaque spectateur, dans l'ordre où les matchs se sont joués. */
+async function outcomesInOrder(tournament: LoadedTournament) {
+  const phaseOrder = new Map(tournament.phases.map((phase) => [phase.id, phase.order]));
+  const playedAt = (match: Record<string, unknown>) =>
+    +(toDate(match.resultAt) ?? toDate(match.startAt) ?? 0);
+  const order = new Map(
+    [...(tournament.matches as unknown as (Record<string, unknown> & { id: string })[])]
+      .sort(
+        (a, b) =>
+          playedAt(a) - playedAt(b) ||
+          (phaseOrder.get(String(a.phaseId)) ?? 0) - (phaseOrder.get(String(b.phaseId)) ?? 0) ||
+          Math.abs(Number(a.round)) - Math.abs(Number(b.round)) ||
+          a.id.localeCompare(b.id),
+      )
+      .map((match, index) => [match.id, index]),
+  );
+  const snapshot = await db
+    .collection('predictions')
+    .where('tournamentId', '==', tournament.id)
+    .where('kind', '==', 'match')
+    .get();
+  const outcomes = new Map<string, Outcome[]>();
+  const predictions = snapshot.docs.map((doc) => doc.data() as PredictionDoc);
+  predictions.sort((a, b) => (order.get(a.matchId) ?? 0) - (order.get(b.matchId) ?? 0));
+  for (const { userId, outcome } of predictions) {
+    outcomes.set(userId, [...(outcomes.get(userId) ?? []), outcome]);
+  }
+  return outcomes;
 }
 
 /** Classement du tournoi (pronostics + Pick'em), puis classement général s'il a changé. */
 async function refreshStandings(
   tournamentId: string,
-  previous: { scored?: Record<string, string>; totals?: Totals },
-  next: { scored: Record<string, string>; predictionTotals: Totals; pickemTotals: Totals },
+  previous: {
+    scored?: Record<string, string>;
+    totals?: Totals;
+    badges?: Record<string, BadgeId[]>;
+  },
+  next: {
+    scored: Record<string, string>;
+    predictionTotals: Totals;
+    bracketTotals: Totals;
+    pickemTotals: Totals;
+  },
+  badgesOf: (rows: StandingRow[]) => Promise<Record<string, BadgeId[]>>,
 ) {
-  const totals: Totals = structuredClone(next.predictionTotals);
-  for (const [userId, row] of Object.entries(next.pickemTotals)) {
-    adjust(totals, userId, { points: row.points }, 1);
-    totals[userId]!.correct += row.correct;
-    totals[userId]!.wrong += row.wrong;
+  const totals: Totals = {};
+  for (const part of [next.predictionTotals, next.bracketTotals, next.pickemTotals]) {
+    for (const [userId, row] of Object.entries(part)) addTotals(totals, userId, row);
   }
   const rows = rankRows(Object.entries(totals).map(([userId, row]) => ({ userId, ...row })));
   const totalsChanged = !same(previous.totals ?? {}, totals);
   // Rien à écrire si rien n'a changé, ou si personne n'a encore pronostiqué.
-  if (!totalsChanged && same(previous.scored ?? {}, next.scored)) return;
+  // (`badges` absent : classement écrit avant l'arrivée des badges, à compléter.)
+  if (!totalsChanged && previous.badges && same(previous.scored ?? {}, next.scored)) return;
   if (!previous.totals && rows.length === 0) return;
 
+  const badges = await badgesOf(rows);
   const names = await displayNames(rows.slice(0, TOP).map((r) => r.userId));
   await standingsRef(tournamentId).set({
     rows: rows.slice(0, TOP).map((r) => ({ ...r, name: names.get(r.userId)! })),
     totals,
+    badges,
     ...next,
     players: rows.length,
     updatedAt: new Date(),
   });
-  if (totalsChanged) await refreshGeneral();
+  if (totalsChanged || !same(previous.badges, badges)) await refreshGeneral();
 }
 
-/** Classement général : somme des points de chaque utilisateur sur tous les tournois. */
-export async function refreshGeneral() {
+/**
+ * Classement général et classements par saison : somme des points de chaque utilisateur.
+ * `totals` et `badges` couvrent tout le monde : un groupe d'amis en tire son propre classement.
+ */
+export const refreshGeneral = () => oneAtATime('leaderboard', computeLeaderboards);
+
+async function computeLeaderboards() {
   const tournaments = await db.collection('tournaments').get();
   // Les modèles et les tournois pas encore commencés n'ont pas de points : on ne les lit pas.
   const scored = tournaments.docs.filter(
     (t) => !t.data().isTemplate && t.data().status !== 'upcoming',
   );
-  const all = await Promise.all(
-    scored.map((t) => tournamentRef(t.id).collection('live').doc('standings').get()),
-  );
-  const sums = new Map<string, Omit<StandingRow, 'rank'>>();
-  for (const standings of all) {
-    const totals = (standings.data()?.totals ?? {}) as Record<
-      string,
-      Omit<StandingRow, 'rank' | 'userId'>
-    >;
-    for (const [userId, row] of Object.entries(totals)) {
-      const sum = sums.get(userId) ?? { userId, points: 0, correct: 0, exact: 0, wrong: 0 };
-      sum.points += row.points;
-      sum.correct += row.correct;
-      sum.exact += row.exact;
-      sum.wrong += row.wrong;
-      sums.set(userId, sum);
+  const all = await Promise.all(scored.map((t) => standingsRef(t.id).get()));
+
+  type Badges = Record<string, Partial<Record<BadgeId, number>>>;
+  const boards = new Map<string, { totals: Totals; badges: Badges }>([
+    ['general', { totals: {}, badges: {} }],
+  ]);
+  const seasons = new Set<string>();
+  scored.forEach((tournament, index) => {
+    const data = all[index]!.data();
+    if (!data) return;
+    const ids = ['general'];
+    const season = seasonOf(toDate(tournament.data().startAt));
+    if (season) {
+      seasons.add(season);
+      ids.push(`season_${season}`);
     }
+    for (const id of ids) {
+      const board = boards.get(id) ?? { totals: {}, badges: {} };
+      boards.set(id, board);
+      for (const [userId, row] of Object.entries((data.totals ?? {}) as Totals)) {
+        addTotals(board.totals, userId, row);
+      }
+      for (const [userId, earned] of Object.entries(
+        (data.badges ?? {}) as Record<string, BadgeId[]>,
+      )) {
+        const counts = (board.badges[userId] ??= {});
+        for (const badge of earned) counts[badge] = (counts[badge] ?? 0) + 1;
+      }
+    }
+  });
+
+  for (const [id, { totals, badges }] of boards) {
+    // Même tri et mêmes égalités que le classement d'un tournoi.
+    const rows = rankRows(Object.entries(totals).map(([userId, row]) => ({ userId, ...row })));
+    const top = rows.slice(0, TOP);
+    const names = await displayNames(top.map((r) => r.userId));
+    await db
+      .collection('leaderboard')
+      .doc(id)
+      .set({
+        rows: top.map((r) => ({
+          ...r,
+          name: names.get(r.userId)!,
+          // Titre affiché à côté du pseudo : le badge le plus prestigieux.
+          title: BADGES.find((badge) => badges[r.userId]?.[badge]) ?? null,
+        })),
+        totals,
+        badges,
+        players: rows.length,
+        ...(id === 'general' ? { seasons: [...seasons].sort().reverse() } : {}),
+        updatedAt: new Date(),
+      });
   }
-  // Même tri et mêmes égalités que le classement d'un tournoi.
-  const rows = rankRows([...sums.values()]).slice(0, TOP);
-  const names = await displayNames(rows.map((r) => r.userId));
-  await db
-    .collection('leaderboard')
-    .doc('general')
-    .set({
-      rows: rows.map((r) => ({ ...r, name: names.get(r.userId)! })),
-      players: sums.size,
-      updatedAt: new Date(),
-    });
 }

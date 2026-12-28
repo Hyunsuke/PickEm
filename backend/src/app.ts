@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import { HttpError } from './errors.js';
 import { gamesRouter } from './games/routes.js';
+import { groupsRouter } from './groups/routes.js';
 import { importsRouter } from './imports/routes.js';
 import { pickemsRouter } from './pickems/routes.js';
 import { predictionsRouter } from './predictions/routes.js';
@@ -23,6 +24,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/imports', importsRouter);
 app.use('/games', gamesRouter);
+app.use('/groups', groupsRouter);
 app.use('/tournaments/:tournamentId/pickems', pickemsRouter);
 app.use('/tournaments/:tournamentId/predictions', predictionsRouter);
 app.use('/tournaments', tournamentsRouter);
