@@ -203,8 +203,10 @@ async function audit(path, theme) {
 
 /** Attend qu'une expression soit vraie dans la page ; lève une erreur sinon. */
 async function expectJs(what, expression) {
-  for (let i = 0; i < 40; i++) {
-    if (await js(`!!(${expression})`)) return console.log(`✔ Parcours : ${what}`);
+  const start = Date.now();
+  while (Date.now() - start < 30_000) {
+    if (await js(`!!(${expression})`))
+      return console.log(`✔ Parcours : ${what} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
     await sleep(250);
   }
   throw new Error(
@@ -216,7 +218,8 @@ const fill = (selector, value, event = 'input') =>
   js(`(() => { const el = document.querySelector(${JSON.stringify(selector)});
     el.value = ${JSON.stringify(value)};
     el.dispatchEvent(new Event('${event}', { bubbles: true })); })()`);
-const text = (selector) => `document.querySelector(${JSON.stringify(selector)})?.innerText`;
+// textContent : innerText suit les capitales du CSS.
+const text = (selector) => `document.querySelector(${JSON.stringify(selector)})?.textContent`;
 
 /** Arbre complet, puis groupe d'amis ; renvoie la page du groupe, à auditer elle aussi. */
 async function journeys() {

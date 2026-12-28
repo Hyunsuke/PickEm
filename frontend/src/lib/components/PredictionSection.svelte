@@ -246,6 +246,9 @@
     font: 800 var(--text-lg) / 1.2 var(--font-display);
     text-transform: uppercase;
   }
+  .prediction button[type='submit'] {
+    margin-top: var(--space-4);
+  }
   .crowd {
     display: flex;
     height: 8px;
