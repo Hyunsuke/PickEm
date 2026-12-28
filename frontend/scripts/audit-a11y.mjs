@@ -68,6 +68,9 @@ const chrome = spawn(CHROME, [
   '--headless=new',
   '--no-first-run',
   '--disable-gpu',
+  // Sinon Chrome garde les pages quittées avec leur connexion à l'émulateur (6 au plus en HTTP/1.1) :
+  // la page suivante attend jusqu'à 30 s ses données.
+  '--disable-features=BackForwardCache',
   `--remote-debugging-port=${port}`,
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'audit-'))}`,
   'about:blank',

@@ -26,7 +26,7 @@
   <p>
     Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
     formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 28 décembre 2026,
-    après l’application de la charte graphique, l’audit automatique a été refait sur 32 pages
+    après l’application de la charte graphique, l’audit automatique a été refait sur 37 pages
     (publiques, connectées et d’administration), en thème sombre et en thème clair :
   </p>
   <ul>

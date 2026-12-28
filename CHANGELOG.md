@@ -17,6 +17,10 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 - ESLint sur tout le dépôt, dans le hook pre-commit et la CI (#110).
 - Limite de 300 requêtes par minute et par compte, en-têtes de sécurité sur l'API et le site (#111).
 - Audit d'accessibilité : deux thèmes, pages connectées et d'administration, contraste du focus (#112).
+- Pronostics en arbre complet, et choix du mode (match par match, arbre complet ou les deux) par tournoi ou par phase (#115).
+- Groupes d'amis privés : lien d'invitation, classement du groupe, pronostics des amis visibles une fois verrouillés (#116).
+- Page Classements : général et par saison ; badges et titres (#117).
+- Simulateur : tournois par équipes et arbres complets (`--team-size`, `--mode`), 4e tournoi de démo (#118).
 
 ### Modifié
 
@@ -31,6 +35,7 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 ### Documentation
 
 - Captures des pages principales dans le README (#100).
+- Temps réel : du résultat à l'écran, classements, dashboard, coupures, limites ; guide des groupes d'amis (#119).
 - Usage de l'IA déclaré pour les visuels et le simulateur (#113).
 
 ## [0.1.0] — 2026-12-19

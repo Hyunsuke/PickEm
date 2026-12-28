@@ -9,7 +9,18 @@ Ce document décrit le **moteur de points** (`backend/src/predictions/`) : comme
 | **Match par match** | Le vainqueur d'un match, et en option le score exact (ex. 3-1)         | Au début du match                     |
 | **Arbre complet**   | Un vainqueur pour **chaque** match d'une phase, avant qu'elle commence | Au début du premier match de la phase |
 
-L'administrateur choisit le mode par tournoi ou par phase : match par match, arbre complet, ou les deux.
+L'administrateur choisit le mode par tournoi ou par phase : match par match, arbre complet, ou les deux (`modes.ts`).
+
+- Réglage dans le champ `predictions` du tournoi : `{ mode, phases: { [phaseId]: mode } }`. Sans réglage : match par match.
+- L'arbre complet n'existe qu'en **élimination simple ou double**. Une autre phase reste toujours match par match.
+- Le mode se fige **au lancement** : le changer ensuite annulerait des pronostics déjà faits. En mode arbre seul, les matchs reçoivent alors `bracketOnly: true`, ce qui évite de relire le tournoi à chaque vote.
+- Les tournois importés de start.gg restent match par match : les liens entre leurs matchs ne sont pas importés.
+
+## Arbre complet (`bracket.ts`)
+
+Le spectateur choisit un vainqueur pour **chaque** match de la phase. `walkBracket` déroule l'arbre avec ses choix : les exempts avancent seuls, et un choix devenu impossible (l'affiche a changé) est ignoré. L'API refuse l'arbre s'il manque un vainqueur. Le site fait le même calcul (`frontend/src/lib/fullBracket.ts`) pour proposer les bons noms à chaque tour.
+
+Chaque bon vainqueur rapporte `bracketPoints × multiplicateur du tour`, même si l'adversaire réel n'est pas celui prévu.
 
 ## Verrouillage (`lock.ts`)
 
@@ -67,14 +78,37 @@ classements = computeStandings(nouveaux)
 
 `diffResults` renvoie `{ predictionId, userId, before, after }` pour chaque pronostic dont les points ont changé. Ces lignes sont enregistrées dans l'historique des points : on garde la trace de chaque recalcul, comme le demande le sujet.
 
-Ce recalcul sera appelé par la fonction commune `onResultsChanged(tournamentId)` (voir `architecture.md`), après l'avancée de l'arbre.
+Ce recalcul est appelé par la fonction commune `onResultsChanged(tournamentId)` (voir [architecture.md](architecture.md#chaîne-de-traitement-dun-résultat)), après l'avancée de l'arbre.
 
 ## Classements (`standings.ts`)
 
 - Tri : **points**, puis **scores exacts**, puis **bons vainqueurs**.
 - Égalité parfaite = même rang, et le rang suivant est sauté (1, 1, 3).
-- `computeStandings(résultats, membres)` donne le classement d'un **groupe d'amis** : même calcul, limité aux membres. Un membre sans pronostic apparaît avec 0 point.
-- Classement par tournoi = les résultats d'un tournoi. Par saison ou général = les résultats de tous les tournois concernés, additionnés par la même fonction.
+- Classement **par tournoi** : les résultats d'un tournoi. **Général** et **par saison** : la somme des tournois concernés.
+- **Saison** (`seasons.ts`) : de septembre à août, d'après la date de début du tournoi (en heure UTC).
+- **Groupe d'amis** : les mêmes totaux, limités aux membres (`groupRows` dans `frontend/src/lib/groups.ts`). Un membre sans pronostic apparaît avec 0 point.
+
+## Badges et titres (`badges.ts`)
+
+Gagnés quand un tournoi se termine, et recalculés si un score est corrigé ensuite. Du plus au moins prestigieux :
+
+| Badge                  | Condition                                                      |
+| ---------------------- | -------------------------------------------------------------- |
+| Oracle                 | Un arbre complet pronostiqué sans aucune erreur                |
+| Meilleur pronostiqueur | Premier du classement d'un tournoi (au moins 3 pronostiqueurs) |
+| Inarrêtable            | 10 bons pronostics d'affilée                                   |
+| Sur le podium          | 2e ou 3e du classement d'un tournoi                            |
+| En série               | 5 bons pronostics d'affilée                                    |
+| Œil de lynx            | 3 scores exacts dans le même tournoi                           |
+
+Le badge le plus prestigieux d'un joueur devient son **titre**, affiché à côté de son pseudo.
+
+## Groupes d'amis (`backend/src/groups/`)
+
+- Un groupe est **privé** : seuls ses membres le lisent. On le rejoint avec un lien d'invitation (`groupInvites/{code}`, jamais lisible par les clients).
+- 50 membres par groupe et 20 groupes par personne au plus.
+- Retirer un membre change le lien, sinon il pourrait revenir. Si le propriétaire part, un autre membre le remplace ; au départ du dernier, le groupe est supprimé.
+- **Pronostics des amis** : `GET /groups/:id/predictions/:tournamentId` ne renvoie que ceux des matchs verrouillés (et les arbres des phases verrouillées), avec l'horloge du serveur.
 
 ## Répartition du public (`crowd.ts`)
 
@@ -87,19 +121,23 @@ Le moteur ci-dessus est branché sur Firestore et l'API. Détail des champs dans
 | Données                                      | Où                                                                                           | Lecture client                                                                                                                                                   |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pronostic                                    | `predictions/{tournamentId}_{userId}_{matchId}`                                              | Ses propres pronostics uniquement. Hors de `tournaments/{id}`, car tout ce qui est dessous est public : les pronostics des autres restent cachés avant le match. |
+| Arbre complet                                | `predictions/{tournamentId}_{userId}_bracket_{phaseId}`                                      | Le sien uniquement                                                                                                                                               |
+| Groupe d'amis                                | `groups/{id}`                                                                                | Ses membres                                                                                                                                                      |
 | Répartition du public                        | `tournaments/{id}/crowd/{matchId}`                                                           | Publique                                                                                                                                                         |
 | Classement du tournoi (pronostics + Pick'em) | `tournaments/{id}/live/standings` : top 20 avec pseudos, et `totals` de chaque pronostiqueur | Public                                                                                                                                                           |
-| Classement général                           | `leaderboard/general` : top 20                                                               | Public                                                                                                                                                           |
+| Classements général et par saison            | `leaderboard/general`, `leaderboard/season_{saison}` : top 20 et `totals`                    | Public                                                                                                                                                           |
 | Historique des points                        | `pointsHistory/{id}`                                                                         | Ses propres lignes                                                                                                                                               |
 | Barème                                       | champ `scoring` du tournoi                                                                   | Public                                                                                                                                                           |
 
 - **Pronostiquer** : `PUT /tournaments/:id/predictions/:matchId { winnerId, score? }`, tout utilisateur connecté. `isMatchLocked(match, new Date())` est appelé avec l'horloge du serveur. Seul le match concerné est lu, pour tenir des milliers de votes simultanés.
+- **Arbre complet** : `PUT /tournaments/:id/predictions/brackets/:phaseId { picks }`, refusé dès que la phase est verrouillée. Les arbres sont gardés en mémoire (`bracketCache`), car ils ne changent plus une fois la phase commencée.
+- **Mode** : `PUT /tournaments/:id/predictions/modes { mode, phases }` (admin), avant le lancement.
 - **Répartition du public** : recalculée au plus une fois par seconde et par match (`scheduleCrowd`), pas à chaque vote.
 - **Barème** : `PUT /tournaments/:id/predictions/scoring` (admin), vérifié par `validateRules`. Les points déjà gagnés sont recalculés par `onResultsChanged`, dans la même file que les résultats (deux recalculs en même temps fausseraient les totaux mis à jour par différence).
 - **Points et classements** : `resolvePredictions(tournamentId)` est l'étape 3 de `onResultsChanged`. Elle note avec `scoreAll` les pronostics **des matchs qui ont changé** (signature du match : statut, vainqueur, scores, barème), met à jour les totaux par différence, n'écrit que les pronostics qui changent, ajoute une ligne à `pointsHistory` quand un pronostic **déjà noté** change de points (correction de score), puis calcule le classement du tournoi avec `rankRows` (pronostics + réponses aux Pick'em, relues seulement quand le tournoi est terminé), et le classement général avec `rankRows` (somme des `totals` de tous les tournois).
 - **Coût** : un résultat ne relit que les pronostics du match concerné (et des matchs que la correction a modifiés), le tournoi et son classement. Avant cette optimisation, chaque résultat relisait tous les pronostics et réponses : environ 20 000 lectures pour un tournoi de démo de 32 matchs, soit une bonne partie du quota gratuit quotidien. Voir [tests-de-charge.md](tests-de-charge.md).
 
-## Pas encore fait
+## Limites
 
-- Mode **arbre complet** : le moteur le gère (`BracketPrediction`, `isPhaseLocked`), mais il n'y a ni route ni page. Le choix du mode par l'admin viendra avec.
-- **Groupes d'amis** et leur classement (`computeStandings(résultats, membres)` est prêt), **pronostics des amis visibles après le verrouillage**, classement **par saison**, **badges et titres**.
+- Pas d'arbre complet sur un tournoi importé (voir plus haut).
+- Taille des documents de classement au-delà d'environ 1 000 pronostiqueurs : voir [temps-reel.md](temps-reel.md#délais-et-limites).

@@ -3,7 +3,9 @@ import {
   createPlayer,
   createRandom,
   fakeName,
+  fakeTeamName,
   guessAnswer,
+  guessBracket,
   guessWinner,
   playDuel,
   playFfa,
@@ -31,12 +33,40 @@ describe('hasard reproductible', () => {
   });
 });
 
+describe('arbre complet simulé', () => {
+  const duel = (id: string, round: number, slots: (string | { from: string })[]) => ({
+    id,
+    round,
+    slots: slots.map((slot) =>
+      typeof slot === 'string'
+        ? { participantId: slot }
+        : { participantId: null, source: { type: 'winner', matchId: slot.from } },
+    ),
+  });
+  const matches = [
+    duel('d1', 1, ['a', 'b']),
+    duel('d2', 1, ['c', 'd']),
+    duel('f', 2, [{ from: 'd1' }, { from: 'd2' }]),
+  ];
+  const players = new Map(['a', 'b', 'c', 'd'].map((id) => [id, player(id, 1500)]));
+
+  it('choisit un vainqueur possible pour chaque match', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const picks = guessBracket(createRandom(seed), matches, players);
+      expect(['a', 'b']).toContain(picks.d1);
+      expect(['c', 'd']).toContain(picks.d2);
+      expect([picks.d1, picks.d2]).toContain(picks.f);
+    }
+  });
+});
+
 describe('joueurs fictifs', () => {
   it('pseudos inventés, différents et stables', () => {
     const names = Array.from({ length: 100 }, (_, i) => fakeName(i));
     expect(new Set(names).size).toBe(100);
     expect(fakeName(0)).toBe('RenardRapide1');
     expect(names.join(' ')).not.toContain('@');
+    expect(fakeTeamName(0)).toBe('Team RenardRapide1');
   });
 
   it('niveaux répartis autour de 1500, deux personnages favoris', () => {

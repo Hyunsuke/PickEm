@@ -143,6 +143,8 @@ Environnement : Google Chrome sous Linux (GitHub Actions), axe-core 4.14, démo 
 
 **32 pages sur 32 sans problème, dans les deux thèmes** (axe, clavier, zoom 200 %), 1 086 éléments atteints au clavier : 16 pages publiques, 6 pages de compte et d'administration générale, 4 pages de tournoi en tant qu'utilisateur connecté, 6 pages d'administration d'un tournoi.
 
+Refait le même jour avec les pages ajoutées depuis (arbre complet, classements, groupes d'amis) : **37 pages sur 37 sans problème**, 1 350 éléments atteints au clavier. La CI joue aussi ces parcours dans Chrome : remplir un arbre, créer un groupe, inviter, voir les pronostics verrouillés d'un ami.
+
 Pour s'assurer que le script détecte bien les défauts, l'ancien contour jaune et un champ sans libellé ont été remis dans une copie : les deux ont été signalés.
 
 ### Limites
