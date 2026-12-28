@@ -35,6 +35,7 @@ const publicPages = [
   '/tournois',
   '/connexion',
   '/inscription',
+  '/classements',
   '/accessibilite',
   '/maquette/accueil',
   ...tournaments.flatMap((id) => [`/tournois/${id}`, `/dashboard/${id}`]),
@@ -46,6 +47,7 @@ const adminPages = [
   '/admin/imports',
   '/profil',
   '/notifications',
+  '/groupes',
   // Connecté : formulaires de pronostic et de Pick'em (s'il reste des matchs ou des questions ouverts).
   ...tournaments.slice(0, 2).flatMap((id) => [`/tournois/${id}`, `/dashboard/${id}`]),
   ...tournaments
@@ -196,6 +198,96 @@ async function audit(path, theme) {
   };
 }
 
+// ---------- Parcours (démo locale seulement) ----------
+// Joués comme un utilisateur, avec les vraies règles Firestore (celles de l'émulateur).
+
+/** Attend qu'une expression soit vraie dans la page ; lève une erreur sinon. */
+async function expectJs(what, expression) {
+  for (let i = 0; i < 40; i++) {
+    if (await js(`!!(${expression})`)) return console.log(`✔ Parcours : ${what}`);
+    await sleep(250);
+  }
+  throw new Error(
+    `Parcours : ${what} (échec)\n${await js('document.querySelector("main").innerText')}`,
+  );
+}
+const click = (selector) => js(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const fill = (selector, value, event = 'input') =>
+  js(`(() => { const el = document.querySelector(${JSON.stringify(selector)});
+    el.value = ${JSON.stringify(value)};
+    el.dispatchEvent(new Event('${event}', { bubbles: true })); })()`);
+const text = (selector) => `document.querySelector(${JSON.stringify(selector)})?.innerText`;
+
+/** Arbre complet, puis groupe d'amis ; renvoie la page du groupe, à auditer elle aussi. */
+async function journeys() {
+  const [open] = tournaments;
+  const finished = tournaments.at(-1);
+
+  await go(`/tournois/${open}`);
+  await expectJs('l’arbre complet est ouvert', `document.querySelector('#arbre-complet form')`);
+  // Le premier participant gagne à chaque match : chaque choix remplit le tour suivant.
+  const next = `[...document.querySelectorAll('#arbre-complet [role=radiogroup]')]
+    .find((group) => !group.querySelector(':checked'))?.querySelector('input')`;
+  for (let i = 0; i < 60 && (await js(`!!${next}`)); i++) {
+    await js(`${next}.click()`);
+    await sleep(50);
+  }
+  await click('#arbre-complet button[type=submit]');
+  await expectJs(
+    'l’arbre est enregistré',
+    `${text('#arbre-complet')}.includes('Arbre enregistré')`,
+  );
+
+  await go('/groupes');
+  await fill('#group-name', 'Les amis de la démo');
+  await click('form button[type=submit]');
+  await expectJs('le groupe est créé', `/^\\/groupes\\/\\w{10,}$/.test(location.pathname)`);
+  const path = await js('location.pathname');
+  await js(
+    `[...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes('inviter')).click()`,
+  );
+  await expectJs('le lien d’invitation s’affiche', `document.querySelector('#invite-url')`);
+  const code = new URL(await js(`document.querySelector('#invite-url').value`)).searchParams.get(
+    'code',
+  );
+
+  // Un spectateur simulé rejoint le groupe (l'émulateur accepte un jeton non signé).
+  const signedIn = await fetch(
+    `http://${process.env.AUDIT_AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=demo`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: JSON.stringify({ uid: 'sim-spectator-0001' }),
+        returnSecureToken: true,
+      }),
+    },
+  ).then((res) => res.json());
+  const joined = await fetch(`${process.env.AUDIT_API}/groups/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signedIn.idToken}` },
+    body: JSON.stringify({ code }),
+  });
+  if (!joined.ok) throw new Error(`Parcours : rejoindre le groupe → ${await joined.text()}`);
+  await expectJs(
+    'le nouveau membre apparaît en direct',
+    `${text('main')}.includes('2 pronostiqueurs')`,
+  );
+
+  const friends = 'section[aria-labelledby=friends-title]';
+  await fill('#period', finished, 'change');
+  await expectJs(
+    'les pronostics verrouillés d’un ami sont visibles',
+    `document.querySelector('${friends} li')`,
+  );
+  await fill('#period', open, 'change');
+  await expectJs(
+    'ceux d’un match encore ouvert restent cachés',
+    `${text(friends)}.includes('Aucun pronostic verrouillé')`,
+  );
+  return path;
+}
+
 const results = [];
 const themes = ['light', 'dark'];
 for (const path of publicPages) for (const theme of themes) results.push(await audit(path, theme));
@@ -213,6 +305,7 @@ if (process.env.AUDIT_EMAIL) {
     ))
   )
     throw new Error('Connexion du compte admin impossible (AUDIT_EMAIL, AUDIT_PASSWORD)');
+  if (process.env.AUDIT_AUTH_EMULATOR) adminPages.push(await journeys());
   for (const path of adminPages) for (const theme of themes) results.push(await audit(path, theme));
 }
 

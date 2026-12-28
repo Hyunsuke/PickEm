@@ -1,13 +1,13 @@
 // Démo locale sans aucun identifiant : `npm run demo` à la racine (après `npm run setup`).
 //
 // Lance les émulateurs Firebase (Authentication et Firestore), l'API et le site, crée un compte
-// administrateur, puis joue des tournois avec le simulateur : les 3 tournois terminés de la démo
+// administrateur, puis joue des tournois avec le simulateur : les 4 tournois terminés de la démo
 // et un tournoi en direct. Tout reste sur cette machine : le projet « demo-nostra » n'existe pas
 // chez Firebase (préfixe réservé « demo- »), donc aucun quota n'est consommé.
 // Les données sont effacées à l'arrêt (Ctrl+C).
 //
-// Options : --check   s'arrête après les 3 tournois terminés (CI : test du nouvel arrivant)
-//           --audit   lance l'audit d'accessibilité sur la démo, puis s'arrête
+// Options : --check   s'arrête après les 4 tournois terminés (CI : test du nouvel arrivant)
+//           --audit   joue les parcours dans Chrome et lance l'audit d'accessibilité, puis s'arrête
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -152,10 +152,10 @@ await waitFor(`Site sur ${WEB}`, answers(WEB), 60);
 await must(`npm run --silent create-admin -- ${ADMIN.email} ${ADMIN.password}`, 'backend');
 await must('npm run --silent simulate:demo', 'backend');
 const finished = (await tournaments()).filter((t) => t.status === 'finished');
-if (finished.length !== 3) fail(`3 tournois terminés attendus, ${finished.length} trouvés`);
+if (finished.length !== 4) fail(`4 tournois terminés attendus, ${finished.length} trouvés`);
 
 if (check) {
-  console.log('\n✔ La plateforme démarre et les 3 tournois simulés sont terminés.');
+  console.log('\n✔ La plateforme démarre et les 4 tournois simulés sont terminés.');
   stop(0);
 }
 
@@ -164,7 +164,7 @@ const live = (options) =>
 
 if (audit) {
   // Un tournoi en direct avec ses pronostics ouverts, un tournoi à venir avec ses Pick'em ouverts.
-  live('--format double_elimination --start-in 1 --window 3600');
+  live('--format double_elimination --mode both --start-in 1 --window 3600');
   live('--format round_robin --start-in 120');
   let open;
   await waitFor(
@@ -183,6 +183,9 @@ if (audit) {
       AUDIT_TOURNAMENTS: [...open, ...finished].map((t) => t.id).join(','),
       AUDIT_EMAIL: ADMIN.email,
       AUDIT_PASSWORD: ADMIN.password,
+      // Parcours joués dans le navigateur (arbre complet, groupe d'amis).
+      AUDIT_API: API,
+      AUDIT_AUTH_EMULATOR: AUTH,
     }),
   );
 }
@@ -194,4 +197,4 @@ console.log(`
   et répondez à ses Pick'em, puis pronostiquez ses matchs.
   Ctrl+C pour tout arrêter (les données de la démo sont effacées).
 `);
-await live('--format double_elimination --start-in 2');
+await live('--format double_elimination --mode both --start-in 2');

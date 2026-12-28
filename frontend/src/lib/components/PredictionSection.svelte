@@ -68,7 +68,9 @@
       ),
       (snap) => {
         mine = Object.fromEntries(
-          snap.docs.map((d) => [d.data().matchId, d.data() as MyPrediction]),
+          snap.docs
+            .filter((d) => d.data().kind === 'match')
+            .map((d) => [d.data().matchId, d.data() as MyPrediction]),
         );
       },
     );
