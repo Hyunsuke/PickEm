@@ -56,17 +56,20 @@ export async function ensureAccounts(accounts: { uid: string; name: string; role
   }
 }
 
+/** Adresse de Firebase Authentication : l'émulateur local s'il est utilisé, sinon le vrai service. */
+export function identityUrl(emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+  const service = 'identitytoolkit.googleapis.com/v1';
+  return emulatorHost ? `http://${emulatorHost}/${service}` : `https://${service}`;
+}
+
 /** Jeton Firebase du compte (valable une heure), comme après une connexion. */
 export async function signIn(uid: string): Promise<string> {
   const customToken = await auth.createCustomToken(uid);
-  const res = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${webApiKey()}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: customToken, returnSecureToken: true }),
-    },
-  );
+  const res = await fetch(`${identityUrl()}/accounts:signInWithCustomToken?key=${webApiKey()}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+  });
   const body = (await res.json()) as { idToken?: string; error?: { message: string } };
   if (!body.idToken) throw new Error(`Connexion de ${uid} impossible : ${body.error?.message}`);
   return body.idToken;
