@@ -145,6 +145,8 @@ Environnement : Google Chrome sous Linux (GitHub Actions), axe-core 4.14, démo 
 
 Refait le même jour avec les pages ajoutées depuis (arbre complet, classements, groupes d'amis) : **37 pages sur 37 sans problème**, 1 350 éléments atteints au clavier. La CI joue aussi ces parcours dans Chrome : remplir un arbre, créer un groupe, inviter, voir les pronostics verrouillés d'un ami.
 
+Le 29 décembre, avec les pages Comptes et Journal et sans la maquette : **38 pages**, 1 696 éléments atteints au clavier. Un seul problème, corrigé : au zoom 200 %, la page Comptes défilait horizontalement (textes pour lecteur d'écran qui sortaient du tableau).
+
 Pour s'assurer que le script détecte bien les défauts, l'ancien contour jaune et un champ sans libellé ont été remis dans une copie : les deux ont été signalés.
 
 ### Limites
