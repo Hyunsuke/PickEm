@@ -10,7 +10,7 @@
   import { describeMatch } from '#lib/bracket.ts';
   import AdminOnly from '#lib/components/AdminOnly.svelte';
   import AdminTournamentNav from '#lib/components/AdminTournamentNav.svelte';
-  import GamesEditor, { type GameInput } from '#lib/components/GamesEditor.svelte';
+  import GamesEditor from '#lib/components/GamesEditor.svelte';
   import { downloadEvidence, formatSize } from '#lib/evidence.ts';
   import { db } from '#lib/firebase.ts';
   import { LiveTournament } from '#lib/live.svelte.ts';
@@ -22,6 +22,7 @@
     toLocalInput,
     type GameStat,
     type Match,
+    type PlayedGame,
   } from '#lib/types.ts';
 
   const id = $derived(page.params.id!);
@@ -48,7 +49,7 @@
   let selected = $state<string | null>(null);
   let scores = $state<[string, string]>(['', '']);
   let ranking = $state<string[]>([]);
-  let games = $state<GameInput[]>([]);
+  let games = $state<PlayedGame[]>([]);
   let schedule = $state({ startAt: '', durationMinutes: '', station: '' });
   let forfeit = $state({ participantId: '', reason: 'forfeit' });
   let decision = $state('');
@@ -57,15 +58,20 @@
   let error = $state('');
   let busy = $state(false);
 
-  const current = $derived(live.matches.find((m) => m.id === selected) ?? null);
-
   // Le bouton cliqué est remplacé par le panneau (et inversement) : on déplace le focus nous-mêmes,
   // sinon il retombe en haut de la page pour un lecteur d'écran.
   async function open(match: Match) {
     selected = match.id;
     scores = [String(match.slots[0]?.score ?? ''), String(match.slots[1]?.score ?? '')];
-    ranking = [];
-    games = [];
+    ranking = match.slots.some((s) => s.placement)
+      ? [...match.slots]
+          .sort((a, b) => (a.placement ?? 0) - (b.placement ?? 0))
+          .map((s) => s.participantId!)
+      : [];
+    // Manches déjà relevées, sinon celles déclarées par un joueur : l'admin les corrige au besoin.
+    games = match.games?.length
+      ? match.games
+      : (Object.values(match.reports ?? {}).findLast((r) => r.games?.length)?.games ?? []);
     schedule = {
       startAt: toLocalInput(match.startAt),
       durationMinutes: match.durationMinutes ? String(match.durationMinutes) : '',
@@ -110,8 +116,14 @@
       return `Pièce jointe « ${file.name} » téléchargée.`;
     });
 
+  /** Manches envoyées : pas plus que le score n'en compte (2-1 corrigé en 2-0 : la 3e disparaît). */
+  const playedGames = (match: Match) =>
+    (match.bestOf ?? 1) > 1 ? games.slice(0, Number(scores[0]) + Number(scores[1])) : games;
+
   const resultBody = (match: Match) =>
-    formatOf(match) === 'ffa' ? { ranking, games } : { scores: scores.map(Number), games };
+    formatOf(match) === 'ffa'
+      ? { ranking, games }
+      : { scores: scores.map(Number), games: playedGames(match) };
 
   const saveResult = (event: SubmitEvent, match: Match) => {
     event.preventDefault();

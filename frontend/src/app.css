@@ -219,6 +219,8 @@ summary {
 /* ---------- Tableaux ---------- */
 
 .table-wrapper {
+  /* Contient aussi les textes visually-hidden des dernières colonnes (position absolute) */
+  position: relative;
   overflow-x: auto;
 }
 table {

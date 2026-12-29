@@ -41,7 +41,7 @@ export function scorePrediction(prediction: Prediction, ctx: ScoringContext): Pr
           ),
         ]
       : Object.entries(prediction.picks).map(([matchId, winnerId]) =>
-          scorePick(matchId, winnerId, null, ctx.rules.bracketPoints, ctx),
+          scoreBracketPick(matchId, winnerId, ctx),
         );
 
   return {
@@ -50,6 +50,22 @@ export function scorePrediction(prediction: Prediction, ctx: ScoringContext): Pr
     points: picks.reduce((sum, pick) => sum + pick.points, 0),
     picks,
   };
+}
+
+/**
+ * Un choix dans un arbre complet. Un match d'arbre terminé sans vainqueur n'a pas été joué
+ * (revanche de grande finale inutile) : le choix est annulé.
+ */
+export function scoreBracketPick(
+  matchId: string,
+  winnerId: string,
+  ctx: ScoringContext,
+): PickResult {
+  const match = ctx.matches.get(matchId);
+  if (match?.status === 'finished' && match.winnerId === null) {
+    return { matchId, outcome: 'void', points: 0, exact: false };
+  }
+  return scorePick(matchId, winnerId, null, ctx.rules.bracketPoints, ctx);
 }
 
 function scorePick(

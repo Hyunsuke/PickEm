@@ -7,6 +7,7 @@ import { currentUser, requireAdmin } from '../auth.js';
 import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { notify } from '../notifications.js';
+import { modeOf } from '../predictions/modes.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
 import { parse, toDate } from '../validation.js';
 import {
@@ -207,6 +208,8 @@ tournamentsRouter.post<{ tournamentId: string }>(
       'registration',
       'customFields',
       'checkIn',
+      'scoring',
+      'predictions',
       'source',
       'readOnly',
       'externalId',
@@ -294,6 +297,11 @@ tournamentsRouter.post<{ tournamentId: string }>(
     // fermerait aussitôt ses pronostics. Sans heure, un match se ferme quand il est appelé.
     const plannedStart = toDate(tournament.data.startAt);
     const firstRoundStart = plannedStart && plannedStart > new Date() ? plannedStart : null;
+    const bracketOnly = new Set(
+      tournament.phases
+        .filter((phase) => modeOf(tournament.data.predictions, phase) === 'bracket')
+        .map((phase) => phase.id),
+    );
     for (const match of generated) {
       batch.set(ref.collection('matches').doc(match.id), {
         ...engineFields(match),
@@ -303,6 +311,8 @@ tournamentsRouter.post<{ tournamentId: string }>(
         reports: {},
         dispute: null,
         forfeitReason: null,
+        // Phase en « arbre complet » seulement : ses matchs ne se pronostiquent pas un par un.
+        bracketOnly: bracketOnly.has(match.phaseId),
       });
     }
     batch.set(ref, { status: 'ongoing', startedAt: new Date() }, { merge: true });

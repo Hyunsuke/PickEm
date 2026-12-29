@@ -10,10 +10,14 @@
   import { collection, doc, onSnapshot } from 'firebase/firestore';
   import { describeMatch, isElimination } from '#lib/bracket.ts';
   import Bracket from '#lib/components/Bracket.svelte';
+  import LeaderTable from '#lib/components/LeaderTable.svelte';
   import MatchList from '#lib/components/MatchList.svelte';
   import StandingsTable from '#lib/components/StandingsTable.svelte';
   import { db } from '#lib/firebase.ts';
+  import { groupRows } from '#lib/groups.ts';
   import { LiveTournament } from '#lib/live.svelte.ts';
+  import { MyGroups } from '#lib/myGroups.svelte.ts';
+  import { session } from '#lib/session.svelte.ts';
   import { successText, type Question } from '#lib/pickems.ts';
   import { isOpen, type Crowd, type Standings } from '#lib/predictions.ts';
   import { formatDate, STATUS_LABELS, type Match } from '#lib/types.ts';
@@ -46,6 +50,12 @@
       questions = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Question);
     }),
   );
+
+  // Classement d'un de mes groupes privés, si je suis connecté.
+  const myGroups = new MyGroups();
+  $effect(() => myGroups.watch(session.user?.uid));
+  let groupId = $state('');
+  const group = $derived(myGroups.list.find((g) => g.id === groupId));
 
   const t = $derived(live.tournament);
   const played = (m: Match) => !m.bye && !m.skipped;
@@ -218,36 +228,32 @@
 
       <section class="card" aria-labelledby="dash-leaders">
         <h2 id="dash-leaders">Meilleurs pronostiqueurs</h2>
-        {#each [{ title: 'Ce tournoi', data: standings }, { title: 'Général', data: general }] as board (board.title)}
-          <div class="table-wrapper">
-            <table>
-              <caption
-                >{board.title}
-                <span class="muted">({board.data?.players ?? 0} pronostiqueurs)</span></caption
-              >
-              <thead>
-                <tr>
-                  <th scope="col">Rang</th>
-                  <th scope="col">Pseudo</th>
-                  <th scope="col" class="num">Points</th>
-                  <th scope="col" class="num">Bons pronostics</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each board.data?.rows.slice(0, 10) ?? [] as row (row.userId)}
-                  <tr>
-                    <td class="mono">{row.rank}</td>
-                    <td>{row.name}</td>
-                    <td class="mono num">{row.points}</td>
-                    <td class="mono num">{row.correct}</td>
-                  </tr>
-                {:else}
-                  <tr><td colspan="4">Pas encore de points.</td></tr>
-                {/each}
-              </tbody>
-            </table>
+        <LeaderTable
+          caption="Ce tournoi"
+          rows={standings?.rows.slice(0, 10) ?? []}
+          players={standings?.players ?? 0}
+        />
+        <LeaderTable
+          caption="Général"
+          rows={general?.rows.slice(0, 10) ?? []}
+          players={general?.players ?? 0}
+        />
+        {#if myGroups.list.length}
+          <div class="field group-choice">
+            <label for="dash-group">Groupe d’amis</label>
+            <select id="dash-group" bind:value={groupId}>
+              <option value="">Aucun</option>
+              {#each myGroups.list as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
+            </select>
           </div>
-        {/each}
+          {#if group}
+            <LeaderTable
+              caption="{group.name}, ce tournoi"
+              rows={groupRows(group, standings)}
+              players={group.members.length}
+            />
+          {/if}
+        {/if}
       </section>
 
       <section class="card" aria-labelledby="dash-crowd">
@@ -338,8 +344,8 @@
     grid-auto-flow: dense;
     gap: var(--space-4);
   }
-  .table-wrapper + .table-wrapper {
-    margin-top: var(--space-8);
+  .group-choice {
+    margin-top: var(--space-6);
   }
   .panels .card {
     margin: 0;
@@ -361,9 +367,6 @@
   .matches li {
     padding: var(--space-2) 0;
     border-bottom: var(--border) solid var(--color-line);
-  }
-  .num {
-    text-align: right;
   }
   .bars {
     margin: 0 0 var(--space-6);

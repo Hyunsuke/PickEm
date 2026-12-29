@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { auth } from './firebase.js';
 import { HttpError } from './errors.js';
+import { secondsToWait } from './security.js';
 
 export type Role = 'admin' | 'player' | 'spectator';
 
@@ -9,6 +10,14 @@ export interface CurrentUser {
   role: Role;
   email: string | null;
 }
+
+// Comptes suspendus depuis le démarrage. Firebase refuse déjà leurs nouvelles connexions, mais un
+// jeton émis avant la suspension reste valable jusqu'à 1 h : l'API le refuse grâce à cette liste.
+// En mémoire, donc valable pour un seul serveur (comme oneAtATime).
+const suspended = new Set<string>();
+const isSuspended = (uid: string) => suspended.has(uid);
+export const markSuspended = (uid: string, value: boolean) =>
+  value ? suspended.add(uid) : suspended.delete(uid);
 
 /**
  * Vérifie le jeton Firebase envoyé par le client : `Authorization: Bearer <idToken>`.
@@ -28,6 +37,19 @@ async function identify(req: Request, res: Response): Promise<CurrentUser | null
       role: (decoded.role as Role | undefined) ?? 'spectator',
       email: decoded.email ?? null,
     };
+    if (isSuspended(user.uid)) {
+      res.status(403).json({ error: 'Compte suspendu : contactez un administrateur' });
+      return null;
+    }
+    // Un admin n'est pas limité : saisie en série, simulateur.
+    const wait = user.role === 'admin' ? 0 : secondsToWait(user.uid);
+    if (wait > 0) {
+      res
+        .status(429)
+        .set('Retry-After', String(wait))
+        .json({ error: `Trop de requêtes : réessayez dans ${wait} s` });
+      return null;
+    }
     res.locals.user = user;
     return user;
   } catch {

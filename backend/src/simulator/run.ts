@@ -4,13 +4,16 @@
 
 import { db } from '../firebase.js';
 import { isMatchLocked } from '../predictions/lock.js';
+import { isElimination, type PredictionMode } from '../predictions/modes.js';
 import { toDate } from '../validation.js';
 import { accounts, call, type SimAccount } from './accounts.js';
 import { mapLimit } from './mapLimit.js';
 import {
   createPlayer,
   createRandom,
+  fakeTeamName,
   guessAnswer,
+  guessBracket,
   guessWinner,
   playDuel,
   playFfa,
@@ -23,7 +26,12 @@ export type SimFormat =
 
 export interface SimOptions {
   format: SimFormat;
+  /** Participants : des joueurs, ou des équipes si `teamSize` est donné. */
   players: number;
+  /** Joueurs par équipe (absent : tournoi en solo). */
+  teamSize?: number;
+  /** Mode de pronostic des étapes à élimination (par défaut : match par match). */
+  predictionMode?: PredictionMode;
   spectators: number;
   /** fast : quelques dixièmes de seconde par match ; live : durée réaliste d'un match. */
   speed: 'fast' | 'live';
@@ -105,6 +113,7 @@ interface MatchDoc {
   status: string;
   bye?: boolean;
   skipped?: boolean;
+  bracketOnly?: boolean;
   startAt?: unknown;
   slots: { participantId: string | null }[];
 }
@@ -117,14 +126,17 @@ export async function simulateTournament(options: SimOptions) {
 
   // 1. Comptes générés.
   const [admin] = await accounts('admin', 1);
-  const players = await accounts('player', options.players);
+  const teamSize = options.teamSize ?? 1;
+  const isTeam = teamSize > 1;
+  const players = await accounts('player', options.players * teamSize);
   const spectators = options.spectators > 0 ? await accounts('spectator', options.spectators) : [];
   log(`Comptes prêts : ${players.length} joueurs, ${spectators.length} spectateurs`);
 
   // 2. Tournoi, étapes et inscriptions.
   const gameId = await simulationGame(admin!);
   const name =
-    options.name ?? `[Simulation] ${FORMAT_NAMES[options.format]} — ${options.players} joueurs`;
+    options.name ??
+    `[Simulation] ${FORMAT_NAMES[options.format]} — ${options.players} ${isTeam ? 'équipes' : 'joueurs'}`;
   const { id } = await call<{ id: string }>(admin!, 'POST', '/tournaments', {
     name,
     gameId,
@@ -132,21 +144,43 @@ export async function simulateTournament(options: SimOptions) {
     location: { mode: 'online' },
     visibility: options.visibility ?? 'public',
     description: 'Tournoi généré par le simulateur : joueurs, spectateurs et résultats fictifs.',
-    participantType: 'solo',
+    participantType: isTeam ? 'team' : 'solo',
+    ...(isTeam ? { teamSize: { min: teamSize, max: teamSize } } : {}),
     registration: { mode: 'open', maxParticipants: options.players },
   });
   await call(admin!, 'PUT', `/tournaments/${id}/phases`, PHASES[options.format]);
+  if (options.predictionMode) {
+    await call(admin!, 'PUT', `/tournaments/${id}/predictions/modes`, {
+      mode: options.predictionMode,
+    });
+  }
   // Tournoi sur invitation : les joueurs s'inscrivent avec le code, comme avec le lien reçu.
   const { inviteCode } = await call<{ inviteCode: string | null }>(
     admin!,
     'GET',
     `/tournaments/${id}/admin`,
   );
-  await mapLimit(players, 10, async (player) => {
-    await call(player, 'PUT', '/me', { displayName: player.name, role: 'player' });
-    await call(player, 'POST', `/tournaments/${id}/registrations`, {
-      ...(inviteCode ? { inviteCode } : {}),
-    });
+  await mapLimit(players, 10, (player) =>
+    call(player, 'PUT', '/me', { displayName: player.name, role: 'player' }),
+  );
+  // Un groupe de joueurs par participant : le premier est capitaine, les autres rejoignent
+  // l'équipe avec le lien d'invitation, un par un (en solo, il n'y a que le premier).
+  const teams = Array.from({ length: options.players }, (_, i) =>
+    players.slice(i * teamSize, (i + 1) * teamSize),
+  );
+  await mapLimit(teams, 10, async ([captain, ...members]) => {
+    const { inviteToken } = await call<{ inviteToken: string | null }>(
+      captain!,
+      'POST',
+      `/tournaments/${id}/registrations`,
+      {
+        ...(isTeam ? { teamName: fakeTeamName(players.indexOf(captain!) / teamSize) } : {}),
+        ...(inviteCode ? { inviteCode } : {}),
+      },
+    );
+    for (const member of members) {
+      await call(member, 'POST', `/tournaments/${id}/teams/join`, { token: inviteToken });
+    }
   });
   log(`Tournoi créé : ${name} (${id})`);
 
@@ -203,6 +237,24 @@ export async function simulateTournament(options: SimOptions) {
   const phases = await db.collection('tournaments').doc(id).collection('phases').get();
   const formatOf = new Map(phases.docs.map((doc) => [doc.id, String(doc.data().format)]));
 
+  // Arbres complets : avant le premier match de l'étape (seules les étapes déjà prêtes).
+  if (options.predictionMode && options.predictionMode !== 'match') {
+    const generated = await db.collection('tournaments').doc(id).collection('matches').get();
+    for (const phase of phases.docs.filter((p) => isElimination(String(p.data().format)))) {
+      const own = generated.docs
+        .map((doc) => ({ ...(doc.data() as MatchDoc), id: doc.id }))
+        .filter((m) => m.phaseId === phase.id);
+      if (own.some((m) => m.round === 1 && !m.bye && m.slots.some((s) => !s.participantId)))
+        continue;
+      await mapLimit(spectators, concurrency, (spectator) =>
+        call(spectator, 'PUT', `/tournaments/${id}/predictions/brackets/${phase.id}`, {
+          picks: guessBracket(random, own, sim),
+        }),
+      );
+      log(`${spectators.length} arbres complets pronostiqués (${String(phase.data().name)})`);
+    }
+  }
+
   const predictionWindow = options.predictionWindowSeconds ?? 60;
   if (options.speed === 'live')
     log(`Chaque match reste ouvert aux pronostics ${predictionWindow} s avant son appel`);
@@ -235,7 +287,7 @@ export async function simulateTournament(options: SimOptions) {
             { status: match.status, startAt: toDate(match.startAt) },
             new Date(),
           );
-          if (!locked) {
+          if (!locked && !match.bracketOnly) {
             await mapLimit(spectators, concurrency, (spectator) =>
               timed(
                 predictionTimes,

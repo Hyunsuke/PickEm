@@ -1,5 +1,5 @@
 <!--
-  Barème des pronostics d'un tournoi (interne ou importé). L'API vérifie les valeurs
+  Barème et mode de pronostic d'un tournoi (interne ou importé). L'API vérifie les valeurs
   (validateRules) et recalcule les points déjà gagnés avec le nouveau barème.
 -->
 <script lang="ts">
@@ -7,6 +7,7 @@
   import { doc, onSnapshot } from 'firebase/firestore';
   import { api, fieldError } from '#lib/api.ts';
   import AdminOnly from '#lib/components/AdminOnly.svelte';
+  import PredictionModeForm from '#lib/components/PredictionModeForm.svelte';
   import { db } from '#lib/firebase.ts';
   import type { Scoring, Tournament } from '#lib/types.ts';
 
@@ -78,6 +79,12 @@
       step: '1',
     },
     {
+      key: 'bracketPoints',
+      label: 'Points par bon vainqueur, arbre complet',
+      hint: 'Au premier tour, pour chaque match de l’arbre. Entier de 0 à 1000.',
+      step: '1',
+    },
+    {
       key: 'roundGrowth',
       label: 'Multiplicateur à chaque tour',
       hint: "Élimination simple ou double uniquement. 1 = mêmes points à chaque tour, 2 = double à chaque tour (jusqu'à 4).",
@@ -94,13 +101,14 @@
   {#if !tournament || !form}
     <p role="status">Chargement…</p>
   {:else}
-    <h1>{tournament.name} — barème des pronostics</h1>
+    <h1>{tournament.name} — pronostics</h1>
     <p>
       <a href="/tournois/{id}">Page publique</a> ·
       <a href={tournament.readOnly ? '/admin/imports' : `/admin/tournois/${id}`}>Administration</a>
     </p>
 
     <form class="card" onsubmit={save} novalidate>
+      <h2>Barème</h2>
       {#each fields as field (field.key)}
         {@const err = fieldError(error, field.key)}
         <div class="field">
@@ -146,5 +154,7 @@
         <p class="error" role="alert">{(error as Error).message}</p>
       {/if}
     </form>
+
+    <PredictionModeForm {tournament} />
   {/if}
 </AdminOnly>

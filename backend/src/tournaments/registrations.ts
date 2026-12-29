@@ -10,6 +10,7 @@ import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { notify } from '../notifications.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
+import { publicName } from '../users/publicName.js';
 import { parse, toDate } from '../validation.js';
 import { validateFields, type Member, type ParticipantDoc } from './model.js';
 import { assertInternal, loadTournament, tournamentRef, type Stored } from './store.js';
@@ -22,15 +23,6 @@ const OCCUPYING = ['registered', 'checked_in'];
 
 const byRegistration = (a: ParticipantDoc, b: ParticipantDoc) =>
   +toDate(a.registeredAt)! - +toDate(b.registeredAt)!;
-
-/**
- * Nom public du joueur : son pseudo. Jamais son e-mail (donnée personnelle, et les
- * participants sont lisibles par tous) : sans pseudo, « Joueur » suivi du début de son id.
- */
-async function displayName(user: CurrentUser) {
-  const profile = await db.collection('users').doc(user.uid).get();
-  return String(profile.data()?.displayName ?? `Joueur ${user.uid.slice(0, 6)}`);
-}
 
 /** Un spectateur ne joue pas : il doit d'abord passer son profil en « joueur ». */
 function assertCanPlay(user: CurrentUser) {
@@ -146,7 +138,7 @@ registrationsRouter.post<Params>('/registrations', requireUser, async (req, res)
     throw new HttpError(400, Object.values(errors)[0]!, errors);
   }
 
-  const name = await displayName(user);
+  const name = await publicName(user.uid);
   const ref = tournamentRef(tournamentId).collection('participants').doc();
   const registration = data.registration;
   const inviteToken = isTeam ? randomBytes(12).toString('base64url') : null;
@@ -255,7 +247,7 @@ registrationsRouter.post<Params>('/teams/join', requireUser, async (req, res) =>
   const starters = team.members.filter((m) => m.role === 'starter').length;
   const member: Member = {
     userId: user.uid,
-    name: await displayName(user),
+    name: await publicName(user.uid),
     role: starters < size.min ? 'starter' : 'sub',
   };
   await tournamentRef(tournament.id)

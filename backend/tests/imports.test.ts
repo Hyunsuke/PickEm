@@ -182,6 +182,73 @@ describe('synchronisation', () => {
     expect(store.docs.get('tournaments/startgg-42/matches/100')).toMatchObject({ winnerId: '1' });
   });
 
+  it('match renuméroté par la source : l’ancien disparaît, ses pronostics suivent', async () => {
+    const vote = {
+      tournamentId: 'startgg-42',
+      userId: 'u1',
+      kind: 'match',
+      winnerId: '1',
+      score: null,
+    };
+    await store.db
+      .collection('predictions')
+      .doc('startgg-42_u1_100')
+      .set({ ...vote, matchId: '100', outcome: 'pending', points: 0, exact: false });
+    const updated = tournament();
+    Object.assign(updated.matches[0]!, { id: '101', winnerId: '1', status: 'finished' });
+    connector.fetchTournament.mockResolvedValue(updated);
+
+    await request(app).post('/imports/startgg-42/sync').set(ADMIN);
+
+    expect(store.docs.has('tournaments/startgg-42/matches/100')).toBe(false);
+    expect(store.docs.has('tournaments/startgg-42/matches/101')).toBe(true);
+    expect(store.docs.has('predictions/startgg-42_u1_100')).toBe(false);
+    expect(store.docs.get('predictions/startgg-42_u1_101')).toMatchObject({
+      matchId: '101',
+      outcome: 'correct',
+      points: 10,
+    });
+  });
+
+  it('match et participant retirés de la source : supprimés, sauf si elle ne renvoie plus rien', async () => {
+    const more = tournament();
+    more.participants.push({ id: '3', name: 'Gamma', seed: 3, placement: null });
+    more.matches.push({ ...structuredClone(more.matches[0]!), id: '200', round: 2 });
+    connector.fetchTournament.mockResolvedValue(more);
+    await request(app).post('/imports/startgg-42/sync').set(ADMIN);
+    expect(store.docs.has('tournaments/startgg-42/matches/200')).toBe(true);
+
+    connector.fetchTournament.mockResolvedValue({ ...tournament(), matches: [] });
+    await request(app).post('/imports/startgg-42/sync').set(ADMIN);
+    expect(store.docs.has('tournaments/startgg-42/matches/200')).toBe(true);
+
+    connector.fetchTournament.mockResolvedValue(tournament());
+    await request(app).post('/imports/startgg-42/sync').set(ADMIN);
+    expect(store.docs.has('tournaments/startgg-42/matches/200')).toBe(false);
+    expect(store.docs.has('tournaments/startgg-42/participants/3')).toBe(false);
+    expect(store.docs.has('tournaments/startgg-42/matches/100')).toBe(true);
+  });
+
+  it('résultat corrigé par la source : journalisé', async () => {
+    const finished = tournament();
+    Object.assign(finished.matches[0]!, { winnerId: '1', status: 'finished' });
+    connector.fetchTournament.mockResolvedValue(finished);
+    await request(app).post('/imports/startgg-42/sync').set(ADMIN);
+    const log = () => [...store.docs].filter(([key]) => key.startsWith('auditLog/'));
+    expect(log()).toHaveLength(0);
+
+    const corrected = structuredClone(finished);
+    corrected.matches[0]!.winnerId = '2';
+    connector.fetchTournament.mockResolvedValue(corrected);
+    await request(app).post('/imports/startgg-42/sync').set(ADMIN);
+    expect(log().map(([, entry]) => entry)).toEqual([
+      expect.objectContaining({
+        action: 'score_correction',
+        details: expect.objectContaining({ matchId: '100', reason: 'Corrigé par la source' }),
+      }),
+    ]);
+  });
+
   it('ne réécrit que les documents qui ont changé', async () => {
     const before = store.writeCount();
     const updated = tournament();

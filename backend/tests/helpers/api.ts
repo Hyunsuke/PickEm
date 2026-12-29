@@ -14,6 +14,13 @@ export const verifyIdToken = vi.fn(async (token: string) => {
   return { uid: token, role, email: `${token}@exemple.test` };
 });
 export const setCustomUserClaims = vi.fn(async () => {});
+export const updateUser = vi.fn(async (_uid: string, _change: object) => {});
+export const revokeRefreshTokens = vi.fn(async (_uid: string) => {});
+export const listUsers = vi.fn(
+  async (_max: number, _page?: string): Promise<{ users: object[]; pageToken?: string }> => ({
+    users: [],
+  }),
+);
 export const getUser = vi.fn(async (uid: string) => ({ uid }));
 
 vi.mock('../../src/firebase.js', async () => {
@@ -25,6 +32,9 @@ vi.mock('../../src/firebase.js', async () => {
       verifyIdToken: (t: string) => verifyIdToken(t),
       setCustomUserClaims: (...args: unknown[]) => setCustomUserClaims(...(args as [])),
       getUser: (uid: string) => getUser(uid),
+      listUsers: (max: number, page?: string) => listUsers(max, page),
+      updateUser: (uid: string, change: object) => updateUser(uid, change),
+      revokeRefreshTokens: (uid: string) => revokeRefreshTokens(uid),
     },
   };
 });

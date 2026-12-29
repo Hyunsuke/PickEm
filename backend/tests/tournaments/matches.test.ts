@@ -65,6 +65,65 @@ describe('lancement', () => {
   });
 });
 
+describe('statistiques des manches', () => {
+  const games = (winnerId: string, count = 2) =>
+    Array.from({ length: count }, (_, i) => ({
+      number: i + 1,
+      winnerId,
+      stats: [{ participantId: winnerId, key: 'character', value: 'Ryu' }],
+    }));
+
+  it('corriger un score sans ressaisir les manches garde les statistiques', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const p1 = semi.slots[0].participantId;
+    const save = (body: object) =>
+      request(app).put(`/tournaments/${id}/matches/${semi.id}/result`).set(as('admin')).send(body);
+    await save({ scores: [2, 1], games: games(p1, 3) });
+    expect((await save({ scores: [2, 0] })).status).toBe(200);
+    // 2-0 : la 3e manche n'existe plus, les deux autres restent.
+    expect(match(id, 1, 0).games.map((g: { number: number }) => g.number)).toEqual([1, 2]);
+    expect(match(id, 1, 0).games[0].stats[0].value).toBe('Ryu');
+    // Une liste vide les efface : c'est un choix de l'admin.
+    await save({ scores: [2, 0], games: [] });
+    expect(match(id, 1, 0).games).toEqual([]);
+  });
+
+  it('double confirmation : les statistiques du premier joueur sont gardées si l’autre n’en donne pas', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const p1 = semi.slots[0].participantId;
+    const report = (user: string, body: object) =>
+      request(app).post(`/tournaments/${id}/matches/${semi.id}/report`).set(as(user)).send(body);
+    expect((await report('u1', { scores: [2, 0], games: games(p1) })).body.status).toBe(
+      'waiting_confirmation',
+    );
+    expect((await report('u4', { scores: [2, 0], games: [] })).body.status).toBe('confirmed');
+    expect(match(id, 1, 0).games).toHaveLength(2);
+  });
+
+  it('litige tranché sans statistiques : celles des déclarations sont gardées', async () => {
+    const id = await startedTournament();
+    const semi = match(id, 1, 0);
+    const p1 = semi.slots[0].participantId;
+    const path = `/tournaments/${id}/matches/${semi.id}`;
+    await request(app)
+      .post(`${path}/report`)
+      .set(as('u1'))
+      .send({ scores: [2, 0], games: games(p1) });
+    await request(app)
+      .post(`${path}/report`)
+      .set(as('u4'))
+      .send({ scores: [0, 2] });
+    const res = await request(app)
+      .post(`${path}/dispute/resolve`)
+      .set(as('admin'))
+      .send({ decision: 'Vidéo à l’appui', result: { scores: [2, 0] } });
+    expect(res.status).toBe(200);
+    expect(match(id, 1, 0).games).toHaveLength(2);
+  });
+});
+
 describe('saisie et correction des scores', () => {
   it('un résultat fait avancer l’arbre ; une correction recalcule et est journalisée', async () => {
     const id = await startedTournament();

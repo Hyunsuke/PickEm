@@ -12,6 +12,7 @@ export const resultSchema = z
     scores: z.array(z.number().int().min(0).max(99)).length(2).nullable().default(null),
     /** FFA : participantId dans l'ordre d'arrivée (1er, 2e…). */
     ranking: z.array(z.string()).min(2).nullable().default(null),
+    /** Manches et statistiques. Absentes : celles déjà enregistrées sont gardées. [] les efface. */
     games: z
       .array(
         z.object({
@@ -31,7 +32,8 @@ export const resultSchema = z
         }),
       )
       .max(9)
-      .default([]),
+      .nullable()
+      .default(null),
   })
   .refine((r) => (r.scores === null) !== (r.ranking === null), {
     message: 'Indiquez soit le score (duel), soit l’ordre d’arrivée (FFA)',
@@ -50,6 +52,11 @@ export function assertPlayable(match: EngineMatch) {
   if (match.slots.some((slot) => slot.participantId === null)) {
     throw new ResultError('Les participants de ce match ne sont pas encore connus');
   }
+}
+
+/** Manches déjà relevées, sans celles que le nouveau score rend impossibles (2-1 corrigé en 2-0). */
+function keptGames(match: EngineMatch, { scores }: ResultInput) {
+  return scores && match.bestOf > 1 ? match.games.slice(0, scores[0]! + scores[1]!) : match.games;
 }
 
 /**
@@ -106,7 +113,8 @@ export function recordResult(
 
   // Manches et statistiques : les clés doivent exister dans la définition du jeu.
   const stats = new Map((game?.stats ?? []).map((stat) => [stat.key, stat]));
-  for (const played of input.games) {
+  const games = input.games ?? keptGames(match, input);
+  for (const played of games) {
     if (played.winnerId && !ids.includes(played.winnerId)) {
       throw new ResultError(`Manche ${played.number} : vainqueur inconnu dans ce match`);
     }
@@ -135,7 +143,7 @@ export function recordResult(
     }
   }
 
-  next.games = input.games;
+  next.games = games;
   next.status = 'finished';
   next.forfeit = false;
   return next;
