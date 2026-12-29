@@ -6,7 +6,6 @@ import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { oneAtATime } from '../oneAtATime.js';
 import type { GameDefinition } from '../games/routes.js';
-import { toDate } from '../validation.js';
 import {
   computeStandings,
   resolveTournament,

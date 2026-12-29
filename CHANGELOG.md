@@ -13,6 +13,11 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 - Identité NOSTRA : nom, logo, icône, charte graphique (document et PDF), polices libres auto-hébergées (#47).
 - Page d'accueil : un vrai match en direct avec la répartition du public, tournois en direct et à venir, fonctionnement des pronostics, meilleurs pronostiqueurs ; maquette de l'accueil connecté sur `/maquette/accueil` (#48).
 
+- `npm run demo` : la plateforme complète avec des tournois simulés, sur l'émulateur Firebase, sans identifiants ni quota consommé ; rejouée en CI (#109).
+- ESLint sur tout le dépôt, dans le hook pre-commit et la CI (#110).
+- Limite de 300 requêtes par minute et par compte, en-têtes de sécurité sur l'API et le site (#111).
+- Audit d'accessibilité : deux thèmes, pages connectées et d'administration, contraste du focus (#112).
+
 ### Modifié
 
 - Charte NOSTRA appliquée à tout le site (thème sombre par défaut, clair selon le système, dashboard toujours sombre) : en-tête et pied de page, cartes de tournois, arbre, pronostics en tuiles, dashboard, formulaires et tableaux ; captures du README refaites. Audit d'accessibilité relancé dans les deux thèmes (#47).
@@ -20,11 +25,13 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 
 ### Corrigé
 
+- Dépendances vulnérables mises à jour (`websocket-driver`, `firebase`, `@grpc/grpc-js`) ; `/health` n'écrit plus dans Firestore (#111).
 - Simulateur en temps réel : plus d'attente devant un match déjà fermé aux pronostics (#106).
 
 ### Documentation
 
 - Captures des pages principales dans le README (#100).
+- Usage de l'IA déclaré pour les visuels et le simulateur (#113).
 
 ## [0.1.0] — 2026-12-19
 

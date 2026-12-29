@@ -13,6 +13,9 @@ info:
     validation (400) ajoute `fields` : un message par champ du formulaire, ex.
     `{ "error": "…", "fields": { "teamSize.max": "…" } }`.
 
+    Limite : 300 requêtes par minute et par compte (administrateurs exemptés). Au-delà, réponse
+    429 avec l'en-tête `Retry-After` (secondes à attendre).
+
     Après chaque écriture de résultat, l'API lance la chaîne de recalcul
     (arbre, qualifiés, pronostics, classements). Les clients voient le résultat en temps réel
     dans Firestore.
@@ -44,7 +47,7 @@ paths:
   /health:
     get:
       tags: [Système]
-      summary: Vérifier que l'API et Firestore répondent
+      summary: Vérifier que l'API répond (sans accès à Firestore)
       responses:
         '200':
           description: API opérationnelle

@@ -33,7 +33,7 @@ export interface ParsedFile {
 
 /** Découpe un CSV (séparateur virgule ou point-virgule, guillemets "…" acceptés). */
 export function parseCsv(text: string): string[][] {
-  const clean = text.replace(/^﻿/, '');
+  const clean = text.replace(/^\uFEFF/, '');
   const firstLine = clean.split(/\r?\n/, 1)[0] ?? '';
   const separator =
     (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';

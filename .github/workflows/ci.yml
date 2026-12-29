@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
 
   backend:
     name: Backend
@@ -38,7 +39,6 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - run: npm run lint --if-present
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -60,10 +60,27 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: cp .env.example .env
-      - run: npm run lint --if-present
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  # Test du nouvel arrivant : sans aucun secret, `npm run setup` puis la démo sur l'émulateur
+  # Firebase (3 tournois simulés), et l'audit d'accessibilité de toutes les pages.
+  newcomer:
+    name: Newcomer setup and accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #6.0.2
+      - name: Setup node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Java 25 : nécessaire à l'émulateur Firestore, déjà installé sur les machines GitHub.
+      - run: echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV" && echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"
+      - run: npm run setup
+      - run: npm run demo -- --audit
 
   # Déploiement continu : à chaque merge sur main, une fois les contrôles réussis,
   # le projet Firebase est mis à jour (règles de sécurité Firestore + données de démo).

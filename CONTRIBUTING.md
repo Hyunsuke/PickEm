@@ -44,7 +44,7 @@ Format [Conventional Commits](https://www.conventionalcommits.org/fr/) : `<type>
 
 Exemples : `feat(pickem): add resolution engine`, `fix(inscriptions): block spectators from teams`. Le corps du commit explique le pourquoi, en français, et peut fermer une issue (`Closes #60`).
 
-Le hook **pre-commit** formate les fichiers modifiés avec Prettier et lance tous les tests : un commit dont un test échoue est refusé.
+Le hook **pre-commit** vérifie les fichiers modifiés avec ESLint, les formate avec Prettier et lance tous les tests : un commit dont une vérification échoue est refusé. Pour tout vérifier : `npm run lint`.
 
 ## 4. La pull request
 

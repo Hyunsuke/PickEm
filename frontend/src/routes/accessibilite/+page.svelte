@@ -25,9 +25,9 @@
   <h2 id="resultats">Résultats des tests</h2>
   <p>
     Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
-    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 26 décembre 2026,
-    après l’application de la charte graphique, l’audit automatique a été refait sur les pages
-    publiques, en thème sombre et en thème clair :
+    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 28 décembre 2026,
+    après l’application de la charte graphique, l’audit automatique a été refait sur 32 pages
+    (publiques, connectées et d’administration), en thème sombre et en thème clair :
   </p>
   <ul>
     <li>
@@ -36,7 +36,7 @@
     </li>
     <li>
       <strong>Navigation au clavier</strong> : toutes les pages sont utilisables au clavier, avec un focus
-      toujours visible et un lien « Aller au contenu ».
+      toujours visible et contrasté, et un lien « Aller au contenu ».
     </li>
     <li>
       <strong>Zoom à 200 %</strong> : aucune perte de contenu ni défilement horizontal de la page (les
@@ -67,8 +67,8 @@
       <strong>vue liste</strong>, équivalente, est proposée à côté de chaque arbre.
     </li>
     <li>
-      Les <strong>pages d’administration</strong> n’ont pas été repassées dans l’audit automatique depuis
-      l’application de la charte graphique.
+      Les parcours au lecteur d’écran n’ont pas été réécoutés depuis l’application de la charte
+      graphique.
     </li>
     <li>
       L’<strong>application mobile</strong> n’est pas encore auditée.
@@ -80,7 +80,7 @@
   <h2 id="actions">Actions prévues</h2>
   <ul>
     <li>Écoute des parcours avec NVDA (Firefox, Windows).</li>
-    <li>Audit automatique des pages d’administration avec la charte graphique appliquée.</li>
+    <li>Nouvelle écoute des parcours avec VoiceOver, charte graphique appliquée.</li>
     <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
     <li>
       Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).

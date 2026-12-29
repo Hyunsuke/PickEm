@@ -57,8 +57,6 @@
   let error = $state('');
   let busy = $state(false);
 
-  const current = $derived(live.matches.find((m) => m.id === selected) ?? null);
-
   // Le bouton cliqué est remplacé par le panneau (et inversement) : on déplace le focus nous-mêmes,
   // sinon il retombe en haut de la page pour un lecteur d'écran.
   async function open(match: Match) {
