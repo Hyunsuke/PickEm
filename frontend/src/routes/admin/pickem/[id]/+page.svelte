@@ -7,6 +7,7 @@
   import { collection, doc, onSnapshot } from 'firebase/firestore';
   import { api, fieldError } from '#lib/api.ts';
   import AdminOnly from '#lib/components/AdminOnly.svelte';
+  import AdminTournamentNav from '#lib/components/AdminTournamentNav.svelte';
   import { db } from '#lib/firebase.ts';
   import { successText, type AvailableQuestion, type Question } from '#lib/pickems.ts';
   import { session } from '#lib/session.svelte.ts';
@@ -90,8 +91,11 @@
 </svelte:head>
 
 <AdminOnly>
-  <h1>Pick'em — {tournament?.name ?? '…'}</h1>
-  <p><a href="/tournois/{id}">Voir la page publique du tournoi</a></p>
+  {#if tournament}
+    <AdminTournamentNav {tournament} title="Pick'em" />
+  {:else}
+    <h1>Pick'em</h1>
+  {/if}
 
   <section class="card" aria-labelledby="new-title">
     <h2 id="new-title">Ajouter une question</h2>
@@ -181,12 +185,12 @@
             {#each questions as q (q.id)}
               <tr>
                 <td>{q.title}</td>
-                <td>{q.points}</td>
-                <td>{formatDate(q.closesAt)}</td>
+                <td class="mono">{q.points}</td>
+                <td class="mono">{formatDate(q.closesAt)}</td>
                 <td>
-                  {STATUS[q.status]}{#if q.cancelReason}<br /><span class="muted"
-                      >{q.cancelReason}</span
-                    >{/if}
+                  <span class={['tag', { 'tag-danger': q.status === 'cancelled' }]}
+                    >{STATUS[q.status]}</span
+                  >{#if q.cancelReason}<br /><span class="muted">{q.cancelReason}</span>{/if}
                 </td>
                 <td>{q.status === 'resolved' ? successText(q.stats) : '—'}</td>
               </tr>

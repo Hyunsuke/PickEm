@@ -27,7 +27,8 @@
     Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
     formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 28 décembre 2026,
     après l’application de la charte graphique, l’audit automatique a été refait sur 37 pages
-    (publiques, connectées et d’administration), en thème sombre et en thème clair :
+    (publiques, connectées et d’administration), en thème sombre et en thème clair. Il est rejoué à
+    chaque modification du site :
   </p>
   <ul>
     <li>
@@ -48,6 +49,11 @@
       focus revient sur le champ concerné) et le dashboard annonce chaque résultat sans flot d’annonces.
     </li>
     <li>
+      <strong>Arbres de tournoi</strong> : dans la vue graphique, chaque match est lu en une phrase
+      : numéro, joueurs, score, vainqueur et, pour nos tournois, match suivant. Une
+      <strong>vue liste</strong> équivalente reste proposée à côté.
+    </li>
+    <li>
       <strong>Animations</strong> : réduites quand l’utilisateur le demande (<code
         >prefers-reduced-motion</code
       >).
@@ -59,16 +65,13 @@
   <h2 id="limites">Limites connues</h2>
   <ul>
     <li>
-      Les parcours au <strong>lecteur d’écran</strong> ont été vérifiés avec VoiceOver sur macOS, pas
-      encore avec NVDA (Windows).
+      Les parcours au <strong>lecteur d’écran</strong> ont été écoutés avec VoiceOver sur macOS le 19
+      décembre 2026. Ils n’ont pas été réécoutés depuis l’application de la charte graphique, la nouvelle
+      lecture des arbres et les nouvelles pages (groupes, classements, comptes, journal).
     </li>
     <li>
-      La <strong>vue graphique des arbres</strong> se lit difficilement au lecteur d’écran : la
-      <strong>vue liste</strong>, équivalente, est proposée à côté de chaque arbre.
-    </li>
-    <li>
-      Les parcours au lecteur d’écran n’ont pas été réécoutés depuis l’application de la charte
-      graphique.
+      Tournois importés de start.gg : la source n’indique pas le <strong>match suivant</strong>, il
+      n’est donc ni dessiné ni lu.
     </li>
     <li>
       L’<strong>application mobile</strong> n’est pas encore auditée.
@@ -79,8 +82,7 @@
 <section class="card" aria-labelledby="actions">
   <h2 id="actions">Actions prévues</h2>
   <ul>
-    <li>Écoute des parcours avec NVDA (Firefox, Windows).</li>
-    <li>Nouvelle écoute des parcours avec VoiceOver, charte graphique appliquée.</li>
+    <li>Nouvelle écoute des parcours avec VoiceOver, arbres et nouvelles pages compris.</li>
     <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
     <li>
       Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).

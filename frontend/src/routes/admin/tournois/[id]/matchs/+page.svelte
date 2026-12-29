@@ -238,8 +238,7 @@
   {#if !t}
     <p role="status">Chargement…</p>
   {:else}
-    <h1>{t.name} — matchs</h1>
-    <AdminTournamentNav {id} name={t.name} />
+    <AdminTournamentNav tournament={t} title="Matchs et litiges" />
     <p role="status" aria-live="polite">{message}</p>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -317,33 +316,41 @@
         {#each pools as { pool, rounds } (pool)}
           {#if pools.length > 1}<h3>Poule {pool}</h3>{/if}
           {#each rounds as round (round.round)}
-            <svelte:element this={pools.length > 1 ? 'h4' : 'h3'}>{round.name}</svelte:element>
-            <form
-              class="inline-form round-time"
-              onsubmit={(e) => scheduleRound(e, phase.id, round.round)}
-            >
-              <label for="round-{phase.id}-{pool}-{round.round}" class="visually-hidden"
-                >Horaire de {round.name}</label
-              >
-              <input
-                id="round-{phase.id}-{pool}-{round.round}"
-                type="datetime-local"
-                bind:value={roundStart[`${phase.id}/${round.round}`]}
-              />
-              <button type="submit" class="secondary" disabled={busy}>Planifier tout le tour</button
-              >
-            </form>
-            <ul class="matches">
+            <div class="round-head">
+              <svelte:element this={pools.length > 1 ? 'h4' : 'h3'}>{round.name}</svelte:element>
+              <form class="inline-form" onsubmit={(e) => scheduleRound(e, phase.id, round.round)}>
+                <label for="round-{phase.id}-{pool}-{round.round}" class="visually-hidden"
+                  >Horaire de {round.name}</label
+                >
+                <input
+                  id="round-{phase.id}-{pool}-{round.round}"
+                  type="datetime-local"
+                  bind:value={roundStart[`${phase.id}/${round.round}`]}
+                />
+                <button type="submit" class="secondary btn-sm" disabled={busy}
+                  >Planifier tout le tour</button
+                >
+              </form>
+            </div>
+            <ul class="items">
               {#each round.matches as match (match.id)}
                 <li id="match-{match.id}">
-                  <p>
-                    {describeMatch(match, live.nameOf)}
-                    <span class="muted">
-                      — {STATUS_LABELS[match.status]}{match.startAt
-                        ? `, ${formatDate(match.startAt)}`
-                        : ''}{match.station ? `, ${match.station}` : ''}
-                    </span>
-                  </p>
+                  <div>
+                    <div>{describeMatch(match, live.nameOf)}</div>
+                    <div class="tags">
+                      {#if match.status === 'ongoing'}<span class="live">En cours</span>
+                      {:else}<span class="tag">{STATUS_LABELS[match.status]}</span>{/if}
+                      {#if match.dispute?.status === 'open'}<span class="tag tag-danger"
+                          >Litige</span
+                        >{/if}
+                      {#if match.startAt}<time
+                          class="muted"
+                          datetime={match.startAt.toDate().toISOString()}
+                          >{formatDate(match.startAt)}</time
+                        >{/if}
+                      {#if match.station}<span class="muted">{match.station}</span>{/if}
+                    </div>
+                  </div>
                   {#if selected === match.id && match.dispute?.status !== 'open'}
                     <div class="panel">
                       {#if playable(match)}
@@ -431,7 +438,7 @@
                     <div class="actions">
                       <button
                         type="button"
-                        class="secondary"
+                        class="secondary btn-sm"
                         id="manage-{match.id}"
                         onclick={() => open(match)}
                       >
@@ -442,7 +449,7 @@
                       {#if match.status === 'upcoming' && playable(match)}
                         <button
                           type="button"
-                          class="secondary"
+                          class="btn-sm"
                           disabled={busy}
                           onclick={() => call(match)}
                         >
@@ -466,27 +473,32 @@
 </AdminOnly>
 
 <style>
-  .matches {
-    list-style: none;
-    padding: 0;
+  /* Tour : son nom à gauche, son horaire à droite */
+  .round-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-6) 0 var(--space-3);
   }
-  .matches > li {
-    border-top: var(--border) solid var(--color-line);
-    padding: 0.5rem 0;
+  .round-head :is(h3, h4) {
+    margin: 0;
   }
-  .matches p {
-    margin: 0 0 0.25rem;
+  .panel {
+    flex: 1 0 100%;
   }
   .panel form {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-3);
+  }
+  .tags {
+    margin-top: var(--space-1);
+  }
+  .dispute {
+    padding-left: var(--space-4);
+    border-left: 6px solid var(--color-danger);
   }
   .dispute + .dispute {
-    border-top: var(--border) solid var(--color-line);
-    margin-top: 1rem;
-    padding-top: 1rem;
-  }
-  .round-time {
-    max-width: 28rem;
-    margin-bottom: 0.5rem;
+    margin-top: var(--space-6);
   }
 </style>

@@ -86,12 +86,12 @@ frontend/src/
 │       ├── SiteHeader.svelte En-tête commun : logo, navigation, administration, compte
 │       ├── TournamentList.svelte  Tournois en cartes (accueil, /tournois)
 │       ├── SourceInfo.svelte Lien vers la source + état de synchro d'un tournoi importé
-│       ├── Bracket.svelte    Vue graphique d'un arbre à élimination
+│       ├── Bracket.svelte    Vue graphique d'un arbre à élimination, chaque match lu en une phrase
 │       ├── MatchList.svelte  Vue en liste des matchs (alternative accessible à l'arbre)
 │       ├── StandingsTable.svelte  Classement d'une poule / suisse / FFA
 │       ├── MyRegistration.svelte, MyMatches.svelte  Inscription et matchs du joueur connecté
 │       ├── GamesEditor.svelte     Saisie des manches et statistiques d'un match
-│       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte  Administration
+│       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte (en-tête et menu d'un tournoi)  Administration
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
     ├── +layout.svelte        Charte, en-tête, lien d'évitement, pied de page, focus rendu après un envoi

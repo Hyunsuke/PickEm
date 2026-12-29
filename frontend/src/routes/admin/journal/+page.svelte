@@ -142,7 +142,7 @@
                   ><time datetime={entry.at.toDate().toISOString()}>{formatDate(entry.at)}</time
                   ></td
                 >
-                <td>{ACTION_LABELS[entry.action] ?? entry.action}</td>
+                <td><span class="tag">{ACTION_LABELS[entry.action] ?? entry.action}</span></td>
                 <td>{entry.userId ? names.get(`users/${entry.userId}`) : 'Automatique'}</td>
                 <td>
                   {#if entry.tournamentId}

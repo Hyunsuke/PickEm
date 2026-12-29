@@ -7,6 +7,7 @@
   import { doc, onSnapshot } from 'firebase/firestore';
   import { api, fieldError } from '#lib/api.ts';
   import AdminOnly from '#lib/components/AdminOnly.svelte';
+  import AdminTournamentNav from '#lib/components/AdminTournamentNav.svelte';
   import PredictionModeForm from '#lib/components/PredictionModeForm.svelte';
   import { db } from '#lib/firebase.ts';
   import type { Scoring, Tournament } from '#lib/types.ts';
@@ -101,11 +102,7 @@
   {#if !tournament || !form}
     <p role="status">Chargement…</p>
   {:else}
-    <h1>{tournament.name} — pronostics</h1>
-    <p>
-      <a href="/tournois/{id}">Page publique</a> ·
-      <a href={tournament.readOnly ? '/admin/imports' : `/admin/tournois/${id}`}>Administration</a>
-    </p>
+    <AdminTournamentNav {tournament} title="Pronostics" />
 
     <form class="card" onsubmit={save} novalidate>
       <h2>Barème</h2>
@@ -116,6 +113,7 @@
           <p id="{field.key}-hint" class="hint">{field.hint}</p>
           <input
             id={field.key}
+            class="short"
             type="number"
             min={field.key === 'roundGrowth' ? 1 : 0}
             max={field.key === 'roundGrowth' ? 4 : 1000}
@@ -128,7 +126,7 @@
         </div>
       {/each}
 
-      <table>
+      <table class="preview">
         <caption>Aperçu sur un arbre à 8 participants</caption>
         <thead>
           <tr>
@@ -141,14 +139,14 @@
           {#each preview as row (row.round)}
             <tr>
               <th scope="row">{row.round}</th>
-              <td>{row.winner} points</td>
-              <td>{row.exact} points</td>
+              <td class="mono">{row.winner} points</td>
+              <td class="mono">{row.exact} points</td>
             </tr>
           {/each}
         </tbody>
       </table>
 
-      <button type="submit" disabled={busy}>Enregistrer le barème</button>
+      <p><button type="submit" disabled={busy}>Enregistrer le barème</button></p>
       <p role="status">{message}</p>
       {#if error && !Object.keys(DEFAULT).some((k) => fieldError(error, k))}
         <p class="error" role="alert">{(error as Error).message}</p>
@@ -158,3 +156,9 @@
     <PredictionModeForm {tournament} />
   {/if}
 </AdminOnly>
+
+<style>
+  .preview {
+    margin-block: var(--space-6) var(--space-4);
+  }
+</style>

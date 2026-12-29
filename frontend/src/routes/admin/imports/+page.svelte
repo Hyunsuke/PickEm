@@ -1,8 +1,8 @@
 <script lang="ts">
   import { collection, onSnapshot, query, where } from 'firebase/firestore';
   import { api } from '#lib/api.ts';
+  import AdminOnly from '#lib/components/AdminOnly.svelte';
   import { db } from '#lib/firebase.ts';
-  import { session } from '#lib/session.svelte.ts';
   import { formatDate, STATUS_LABELS, type Tournament } from '#lib/types.ts';
 
   interface SearchResult {
@@ -86,13 +86,7 @@
 
 <h1>Importer un tournoi start.gg</h1>
 
-{#if !session.ready}
-  <p role="status">Chargement…</p>
-{:else if !session.user}
-  <p class="card">
-    Cette page est réservée aux administrateurs. <a href="/connexion">Connectez-vous</a>.
-  </p>
-{:else}
+<AdminOnly>
   <section class="card" aria-labelledby="search-title">
     <h2 id="search-title">Rechercher</h2>
     <form onsubmit={search}>
@@ -200,8 +194,8 @@
                     ></a
                   >
                 </td>
-                <td>{STATUS_LABELS[tournament.status]}</td>
-                <td>{formatDate(tournament.lastSyncedAt)}</td>
+                <td><span class="tag">{STATUS_LABELS[tournament.status]}</span></td>
+                <td class="mono">{formatDate(tournament.lastSyncedAt)}</td>
                 <td>
                   {#if tournament.syncError}
                     <span class="error">⚠ {tournament.syncError}</span>
@@ -212,7 +206,7 @@
                 <td>
                   <button
                     type="button"
-                    class="secondary"
+                    class="secondary btn-sm"
                     disabled={busy}
                     onclick={() => syncTournament(tournament)}
                   >
@@ -226,4 +220,4 @@
       </div>
     {/if}
   </section>
-{/if}
+</AdminOnly>

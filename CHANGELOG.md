@@ -25,6 +25,8 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 
 ### Modifié
 
+- Vue graphique des arbres : traits entre les matchs, numéros, « Vainqueur du match 3 », et lecture complète au lecteur d'écran (#128).
+- Pages d'administration refaites selon la charte ; le menu d'administration a sa propre ligne (#128).
 - Charte NOSTRA appliquée à tout le site (thème sombre par défaut, clair selon le système, dashboard toujours sombre) : en-tête et pied de page, cartes de tournois, arbre, pronostics en tuiles, dashboard, formulaires et tableaux ; captures du README refaites. Audit d'accessibilité relancé dans les deux thèmes (#47).
 - Le produit s'appelle NOSTRA dans toute l'interface (titres des pages, source « NOSTRA » des tournois internes).
 

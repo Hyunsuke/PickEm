@@ -13,6 +13,13 @@
     choices: string;
   }
 
+  const KINDS: Record<string, string> = {
+    esport: 'Jeu vidéo',
+    board: 'Jeu de plateau',
+    sport: 'Sport (babyfoot…)',
+    other: 'Autre',
+  };
+
   let games = $state<Game[]>([]);
   $effect(() =>
     onSnapshot(collection(db, 'games'), (snap) => {
@@ -99,19 +106,26 @@
     {#if games.length === 0}
       <p>Aucun jeu pour le moment.</p>
     {:else}
-      <ul>
+      <ul class="items">
         {#each games as game (game.id)}
           <li>
-            <strong>{game.name}</strong>
-            <span class="muted">
-              — statistiques : {game.stats.map((s) => s.label).join(', ') || 'aucune'}</span
-            >
-            <button type="button" class="secondary" onclick={() => edit(game)}>
-              Modifier<span class="visually-hidden"> {game.name}</span>
-            </button>
-            <button type="button" class="secondary" onclick={() => remove(game)}>
-              Supprimer<span class="visually-hidden"> {game.name}</span>
-            </button>
+            <div>
+              <strong>{game.name}</strong>
+              <div class="tags">
+                <span class="tag">{KINDS[game.kind] ?? game.kind}</span>
+                <span class="muted">
+                  {game.stats.map((s) => s.label).join(', ') || 'Aucune statistique'}</span
+                >
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="secondary btn-sm" onclick={() => edit(game)}>
+                Modifier<span class="visually-hidden"> {game.name}</span>
+              </button>
+              <button type="button" class="secondary btn-sm" onclick={() => remove(game)}>
+                Supprimer<span class="visually-hidden"> {game.name}</span>
+              </button>
+            </div>
           </li>
         {/each}
       </ul>
@@ -137,10 +151,9 @@
         <div class="field">
           <label for="game-kind">Type</label>
           <select id="game-kind" bind:value={kind}>
-            <option value="esport">Jeu vidéo</option>
-            <option value="board">Jeu de plateau</option>
-            <option value="sport">Sport (babyfoot…)</option>
-            <option value="other">Autre</option>
+            {#each Object.entries(KINDS) as [value, label] (value)}
+              <option {value}>{label}</option>
+            {/each}
           </select>
         </div>
       </div>
@@ -229,10 +242,10 @@
 <style>
   .stat {
     border-bottom: var(--border) solid var(--color-line);
-    padding-bottom: 0.75rem;
-    margin-bottom: 0.75rem;
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-3);
   }
   .actions {
-    margin-top: 1rem;
+    margin-top: var(--space-4);
   }
 </style>

@@ -45,9 +45,11 @@ describe('Bracket', () => {
       },
     ];
     const { body } = render(Bracket, { props: { phase, matches, nameOf } });
-    expect(body).toContain('aria-label="Demi-finales"');
-    expect(body).toContain('aria-label="Finale"');
-    expect(body).toMatch(/Alpha[\s\S]*vainqueur/);
+    expect(body).toMatch(/<h4[^>]*>Demi-finales/);
+    expect(body).toMatch(/<h4[^>]*>Finale/);
+    expect(body).toContain('Match 1 : Alpha 2 – 0 Beta, vainqueur : Alpha.');
+    // Le dessin est masqué au lecteur d'écran : la phrase le remplace, rien n'est lu deux fois.
+    expect(body.match(/class="match[^>]*aria-hidden="true"/g)).toHaveLength(2);
     expect(body).toContain('À déterminer');
   });
 });

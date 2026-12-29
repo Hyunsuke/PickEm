@@ -103,7 +103,7 @@ Après corrections, refait sur la page du tournoi : Pick'em envoyé vide → foc
 
 ### Limites
 
-- **Écoute réelle** : faite ensuite par Henri Gey Bechalier, le 19 décembre 2026, avec **VoiceOver sur macOS**. Les parcours ont été écoutés en plus du relevé ci-dessus. Pas encore écouté avec **NVDA** (Windows).
+- **Écoute réelle** : faite ensuite par Henri Gey Bechalier, le 19 décembre 2026, avec **VoiceOver sur macOS**. Les parcours ont été écoutés en plus du relevé ci-dessus. VoiceOver est le lecteur d'écran visé par le projet.
 - **Pronostic d'un match** : le formulaire n'était pas ouvert pendant le parcours, car la finale est appelée dès la fin des demi-finales. Son balisage a déjà été relevé lors de l'audit précédent ; la correction (3) a été vérifiée dans le code.
 - **Admin** : parcours fait à la lecture du code, sans compte administrateur de test.
 
@@ -154,7 +154,23 @@ Pour s'assurer que le script détecte bien les défauts, l'ancien contour jaune 
 - Tests automatiques seulement : pas de nouvelle écoute au lecteur d'écran.
 - États non couverts : litige ouvert, messages d'erreur des formulaires, page d'un tournoi importé de start.gg (la démo locale n'a pas de jeton).
 
+## 29 décembre 2026 : vue graphique des arbres et pages d'administration (#128)
+
+| Problème                                                                                                                         | Critère WCAG                   | Correction                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vue arbre : noms, coches et scores lus par morceaux, sans dire quel match vient ensuite ; à l'écran, aucun trait entre les tours | 1.3.1 Information et relations | Chaque match est lu en une phrase (« Match 1 : Kestrel 2 – 0 Rafale, vainqueur : Kestrel. Suite : match 5, Demi-finales. ») ; le dessin est masqué au lecteur d'écran (`aria-hidden`) et relié par des traits |
+| Places vides toutes nommées « À déterminer »                                                                                     | 1.3.1 Information et relations | « Vainqueur du match 3 », « Perdant du match 6 »                                                                                                                                                              |
+| Menu d'administration plus large que l'écran : le lien « Journal » était coupé                                                   | 1.4.10 Redistribution          | Le menu a sa propre ligne                                                                                                                                                                                     |
+
+Vérifié : phrases testées (`frontend/src/lib/bracket.test.ts`), pages regardées dans les deux thèmes et à 640 px, audit automatique complet en CI. **Pas encore écouté** avec VoiceOver.
+
+Limite : un tournoi importé de start.gg n'indique pas le match suivant ; les traits et la « Suite » n'apparaissent pas.
+
 ## À faire
+
+### Lecteur d'écran
+
+Réécouter avec VoiceOver : vue arbre, arbre complet, groupes, classements, comptes et journal.
 
 ### Application mobile
 

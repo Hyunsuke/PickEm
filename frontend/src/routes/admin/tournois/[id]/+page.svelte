@@ -8,7 +8,6 @@
   import TournamentEditor from '#lib/components/TournamentEditor.svelte';
   import { LiveTournament } from '#lib/live.svelte.ts';
   import { phaseToForm, tournamentToForm } from '#lib/tournamentForm.ts';
-  import { STATUS_LABELS } from '#lib/types.ts';
 
   const id = $derived(page.params.id!);
   const live = new LiveTournament();
@@ -77,15 +76,12 @@
   {:else if !t || !live.loaded}
     <p role="status">Chargement…</p>
   {:else if t.readOnly}
-    <h1>{t.name}</h1>
+    <AdminTournamentNav tournament={t} title="Tournoi importé" />
     <p class="card">
       Tournoi importé : il se gère depuis <a href="/admin/imports">la page d’import</a>.
     </p>
   {:else}
-    <h1>
-      {t.name} <span class="muted">— {t.isTemplate ? 'modèle' : STATUS_LABELS[t.status]}</span>
-    </h1>
-    <AdminTournamentNav {id} name={t.name} />
+    <AdminTournamentNav tournament={t} title="Configuration" />
 
     {#if !t.isTemplate}
       <section class="card" aria-labelledby="launch-title">

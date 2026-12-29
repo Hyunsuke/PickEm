@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bracketSections, describeMatch } from './bracket';
+import {
+  bracketSections,
+  describeInBracket,
+  describeMatch,
+  linkOf,
+  matchNumbers,
+  slotName,
+} from './bracket';
 import type { Match, Phase } from './types';
 
 const match = (overrides: Partial<Match>): Match => ({
@@ -98,5 +105,57 @@ describe('bracketSections', () => {
       match({ id: 'a', position: 0 }),
     ]);
     expect(sections[0]!.rounds[0]!.matches.map((m) => m.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('arbre : liens entre les matchs', () => {
+  const winnerOf = (matchId: string) => ({
+    participantId: null,
+    score: null,
+    source: { type: 'winner' as const, matchId },
+  });
+  const semi = (id: string, position: number, overrides: Partial<Match> = {}) =>
+    match({ id, position, roundName: 'Demi-finales', ...overrides });
+  const first = semi('s1', 0, {
+    status: 'finished',
+    winnerId: 'a',
+    slots: [
+      { participantId: 'a', score: 2 },
+      { participantId: 'b', score: 0 },
+    ],
+  });
+  const final = match({
+    id: 'f',
+    round: 2,
+    roundName: 'Finale',
+    position: 0,
+    slots: [{ ...winnerOf('s1'), participantId: 'a' }, winnerOf('s2')],
+  });
+  const matches = [first, semi('s2', 1), final];
+  const phase = { id: 'p', name: 'Arbre', order: 1, format: 'single_elimination' } as Phase;
+  const sections = bracketSections(phase, matches);
+  const numbers = matchNumbers(sections);
+
+  it('la phrase lue dit tout ce que montre le dessin, suite comprise', () => {
+    expect(describeInBracket(first, matches, numbers, nameOf)).toBe(
+      'Match 1 : Alpha 2 – 0 Beta, vainqueur : Alpha. Suite : match 3, Finale.',
+    );
+    expect(describeInBracket(final, matches, numbers, nameOf)).toBe(
+      'Match 3 : Alpha contre Vainqueur du match 2.',
+    );
+  });
+
+  it('place vide : son origine si elle est connue, sinon « À déterminer »', () => {
+    expect(slotName(final.slots[1]!, numbers, nameOf)).toBe('Vainqueur du match 2');
+    expect(slotName({ participantId: null, score: null }, numbers, nameOf)).toBe('À déterminer');
+  });
+
+  it('un trait n’est dessiné que si le lien est connu', () => {
+    const [semis, finals] = sections[0]!.rounds;
+    expect(linkOf(semis!, finals)).toBe('pair');
+    expect(linkOf(finals!, undefined)).toBeNull();
+    // Tournoi importé : la source des places n'est pas fournie.
+    const imported = { ...finals!, matches: [match({ id: 'f', round: 2 })] };
+    expect(linkOf(semis!, imported)).toBeNull();
   });
 });

@@ -167,12 +167,12 @@
               <tr>
                 <td>{account.name ?? 'Sans pseudo'}</td>
                 <td>{account.email ?? '—'}</td>
-                <td>{ROLE_LABELS[account.role] ?? account.role}</td>
+                <td><span class="tag">{ROLE_LABELS[account.role] ?? account.role}</span></td>
                 <td>
                   {#if account.suspended}<span class="tag tag-danger">Suspendu</span
                     >{:else}Actif{/if}
                 </td>
-                <td>{day(account.lastSignInAt)}</td>
+                <td class="mono">{day(account.lastSignInAt)}</td>
                 <td>
                   {#if account.uid === session.user?.uid}
                     Votre compte

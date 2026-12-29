@@ -114,18 +114,19 @@
   {#if !t}
     <p role="status">Chargement…</p>
   {:else}
-    <h1>{t.name} — participants</h1>
-    <AdminTournamentNav {id} name={t.name} />
+    <AdminTournamentNav tournament={t} title="Participants" />
 
     <section class="card" aria-labelledby="list-title">
       <h2 id="list-title">Participants ({live.participants.length})</h2>
       {#if t.checkIn && !started}
-        <p>
-          Check-in du {formatDate(t.checkIn.opensAt)} au {formatDate(t.checkIn.closesAt)}.
+        <div class="notice check-in">
+          <span
+            >Check-in du {formatDate(t.checkIn.opensAt)} au {formatDate(t.checkIn.closesAt)}.</span
+          >
           <button type="button" class="secondary" disabled={busy} onclick={closeCheckIn}
             >Clore le check-in maintenant</button
           >
-        </p>
+        </div>
       {/if}
       <p role="status">{message}</p>
       {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -166,7 +167,11 @@
                     {/if}
                   </td>
                   <th scope="row">{p.name}</th>
-                  <td>{PARTICIPANT_STATUS_LABELS[p.status ?? 'registered']}</td>
+                  <td>
+                    <span class={['tag', { 'tag-danger': p.status === 'disqualified' }]}
+                      >{PARTICIPANT_STATUS_LABELS[p.status ?? 'registered']}</span
+                    >
+                  </td>
                   {#if t.participantType === 'team'}
                     <td
                       >{p.members
@@ -177,32 +182,38 @@
                   {#each t.customFields ?? [] as field (field.key)}<td
                       >{p.fields?.[field.key] ?? '—'}</td
                     >{/each}
-                  <td>{formatDate(p.registeredAt)}</td>
-                  <td class="actions">
-                    {#if p.status === 'pending'}
-                      <button type="button" disabled={busy} onclick={() => decide(p, 'approve')}
-                        >Accepter<span class="visually-hidden"> {p.name}</span></button
-                      >
-                      <button
-                        type="button"
-                        class="secondary"
-                        disabled={busy}
-                        onclick={() => decide(p, 'reject')}
-                        >Refuser<span class="visually-hidden"> {p.name}</span></button
-                      >
-                    {/if}
-                    {#if !['withdrawn', 'rejected', 'disqualified', 'absent'].includes(p.status ?? '')}
-                      <button
-                        type="button"
-                        class="secondary"
-                        disabled={busy}
-                        onclick={() => disqualify(p)}
-                      >
-                        {started ? 'Disqualifier' : 'Retirer'}<span class="visually-hidden">
-                          {p.name}</span
+                  <td class="mono">{formatDate(p.registeredAt)}</td>
+                  <td>
+                    <div class="actions">
+                      {#if p.status === 'pending'}
+                        <button
+                          type="button"
+                          class="btn-sm"
+                          disabled={busy}
+                          onclick={() => decide(p, 'approve')}
+                          >Accepter<span class="visually-hidden"> {p.name}</span></button
                         >
-                      </button>
-                    {/if}
+                        <button
+                          type="button"
+                          class="secondary btn-sm"
+                          disabled={busy}
+                          onclick={() => decide(p, 'reject')}
+                          >Refuser<span class="visually-hidden"> {p.name}</span></button
+                        >
+                      {/if}
+                      {#if !['withdrawn', 'rejected', 'disqualified', 'absent'].includes(p.status ?? '')}
+                        <button
+                          type="button"
+                          class="secondary btn-sm"
+                          disabled={busy}
+                          onclick={() => disqualify(p)}
+                        >
+                          {started ? 'Disqualifier' : 'Retirer'}<span class="visually-hidden">
+                            {p.name}</span
+                          >
+                        </button>
+                      {/if}
+                    </div>
                   </td>
                 </tr>
               {/each}
@@ -226,11 +237,19 @@
 </AdminOnly>
 
 <style>
+  .check-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
   .seed {
     width: 5rem;
   }
   tbody th {
-    font-weight: 400;
-    background: none;
+    color: var(--color-text);
+    font: 600 var(--text-base) / 1.5 var(--font-body);
   }
 </style>
