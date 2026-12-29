@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createStartggConnector, parseStartggUrl } from '../../src/connectors/startgg/index.js';
-import { StartggError } from '../../src/connectors/startgg/client.js';
 import { toMatch, type RawSet } from '../../src/connectors/startgg/mapper.js';
 
 // L'API start.gg est simulée : chaque appel à fetch renvoie la réponse suivante de la liste.

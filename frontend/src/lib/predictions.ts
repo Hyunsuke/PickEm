@@ -1,5 +1,6 @@
 // Pronostics côté web : forme des documents Firestore et textes affichés.
 // Référence : docs/technique/modele-donnees.md (pronostics, répartition, classements).
+import type { BadgeCounts, BadgeId } from './badges.ts';
 import type { Match } from './types';
 
 export type Outcome = 'pending' | 'correct' | 'wrong' | 'void';
@@ -28,13 +29,18 @@ export interface LeaderRow {
   correct: number;
   exact: number;
   wrong: number;
+  title?: BadgeId | null;
 }
 
-/** tournaments/{id}/live/standings et leaderboard/general */
+/** tournaments/{id}/live/standings, leaderboard/general et leaderboard/season_{saison} */
 export interface Standings {
   rows: LeaderRow[];
   players: number;
-  totals?: Record<string, Omit<LeaderRow, 'userId' | 'name' | 'rank'>>;
+  totals?: Record<string, Pick<LeaderRow, 'points' | 'correct' | 'exact' | 'wrong'>>;
+  /** Général et saisons : nombre de fois où chaque badge a été obtenu. */
+  badges?: Record<string, BadgeCounts | BadgeId[]>;
+  /** Général seulement : saisons qui ont un classement, de la plus récente à la plus ancienne. */
+  seasons?: string[];
 }
 
 /**
@@ -45,6 +51,7 @@ export const isOpen = (match: Match, now: number) =>
   match.status === 'upcoming' &&
   !match.bye &&
   !match.skipped &&
+  !match.bracketOnly &&
   match.slots.every((slot) => slot.participantId) &&
   (!match.startAt || match.startAt.toMillis() > now);
 

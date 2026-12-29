@@ -41,6 +41,70 @@ export function bracketSections(phase: Phase, matches: Match[]): BracketSection[
   ].filter((section) => section.rounds.length > 0);
 }
 
+/** Le match suivant du vainqueur, d'après la source des places (absente des tournois importés). */
+const feeds = (from: Match, to: Match | undefined) =>
+  !!to?.slots.some((s) => s.source?.type === 'winner' && s.source.matchId === from.id);
+
+/**
+ * Trait entre un match et le tour suivant : « pair » (deux matchs vers un seul), « straight »
+ * (un vers un) ou null quand le lien n'est pas connu : on ne dessine jamais un lien deviné.
+ */
+export function linkOf(round: BracketRound, next: BracketRound | undefined) {
+  if (!next) return null;
+  const all = (target: (i: number) => number) =>
+    round.matches.every((m, i) => feeds(m, next.matches[target(i)]));
+  if (round.matches.length === 2 * next.matches.length && all((i) => Math.floor(i / 2)))
+    return 'pair';
+  if (round.matches.length === next.matches.length && all((i) => i)) return 'straight';
+  return null;
+}
+
+/** Numéro de chaque match, dans l'ordre de lecture de l'arbre (tableau, tour, position). */
+export function matchNumbers(sections: BracketSection[]) {
+  const ordered = sections.flatMap((s) => s.rounds.flatMap((r) => r.matches));
+  return new Map(ordered.map((match, i) => [match.id, i + 1]));
+}
+
+/** Nom affiché dans une place : le participant, ou d'où il viendra (« Vainqueur du match 3 »). */
+export function slotName(
+  slot: Match['slots'][number],
+  numbers: Map<string, number>,
+  nameOf: (id: string | null) => string,
+) {
+  const { source } = slot;
+  if (slot.participantId || !source?.matchId) return nameOf(slot.participantId);
+  const number = numbers.get(source.matchId);
+  if (!number) return nameOf(null);
+  return `${source.type === 'winner' ? 'Vainqueur' : 'Perdant'} du match ${number}`;
+}
+
+/**
+ * Un match de l'arbre en une phrase, pour les lecteurs d'écran : tout ce que montre le dessin,
+ * y compris le trait vers la suite. Ex. « Match 1 : Alpha 2 – 1 Beta, vainqueur : Alpha.
+ * Suite : match 5, Demi-finales. »
+ */
+export function describeInBracket(
+  match: Match,
+  matches: Match[],
+  numbers: Map<string, number>,
+  nameOf: (id: string | null) => string,
+) {
+  // Les places encore vides reçoivent un identifiant provisoire, traduit par slotName.
+  const pending = new Map<string, string>();
+  const slots = match.slots.map((slot, i) => {
+    if (slot.participantId) return slot;
+    pending.set(`place-${i}`, slotName(slot, numbers, nameOf));
+    return { ...slot, participantId: match.bye ? null : `place-${i}` };
+  });
+  const text = describeMatch({ ...match, slots }, (id) => pending.get(id ?? '') ?? nameOf(id));
+  const next = matches.find((m) => !m.skipped && feeds(match, m));
+  const after = next && numbers.has(next.id);
+  return (
+    `Match ${numbers.get(match.id)} : ${text}.` +
+    (after ? ` Suite : match ${numbers.get(next.id)}, ${next.roundName}.` : '')
+  );
+}
+
 export const isElimination = (phase: Phase) =>
   phase.format === 'single_elimination' || phase.format === 'double_elimination';
 

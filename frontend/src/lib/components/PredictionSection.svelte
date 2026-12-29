@@ -68,7 +68,9 @@
       ),
       (snap) => {
         mine = Object.fromEntries(
-          snap.docs.map((d) => [d.data().matchId, d.data() as MyPrediction]),
+          snap.docs
+            .filter((d) => d.data().kind === 'match')
+            .map((d) => [d.data().matchId, d.data() as MyPrediction]),
         );
       },
     );
@@ -243,6 +245,9 @@
   .prediction legend {
     font: 800 var(--text-lg) / 1.2 var(--font-display);
     text-transform: uppercase;
+  }
+  .prediction button[type='submit'] {
+    margin-top: var(--space-4);
   }
   .crowd {
     display: flex;

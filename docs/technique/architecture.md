@@ -39,6 +39,7 @@ backend/
 │   ├── results/
 │   ├── simulator/            Simulateur : comptes générés, résultats réalistes (play.ts), tournoi joué via l'API (run.ts)
 │   │   └── onResultsChanged.ts  Chaîne de traitement d'un résultat (à appeler après tout résultat)
+│   ├── groups/routes.ts      Groupes d'amis : invitation, membres, pronostics verrouillés des amis
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
 │   ├── games/routes.ts       Jeux et statistiques (admin)
 │   ├── tournaments/
@@ -71,7 +72,7 @@ frontend/src/
 ├── lib/
 │   ├── styles/               Charte NOSTRA : nostra.css (variables, boutons, étiquettes) + polices
 │   ├── brand/                Logo et icône de cadenas (Logo.svelte, LockIcon.svelte)
-│   ├── home/                 Carte de match (MatchCard, match-card.ts testé), maquette de l'accueil connecté
+│   ├── home/                 Carte de match (MatchCard, match-card.ts testé)
 │   ├── firebase.ts           Firebase côté navigateur (auth, db)
 │   ├── session.svelte.ts     Utilisateur connecté (réactif)
 │   ├── api.ts                Appels à l'API avec le jeton de l'utilisateur
@@ -85,22 +86,25 @@ frontend/src/
 │       ├── SiteHeader.svelte En-tête commun : logo, navigation, administration, compte
 │       ├── TournamentList.svelte  Tournois en cartes (accueil, /tournois)
 │       ├── SourceInfo.svelte Lien vers la source + état de synchro d'un tournoi importé
-│       ├── Bracket.svelte    Vue graphique d'un arbre à élimination
+│       ├── Bracket.svelte    Vue graphique d'un arbre à élimination, chaque match lu en une phrase
 │       ├── MatchList.svelte  Vue en liste des matchs (alternative accessible à l'arbre)
 │       ├── StandingsTable.svelte  Classement d'une poule / suisse / FFA
 │       ├── MyRegistration.svelte, MyMatches.svelte  Inscription et matchs du joueur connecté
 │       ├── GamesEditor.svelte     Saisie des manches et statistiques d'un match
-│       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte  Administration
+│       └── TournamentEditor.svelte, AdminOnly.svelte, AdminTournamentNav.svelte (en-tête et menu d'un tournoi)  Administration
 └── routes/
     ├── +layout.ts            ssr = false : application 100 % navigateur
     ├── +layout.svelte        Charte, en-tête, lien d'évitement, pied de page, focus rendu après un envoi
     ├── +page.svelte          Accueil : match en direct, tournois, comment ça marche, meilleurs pronostiqueurs
-    ├── maquette/accueil/     Maquette de l'accueil connecté (données d'exemple)
     ├── connexion/, inscription/, profil/, notifications/
     ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
+    ├── classements/          Classements général et par saison, liste des badges
+    ├── groupes/              Groupes d'amis ; [id]/ classement et pronostics du groupe ; rejoindre/ lien d'invitation
     ├── dashboard/[id]/       Dashboard en direct, plein écran (matchs, arbre, classements, public, Pick'em)
+    ├── admin/comptes/        Modération des comptes (admin)
+    ├── admin/journal/        Journal d'audit (admin)
     ├── admin/pickem/[id]/    Constructeur de Pick'em (admin)
-    ├── admin/pronostics/[id]/ Barème des pronostics (admin)
+    ├── admin/pronostics/[id]/ Mode et barème des pronostics (admin)
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
     └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants, matchs, import
@@ -134,7 +138,7 @@ résultat enregistré
   → classements mis à jour
 ```
 
-**Règle :** cette suite sera regroupée dans **une seule fonction** (par exemple `onResultsChanged(tournamentId)`), que tout le monde appelle après avoir écrit un résultat. Personne ne réimplémente la chaîne dans son coin. Si une étape change (par exemple l'ajout des badges), on ne la modifie qu'à un seul endroit.
+**Règle :** cette suite est regroupée dans **une seule fonction**, que tout le monde appelle après avoir écrit un résultat. Personne ne réimplémente la chaîne dans son coin. La suite, jusqu'à l'écran des spectateurs : [temps-reel.md](temps-reel.md).
 
 C'est `onResultsChanged(tournamentId, actorId?)` dans [`backend/src/results/onResultsChanged.ts`](../../backend/src/results/onResultsChanged.ts). Elle est appelée par toutes les routes qui écrivent un résultat (saisie, double confirmation, litige, forfait, disqualification, import de fichier, lancement) et à la fin de `syncTournament`. Étapes en place : 1. l'arbre (`refreshTournament`, qui ne fait rien pour un tournoi importé) ; 2. les Pick'em (`resolvePickems`) ; 3. les points des pronostics et les classements du tournoi et général (`resolvePredictions`).
 
@@ -172,7 +176,8 @@ Fonctionnement :
 - **Synchro automatique** : toutes les 2 minutes, pour chaque tournoi importé qui n'est pas terminé (`status != 'finished'`). Un tournoi terminé ne se synchronise plus qu'avec la route `/sync`.
 - **Peu d'écritures** : Firestore facture chaque écriture, donc la synchro ne réécrit que les documents qui ont changé. Elle garde en mémoire la dernière version écrite ; au redémarrage du serveur, la première synchro réécrit tout. Un import (ou réimport) réécrit toujours tout.
 - **Mode dégradé** : si la source échoue, rien n'est effacé, les données déjà en base restent affichées. L'erreur est notée dans `syncError` et `lastSyncedAt` garde la date de la dernière synchro réussie ; `SourceInfo` affiche alors « données du <date>, source indisponible ». La synchro suivante réessaie toute seule, et `syncError` repasse à `null` dès qu'elle réussit.
-- **Limites connues** : un match supprimé chez la source reste en base (cas rare). `POST /imports` attend la fin de l'import : quelques secondes pour un tournoi de démo, quelques minutes pour un très gros tournoi.
+- **La source fait foi** : un match ou un participant qu'elle ne renvoie plus est supprimé. Un match renuméroté (même phase, même tour, mêmes adversaires) garde ses pronostics, un résultat corrigé est noté dans le journal d'audit. Par prudence, une réponse sans aucun match ne supprime rien. Les pronostics d'un match vraiment supprimé restent dans leur dernier état.
+- **Limite connue** : `POST /imports` attend la fin de l'import : quelques secondes pour un tournoi de démo, quelques minutes pour un très gros tournoi.
 
 ### Spécificités de start.gg
 
@@ -190,7 +195,8 @@ Fonctionnement :
 ### Déploiement
 
 - **Automatique à chaque merge sur `main`** (job `deploy` de `.github/workflows/ci.yml`, après format, backend et frontend) : règles Firestore (`npm run deploy-rules`) puis données de démo (`npm run import-demo`). Les identifiants viennent des **secrets GitHub** (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `STARTGG_API_TOKEN`). Ne jamais déployer les règles depuis une branche non mergée : elles s'appliquent à toute l'équipe.
-- **Nouveau développeur** : `npm run setup` à la racine (`scripts/setup.mjs`) installe tout, crée les `.env` et importe la démo.
+- **Nouveau développeur** : `npm run setup` à la racine (`scripts/setup.mjs`) installe tout et crée les `.env`, puis `npm run demo` (`scripts/demo.mjs`) lance la plateforme sur l'**émulateur Firebase** avec des tournois simulés, sans identifiants. Le projet `demo-nostra` n'existe pas chez Firebase (préfixe réservé `demo-`) : aucun quota n'est consommé. `backend/src/firebase.ts` refuse de démarrer si un émulateur est configuré avec un vrai projet. La CI rejoue ce parcours à chaque push (job `newcomer`), avec l'audit d'accessibilité.
+- **Protection de l'API** (`backend/src/security.ts`) : en-têtes de sécurité, et 300 requêtes par minute et par compte (429 au-delà, admins exemptés). La limite est par compte et non par IP, car le public d'une salle partage la même adresse.
 - **Plateforme en ligne** : une image Docker (`Dockerfile`) où l'API sert aussi le site construit (`WEB_DIR`, API sous `/api`, port 6100), publiée sur GitHub Container Registry par le job `docker` de la CI, puis installée sur le Mac mini par Watchtower (`deploy/`). Voir l'[ADR 0002](../adr/0002-deploiement.md).
 - **Migrations** : `npm run migrate` (`backend/src/scripts/migrate.ts`), lancé par le job de déploiement après les règles. Chaque migration est sans effet si elle est déjà faite.
 - La synchro automatique tourne dans le serveur Express (`setInterval`) : il faut un hébergement où **le serveur reste allumé**. Sur un hébergement qui met le serveur en veille ou le lance à la demande, la synchro ne tournerait pas.

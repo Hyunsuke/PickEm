@@ -22,7 +22,7 @@ Le résultat fait avancer l'arbre, met à jour les classements et les pronostics
 
 ## Corriger un score
 
-Même formulaire sur un match terminé (**Corriger le résultat**). Tout est recalculé en cascade : si un autre participant se qualifie, les matchs suivants déjà joués avec l'ancien qualifié sont **remis à jouer**. La correction et les résultats effacés sont notés dans le journal d'audit.
+Même formulaire sur un match terminé (**Corriger le résultat**). Tout est recalculé en cascade : si un autre participant se qualifie, les matchs suivants déjà joués avec l'ancien qualifié sont **remis à jouer**. La correction et les résultats effacés sont notés dans le [journal d'audit](moderer-les-comptes.md#consulter-le-journal-daudit). Le détail des manches déjà saisi est repris dans le formulaire : modifiez-le seulement s'il est faux.
 
 ## Déclarations des joueurs et litiges
 

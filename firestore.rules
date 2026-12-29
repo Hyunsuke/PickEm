@@ -55,10 +55,16 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
-    // Classement général des pronostiqueurs : public (dashboard). La répartition du public et
+    // Classements général et par saison, badges : publics (dashboard). La répartition du public et
     // le classement d'un tournoi sont dans tournaments/{id}/crowd et tournaments/{id}/live.
     match /leaderboard/{docId} {
       allow read: if true;
+    }
+
+    // Groupes privés entre amis : lisibles par leurs membres seulement (requête filtrée avec
+    // memberIds array-contains uid). Les pronostics des membres passent par l'API.
+    match /groups/{groupId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.memberIds;
     }
 
     // Journal d'audit : admins uniquement.
@@ -71,7 +77,7 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
-    // tournamentSecrets (codes d'invitation), teamInvites (liens d'équipe) et
+    // tournamentSecrets (codes d'invitation), teamInvites et groupInvites (liens) et
     // disputeEvidence (pièces jointes des litiges) : jamais lus directement, uniquement à
     // travers l'API.
   }

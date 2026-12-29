@@ -1,7 +1,7 @@
 <!--
   En-tête commun NOSTRA : logo, navigation principale (et administration pour un admin),
   compte. La page en cours est signalée par aria-current (et un trait sodium).
-  Sur un écran étroit, la navigation passe sur sa propre ligne et défile horizontalement.
+  L'administration a sa propre ligne. Sur un écran étroit, la navigation passe sur sa propre ligne et défile horizontalement.
 -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -12,12 +12,16 @@
 
   const links = $derived([
     { href: '/tournois', label: 'Tournois' },
+    { href: '/classements', label: 'Classements' },
+    ...(session.user ? [{ href: '/groupes', label: 'Groupes' }] : []),
     ...(session.user ? [{ href: '/notifications', label: 'Notifications' }] : []),
   ]);
   const adminLinks = [
     { href: '/admin/tournois', label: 'Gérer les tournois' },
     { href: '/admin/jeux', label: 'Jeux' },
     { href: '/admin/imports', label: 'Importer de start.gg' },
+    { href: '/admin/comptes', label: 'Comptes' },
+    { href: '/admin/journal', label: 'Journal' },
   ];
 
   // Page en cours : le lien exact ou une de ses sous-pages (/tournois/abc → Tournois).
@@ -37,14 +41,6 @@
           <li><a href={link.href} aria-current={current(link.href)}>{link.label}</a></li>
         {/each}
       </ul>
-      {#if session.role === 'admin'}
-        <span class="admin tag" aria-hidden="true">Admin</span>
-        <ul aria-label="Administration">
-          {#each adminLinks as link (link.href)}
-            <li><a href={link.href} aria-current={current(link.href)}>{link.label}</a></li>
-          {/each}
-        </ul>
-      {/if}
     </nav>
 
     <div class="account">
@@ -65,6 +61,20 @@
       {/if}
     </div>
   </div>
+
+  <!-- Administration sur sa propre ligne : tous les liens restent visibles. -->
+  {#if session.role === 'admin'}
+    <div class="admin">
+      <nav class="wrap" aria-label="Administration">
+        <span class="tag" aria-hidden="true">Admin</span>
+        <ul>
+          {#each adminLinks as link (link.href)}
+            <li><a href={link.href} aria-current={current(link.href)}>{link.label}</a></li>
+          {/each}
+        </ul>
+      </nav>
+    </div>
+  {/if}
 </header>
 
 <style>
@@ -121,7 +131,8 @@
   }
 
   .admin {
-    margin-left: var(--space-3);
+    border-top: var(--border) solid var(--color-line);
+    background: var(--color-surface);
   }
 
   .account {
@@ -144,18 +155,17 @@
     }
 
     nav {
-      order: 3;
       width: 100%;
       overflow-x: auto;
+    }
+
+    .bar nav {
+      order: 3;
       border-top: var(--border) solid var(--color-line);
     }
 
     nav > * {
       flex: none;
-    }
-
-    .admin {
-      margin-left: var(--space-2);
     }
   }
 

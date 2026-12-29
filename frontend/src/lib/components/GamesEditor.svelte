@@ -4,14 +4,8 @@
   Ces données alimentent les Pick'em. Facultatif : on peut n'envoyer que le score.
 -->
 <script lang="ts">
-  import type { GameStat, Match } from '#lib/types.ts';
-
-  export interface GameInput {
-    number: number;
-    winnerId: string | null;
-    map: string | null;
-    stats: { participantId: string; key: string; value: string | number }[];
-  }
+  import { untrack } from 'svelte';
+  import type { GameStat, Match, PlayedGame } from '#lib/types.ts';
 
   let {
     match,
@@ -22,17 +16,30 @@
     match: Match;
     stats: GameStat[];
     nameOf: (id: string | null) => string;
-    games: GameInput[];
+    games: PlayedGame[];
   } = $props();
 
   const ids = $derived(match.slots.map((s) => s.participantId).filter((id): id is string => !!id));
   const prefix = $derived(`games-${match.id}`);
 
   // Valeurs saisies : manche → participant → clé → valeur (texte du champ).
-  let values = $state<Record<number, Record<string, Record<string, string>>>>({});
-  let winners = $state<Record<number, string>>({});
-  let maps = $state<Record<number, string>>({});
-  let count = $state(0);
+  // Au départ, les manches reçues : corriger un score ne fait pas perdre les statistiques.
+  const given = untrack(() => $state.snapshot(games));
+  const byNumber = <T,>(value: (game: PlayedGame) => T) =>
+    Object.fromEntries(given.map((game) => [game.number, value(game)]));
+  let values = $state<Record<number, Record<string, Record<string, string>>>>(
+    byNumber((game) => {
+      const own: Record<string, Record<string, string>> = {};
+      for (const { participantId, key, value } of game.stats) {
+        const boolean = untrack(() => stats).some((s) => s.key === key && s.type === 'boolean');
+        (own[participantId] ??= {})[key] = boolean ? 'true' : String(value);
+      }
+      return own;
+    }),
+  );
+  let winners = $state<Record<number, string>>(byNumber((game) => game.winnerId ?? ''));
+  let maps = $state<Record<number, string>>(byNumber((game) => game.map ?? ''));
+  let count = $state(given.length);
 
   // Recalcule la liste envoyée à l'API à chaque modification.
   $effect(() => {
@@ -65,7 +72,7 @@
   }
 </script>
 
-<details>
+<details open={given.length > 0}>
   <summary>Détail des manches et statistiques (facultatif)</summary>
   <div class="actions">
     <button

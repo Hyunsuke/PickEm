@@ -12,5 +12,10 @@ export const variables = defineEnvVars({
   PUBLIC_FIREBASE_STORAGE_BUCKET: firebase,
   PUBLIC_FIREBASE_MESSAGING_SENDER_ID: firebase,
   PUBLIC_FIREBASE_APP_ID: firebase,
+  PUBLIC_FIREBASE_EMULATOR: {
+    ...firebase,
+    description: '« true » : émulateur Firebase local (npm run demo). Absent en temps normal.',
+    schema: (value: string | undefined) => value === 'true',
+  },
   PUBLIC_API_URL: { public: true, static: true, description: 'URL de l’API Express' },
 });

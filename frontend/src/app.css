@@ -174,6 +174,39 @@ label.choice {
   gap: var(--space-2);
   align-items: center;
 }
+/* Liste d'éléments avec leurs actions à droite (jeux, modèles, matchs, imports…) */
+.items {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border-top: var(--border) solid var(--color-line);
+  list-style: none;
+}
+.items > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  max-width: none;
+  padding: var(--space-3) 0;
+  border-bottom: var(--border) solid var(--color-line);
+}
+.items > li > :first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+  margin: 0;
+}
+/* Suite d'étiquettes */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Champ court (points, horaire, nombre) : pas toute la largeur de la page */
+.short {
+  max-width: 20rem;
+}
 /* Champ et bouton sur la même ligne */
 .inline-form {
   display: flex;
@@ -219,6 +252,8 @@ summary {
 /* ---------- Tableaux ---------- */
 
 .table-wrapper {
+  /* Contient aussi les textes visually-hidden des dernières colonnes (position absolute) */
+  position: relative;
   overflow-x: auto;
 }
 table {

@@ -108,8 +108,7 @@
   {#if !live.tournament}
     <p role="status">Chargement…</p>
   {:else}
-    <h1>{live.tournament.name} — import de fichier</h1>
-    <AdminTournamentNav {id} name={live.tournament.name} />
+    <AdminTournamentNav tournament={live.tournament} title="Import de fichier" />
 
     <section class="card" aria-labelledby="file-title">
       <h2 id="file-title">Fichier à importer</h2>
@@ -178,16 +177,26 @@
       {#if history.length === 0}
         <p>Aucun import.</p>
       {:else}
-        <ul>
+        <ul class="items">
           {#each history as h (h.id)}
             <li>
-              {formatDate(h.at)} — {h.format.toUpperCase()} :
-              {h.summary.participantsAdded.length} ajout(s), {h.summary.participantsUpdated.length} modification(s),
-              {h.summary.results.length} résultat(s)
-              {#if h.undone}<span class="muted">(annulé)</span>{/if}
+              <div>
+                <div class="tags">
+                  <time datetime={h.at.toDate().toISOString()}>{formatDate(h.at)}</time>
+                  <span class="tag">{h.format.toUpperCase()}</span>
+                  {#if h.undone}<span class="tag">Annulé</span>{/if}
+                </div>
+                <span class="muted"
+                  >{h.summary.participantsAdded.length} ajout(s), {h.summary.participantsUpdated
+                    .length} modification(s), {h.summary.results.length} résultat(s)</span
+                >
+              </div>
               {#if latest?.id === h.id}
-                <button type="button" class="secondary" disabled={busy} onclick={() => undo(h.id)}
-                  >Annuler cet import</button
+                <button
+                  type="button"
+                  class="secondary btn-sm"
+                  disabled={busy}
+                  onclick={() => undo(h.id)}>Annuler cet import</button
                 >
               {/if}
             </li>

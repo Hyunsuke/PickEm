@@ -20,4 +20,6 @@ Cliquez sur **Plein écran** (et **Quitter le plein écran**, ou touche Échap).
 - **Ce que pense le public** : la répartition des pronostics sur les matchs en cours et à venir.
 - **Pick'em** : le taux de bonnes réponses de chaque question résolue.
 
+Le classement général complet et par saison est sur la page **Classements**.
+
 Pour les personnes qui utilisent un lecteur d'écran, le dernier résultat est annoncé, au plus une fois toutes les 15 secondes.

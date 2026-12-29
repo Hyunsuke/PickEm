@@ -5,8 +5,8 @@ import { audit } from '../audit.js';
 import { HttpError } from '../errors.js';
 import { db } from '../firebase.js';
 import { oneAtATime } from '../oneAtATime.js';
+import type { PredictionModes } from '../predictions/modes.js';
 import type { GameDefinition } from '../games/routes.js';
-import { toDate } from '../validation.js';
 import {
   computeStandings,
   resolveTournament,
@@ -23,6 +23,8 @@ export type TournamentData = TournamentConfig & {
   status: TournamentStatus;
   source: string;
   readOnly: boolean;
+  /** Mode de pronostic (absent : match par match). */
+  predictions?: PredictionModes | null;
 };
 
 export type Stored<T> = T & { id: string };

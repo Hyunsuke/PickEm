@@ -11,20 +11,39 @@ Chaque pull request ajoute sa ligne dans « Non publié ».
 - Page d'administration du barème des pronostics, pour les tournois internes et importés (#98).
 - Simulateur en temps réel : chaque match reste ouvert aux pronostics pendant `--window` secondes avant son appel, pour que le public (le jury en démo) ait le temps de voter (#104).
 - Identité NOSTRA : nom, logo, icône, charte graphique (document et PDF), polices libres auto-hébergées (#47).
-- Page d'accueil : un vrai match en direct avec la répartition du public, tournois en direct et à venir, fonctionnement des pronostics, meilleurs pronostiqueurs ; maquette de l'accueil connecté sur `/maquette/accueil` (#48).
+- Page d'accueil : un vrai match en direct avec la répartition du public, tournois en direct et à venir, fonctionnement des pronostics, meilleurs pronostiqueurs (#48).
+- `npm run demo` : la plateforme complète avec des tournois simulés, sur l'émulateur Firebase, sans identifiants ni quota consommé ; rejouée en CI (#109).
+- ESLint sur tout le dépôt, dans le hook pre-commit et la CI (#110).
+- Limite de 300 requêtes par minute et par compte, en-têtes de sécurité sur l'API et le site (#111).
+- Audit d'accessibilité : deux thèmes, pages connectées et d'administration, contraste du focus (#112).
+- Pronostics en arbre complet, et choix du mode (match par match, arbre complet ou les deux) par tournoi ou par phase (#115).
+- Groupes d'amis privés : lien d'invitation, classement du groupe, pronostics des amis visibles une fois verrouillés (#116).
+- Page Classements : général et par saison ; badges et titres (#117).
+- Simulateur : tournois par équipes et arbres complets (`--team-size`, `--mode`), 4e tournoi de démo (#118).
+- Pages d'administration Comptes (rechercher, renommer, changer le rôle, suspendre) et Journal d'audit (#123).
+- Profil : liste des points corrigés après coup (#124).
 
 ### Modifié
 
+- Vue graphique des arbres : traits entre les matchs, numéros, « Vainqueur du match 3 », et lecture complète au lecteur d'écran (#128).
+- Pages d'administration refaites selon la charte ; le menu d'administration a sa propre ligne (#128).
 - Charte NOSTRA appliquée à tout le site (thème sombre par défaut, clair selon le système, dashboard toujours sombre) : en-tête et pied de page, cartes de tournois, arbre, pronostics en tuiles, dashboard, formulaires et tableaux ; captures du README refaites. Audit d'accessibilité relancé dans les deux thèmes (#47).
 - Le produit s'appelle NOSTRA dans toute l'interface (titres des pages, source « NOSTRA » des tournois internes).
 
 ### Corrigé
 
+- Corriger un score, ou confirmer celui de l'adversaire, n'efface plus les statistiques des manches (#121).
+- Tournoi importé : un match supprimé ou renuméroté par la source ne reste plus en double, ses pronostics suivent ; une correction de la source est journalisée (#122).
+- La CI ne tourne plus deux fois sur chaque pull request (#126).
+- Dépendances vulnérables mises à jour (`websocket-driver`, `firebase`, `@grpc/grpc-js`) ; `/health` n'écrit plus dans Firestore (#111).
 - Simulateur en temps réel : plus d'attente devant un match déjà fermé aux pronostics (#106).
 
 ### Documentation
 
+- Mini-charte graphique de 2 pages (#125) ; guide de modération (#123) ; modèle de données à jour (#126).
 - Captures des pages principales dans le README (#100).
+- Temps réel : du résultat à l'écran, classements, dashboard, coupures, limites ; guide des groupes d'amis (#119).
+- Usage de l'IA déclaré pour les visuels et le simulateur (#113).
 
 ## [0.1.0] — 2026-12-19
 

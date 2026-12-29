@@ -7,12 +7,18 @@ Référentiel : **WCAG 2.2 niveau AA** (équivalent RGAA). La déclaration publi
 | Type                           | Outil ou méthode                                                         | Ce qui est vérifié                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Automatique                    | **axe-core 4.14** (le moteur de Lighthouse), critères WCAG 2.2 A et AA   | Contrastes, libellés des champs, noms des boutons et liens, structure des titres, rôles ARIA, langue, titres de page…                        |
-| Semi-automatique (même script) | 20 appuis sur Tab sur chaque page                                        | Chaque élément atteint au clavier a un **focus visible**                                                                                     |
+| Semi-automatique (même script) | jusqu'à 60 appuis sur Tab sur chaque page                                | Chaque élément atteint au clavier a un **focus visible**, contrasté à 3:1 au moins                                                           |
 | Semi-automatique (même script) | Page affichée sur 640 px de large (= zoom 200 % sur un écran de 1280 px) | **Pas de défilement horizontal** de la page                                                                                                  |
 | Manuel                         | Lecture du code et des pages                                             | Alternatives (vue liste des arbres), annonces en direct regroupées, information jamais portée par la seule couleur, `prefers-reduced-motion` |
 | Manuel                         | **Lecteur d'écran** (VoiceOver)                                          | Parcours complets : voir l'audit du 19 décembre                                                                                              |
 
-Relancer l'audit automatique (site et API lancés, avec des tournois existants et un compte admin pour les pages d'administration) :
+Le plus simple, sans identifiants, sur des tournois simulés (la CI le fait à chaque push) :
+
+```bash
+npm run demo -- --audit    # à la racine
+```
+
+Sur une autre instance (site et API lancés, avec des tournois existants et un compte admin pour les pages d'administration) :
 
 ```bash
 cd frontend
@@ -97,7 +103,7 @@ Après corrections, refait sur la page du tournoi : Pick'em envoyé vide → foc
 
 ### Limites
 
-- **Écoute réelle** : faite ensuite par Henri Gey Bechalier, le 19 décembre 2026, avec **VoiceOver sur macOS**. Les parcours ont été écoutés en plus du relevé ci-dessus. Pas encore écouté avec **NVDA** (Windows).
+- **Écoute réelle** : faite ensuite par Henri Gey Bechalier, le 19 décembre 2026, avec **VoiceOver sur macOS**. Les parcours ont été écoutés en plus du relevé ci-dessus. VoiceOver est le lecteur d'écran visé par le projet.
 - **Pronostic d'un match** : le formulaire n'était pas ouvert pendant le parcours, car la finale est appelée dès la fin des demi-finales. Son balisage a déjà été relevé lors de l'audit précédent ; la correction (3) a été vérifiée dans le code.
 - **Admin** : parcours fait à la lecture du code, sans compte administrateur de test.
 
@@ -126,6 +132,37 @@ Changements qui touchent l'accessibilité, vérifiés à la lecture :
 
 - **Pages d'administration** : pas de compte administrateur de test, elles n'ont pas été repassées dans le script. Leur rendu a été vérifié en captures d'écran ; elles utilisent les mêmes composants communs (`app.css`) que les pages auditées.
 - Pas de nouvelle écoute au lecteur d'écran : la structure (titres, noms, formulaires) n'a pas changé, sauf les points listés ci-dessus.
+
+## Audit du 28 décembre 2026 : toutes les pages avec la charte, administration comprise
+
+L'audit précédent n'avait pas repassé les pages d'administration, et axe-core ne mesure pas le contraste du focus : en thème clair, le contour jaune n'avait qu'un contraste de 1,4:1 (corrigé par `--color-focus`, 5,5:1). Le script vérifie maintenant ce contraste (WCAG 1.4.11), les **deux thèmes** et les pages **connectées**.
+
+Environnement : Google Chrome sous Linux (GitHub Actions), axe-core 4.14, démo locale sur l'émulateur Firebase : ronde suisse, double élimination et FFA terminées, double élimination en cours avec **pronostics ouverts**, poules à venir avec **Pick'em ouverts**.
+
+### Résultat
+
+**32 pages sur 32 sans problème, dans les deux thèmes** (axe, clavier, zoom 200 %), 1 086 éléments atteints au clavier : 16 pages publiques, 6 pages de compte et d'administration générale, 4 pages de tournoi en tant qu'utilisateur connecté, 6 pages d'administration d'un tournoi.
+
+Refait le même jour avec les pages ajoutées depuis (arbre complet, classements, groupes d'amis) : **37 pages sur 37 sans problème**, 1 350 éléments atteints au clavier. La CI joue aussi ces parcours dans Chrome : remplir un arbre, créer un groupe, inviter, voir les pronostics verrouillés d'un ami.
+
+Le 29 décembre, avec les pages Comptes et Journal et sans la maquette : **38 pages**, 1 696 éléments atteints au clavier. Un seul problème, corrigé : au zoom 200 %, la page Comptes défilait horizontalement (textes pour lecteur d'écran qui sortaient du tableau).
+
+Pour s'assurer que le script détecte bien les défauts, l'ancien contour jaune et un champ sans libellé ont été remis dans une copie : les deux ont été signalés.
+
+### Limites
+
+- Tests automatiques seulement : pas de nouvelle écoute au lecteur d'écran.
+- États non couverts : litige ouvert, messages d'erreur des formulaires, page d'un tournoi importé de start.gg (la démo locale n'a pas de jeton).
+
+## 29 décembre 2026 : vue graphique des arbres et pages d'administration (#128)
+
+| Problème                                                                                                                         | Critère WCAG                   | Correction                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vue arbre : noms, coches et scores lus par morceaux, sans dire quel match vient ensuite ; à l'écran, aucun trait entre les tours | 1.3.1 Information et relations | Chaque match est lu en une phrase (« Match 1 : Kestrel 2 – 0 Rafale, vainqueur : Kestrel. Suite : match 5, Demi-finales. ») ; le dessin est masqué au lecteur d'écran (`aria-hidden`) et relié par des traits |
+| Places vides toutes nommées « À déterminer »                                                                                     | 1.3.1 Information et relations | « Vainqueur du match 3 », « Perdant du match 6 »                                                                                                                                                              |
+| Menu d'administration plus large que l'écran : le lien « Journal » était coupé                                                   | 1.4.10 Redistribution          | Le menu a sa propre ligne                                                                                                                                                                                     |
+
+Vérifié : phrases testées (`frontend/src/lib/bracket.test.ts`), pages regardées dans les deux thèmes et à 640 px, audit automatique complet en CI. Parcours écoutés avec **VoiceOver sur macOS** par Henri Gey Bechalier.
 
 ## À faire
 

@@ -8,17 +8,27 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "prepare": "husky",
+    "demo": "node scripts/demo.mjs",
+    "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm test --prefix backend && npm test --prefix frontend"
   },
   "lint-staged": {
-    "*.{ts,js,svelte,json,md,css,html,yml,yaml}": "prettier --write"
+    "*.{ts,mjs,svelte}": "eslint --max-warnings 0",
+    "*.{ts,js,mjs,svelte,json,md,css,html,yml,yaml}": "prettier --write"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
     "prettier": "^3.10.1",
-    "prettier-plugin-svelte": "^4.1.1"
+    "prettier-plugin-svelte": "^4.1.1",
+    "svelte": "^5.63.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

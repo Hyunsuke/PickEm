@@ -53,25 +53,6 @@
   <p><a class="btn btn-primary" href="/admin/tournois/nouveau">Créer un tournoi</a></p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-  <section class="card" aria-labelledby="templates-title">
-    <h2 id="templates-title">Modèles</h2>
-    <p class="hint">Pour les tournois récurrents : créez un tournoi à partir d’un modèle.</p>
-    {#if templates.length === 0}
-      <p>Aucun modèle. Un tournoi peut être enregistré comme modèle depuis sa page.</p>
-    {:else}
-      <ul>
-        {#each templates as t (t.id)}
-          <li>
-            <a href="/admin/tournois/{t.id}">{t.name}</a>
-            <button type="button" onclick={() => duplicate(t, false)}
-              >Créer un tournoi<span class="visually-hidden"> à partir de {t.name}</span></button
-            >
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </section>
-
   <section class="card" aria-labelledby="list-title">
     <h2 id="list-title">Tournois internes</h2>
     {#if regular.length === 0}
@@ -91,26 +72,56 @@
             {#each regular as t (t.id)}
               <tr>
                 <td><a href="/admin/tournois/{t.id}">{t.name}</a></td>
-                <td>{formatDate(t.startAt)}</td>
-                <td>{STATUS_LABELS[t.status]}</td>
-                <td class="actions">
-                  <a href="/tournois/{t.id}"
-                    >Page publique<span class="visually-hidden"> de {t.name}</span></a
-                  >
-                  <button type="button" class="secondary" onclick={() => duplicate(t, false)}
-                    >Dupliquer<span class="visually-hidden"> {t.name}</span></button
-                  >
-                  <button type="button" class="secondary" onclick={() => duplicate(t, true)}
-                    >Enregistrer comme modèle<span class="visually-hidden">
-                      : {t.name}</span
-                    ></button
-                  >
+                <td class="mono">{formatDate(t.startAt)}</td>
+                <td>
+                  {#if t.status === 'ongoing'}<span class="live">En direct</span>
+                  {:else}<span class="tag">{STATUS_LABELS[t.status]}</span>{/if}
+                </td>
+                <td>
+                  <div class="actions">
+                    <a class="btn btn-sm" href="/tournois/{t.id}"
+                      >Page publique<span class="visually-hidden"> de {t.name}</span></a
+                    >
+                    <button
+                      type="button"
+                      class="secondary btn-sm"
+                      onclick={() => duplicate(t, false)}
+                      >Dupliquer<span class="visually-hidden"> {t.name}</span></button
+                    >
+                    <button
+                      type="button"
+                      class="secondary btn-sm"
+                      onclick={() => duplicate(t, true)}
+                      >Enregistrer comme modèle<span class="visually-hidden">
+                        : {t.name}</span
+                      ></button
+                    >
+                  </div>
                 </td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
+    {/if}
+  </section>
+
+  <section class="card" aria-labelledby="templates-title">
+    <h2 id="templates-title">Modèles</h2>
+    <p class="hint">Pour les tournois récurrents : créez un tournoi à partir d’un modèle.</p>
+    {#if templates.length === 0}
+      <p>Aucun modèle. Un tournoi peut être enregistré comme modèle depuis sa page.</p>
+    {:else}
+      <ul class="items">
+        {#each templates as t (t.id)}
+          <li>
+            <a href="/admin/tournois/{t.id}">{t.name}</a>
+            <button type="button" class="secondary btn-sm" onclick={() => duplicate(t, false)}
+              >Créer un tournoi<span class="visually-hidden"> à partir de {t.name}</span></button
+            >
+          </li>
+        {/each}
+      </ul>
     {/if}
   </section>
 </AdminOnly>

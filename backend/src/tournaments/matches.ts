@@ -62,6 +62,12 @@ const label = (tournament: LoadedTournament, match: MatchDoc) => {
   return `${match.roundName} : ${names.join(' contre ')}`;
 };
 
+/** Manches et statistiques du match : celles enregistrées, sinon celles déclarées par un joueur. */
+const knownGames = (match: Pick<MatchDoc, 'games' | 'reports'>) =>
+  match.games.length > 0
+    ? match.games
+    : (Object.values(match.reports ?? {}).findLast((r) => r.games?.length)?.games ?? []);
+
 /** Applique un résultat validé, journalise une correction, lance la chaîne de recalcul. */
 async function applyResult(
   tournament: LoadedTournament,
@@ -74,7 +80,13 @@ async function applyResult(
   const game = await loadGame(tournament.data.gameId);
   let updated;
   try {
-    updated = recordResult(match, input, phase.format as EngineFormat, phase.settings, game);
+    updated = recordResult(
+      { ...match, games: knownGames(match) },
+      input,
+      phase.format as EngineFormat,
+      phase.settings,
+      game,
+    );
   } catch (error) {
     if (error instanceof ResultError) throw new HttpError(400, error.message);
     throw error;
@@ -150,7 +162,13 @@ matchesRouter.post<Params>('/:matchId/report', requireUser, async (req, res) => 
 
   const reports = {
     ...match.reports,
-    [reporter.id]: { scores: input.scores, ranking: input.ranking, by: user.uid, at: new Date() },
+    [reporter.id]: {
+      scores: input.scores,
+      ranking: input.ranking,
+      games: input.games ?? [],
+      by: user.uid,
+      at: new Date(),
+    },
   };
   const ids = participantsOf(match);
   const all = ids.every((id) => reports[id]);
@@ -158,8 +176,11 @@ matchesRouter.post<Params>('/:matchId/report', requireUser, async (req, res) => 
   const agree = all && new Set(ids.map((id) => key(reports[id]!))).size === 1;
 
   if (agree) {
-    // Les manches et statistiques détaillées sont celles de la dernière déclaration.
-    await applyResult(tournament, match, phase, input, user.uid, { reports });
+    // Manches et statistiques : celles de la dernière déclaration qui en contient.
+    const games = input.games?.length ? input.games : null;
+    await applyResult(tournament, { ...match, reports }, phase, { ...input, games }, user.uid, {
+      reports,
+    });
     res.json({ status: 'confirmed' });
     return;
   }

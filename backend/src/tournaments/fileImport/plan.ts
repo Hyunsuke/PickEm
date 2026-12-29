@@ -158,7 +158,7 @@ export function planImport(file: ParsedFile, context: ImportContext): ImportPlan
     try {
       const updated = recordResult(
         match,
-        { scores, ranking: row.ranking ? ids : null, games: [] },
+        { scores, ranking: row.ranking ? ids : null, games: null },
         phase.format,
         phase.settings,
         null,

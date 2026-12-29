@@ -4,6 +4,8 @@
 // toujours. Il a aussi ses personnages favoris, et ses kills dépendent de son niveau.
 // Le hasard vient d'une graine : la même graine donne les mêmes résultats (tests, démo).
 
+import { walkBracket, type BracketMatch } from '../predictions/bracket.js';
+
 /** Générateur aléatoire reproductible (mulberry32) : renvoie un nombre dans [0, 1[. */
 export type Random = () => number;
 
@@ -64,6 +66,9 @@ export function fakeName(index: number) {
   const adjective = ADJECTIVES[Math.floor(index / ANIMALS.length) % ADJECTIVES.length]!;
   return `${animal}${adjective}${index + 1}`;
 }
+
+/** Nom d'équipe inventé, sur le même principe. */
+export const fakeTeamName = (index: number) => `Team ${fakeName(index)}`;
 
 export interface SimPlayer {
   participantId: string;
@@ -188,6 +193,24 @@ export function guessWinner(random: Random, players: SimPlayer[], bestOf: number
       ? { winner: toWin, loser: randomInt(random, 0, toWin - 1) }
       : null;
   return { winnerId: winner.participantId, score };
+}
+
+/** Arbre complet d'un spectateur : un favori à chaque match, jusqu'à la finale. */
+export function guessBracket(
+  random: Random,
+  matches: BracketMatch[],
+  players: Map<string, SimPlayer>,
+): Record<string, string> {
+  const picks: Record<string, string> = {};
+  // Chaque choix fait apparaître de nouvelles affiches au tour suivant.
+  for (;;) {
+    const open = walkBracket(matches, picks).filter((s) => s.toPick && s.winnerId === undefined);
+    if (open.length === 0) return picks;
+    for (const { match, slots } of open) {
+      const duel = slots.map((id) => players.get(id!)!);
+      picks[match.id] = guessWinner(random, duel, 1).winnerId;
+    }
+  }
 }
 
 /** Une réponse plausible de spectateur : il a tendance à miser sur les favoris. */

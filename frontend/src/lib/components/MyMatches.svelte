@@ -11,7 +11,7 @@
     readEvidence,
   } from '#lib/evidence.ts';
   import { describeMatch, matchesOf } from '#lib/bracket.ts';
-  import GamesEditor, { type GameInput } from '#lib/components/GamesEditor.svelte';
+  import GamesEditor from '#lib/components/GamesEditor.svelte';
   import { session } from '#lib/session.svelte.ts';
   import {
     formatDate,
@@ -19,6 +19,7 @@
     type Match,
     type Participant,
     type Phase,
+    type PlayedGame,
   } from '#lib/types.ts';
 
   let {
@@ -54,7 +55,7 @@
 
   let scores = $state<Record<string, [string, string]>>({});
   let rankings = $state<Record<string, string[]>>({});
-  let details = $state<Record<string, GameInput[]>>({});
+  let details = $state<Record<string, PlayedGame[]>>({});
   let disputeFor = $state<string | null>(null);
   let reason = $state('');
   let evidenceUrl = $state('');

@@ -1,6 +1,6 @@
 # Modèle de données (Firestore)
 
-> **Statut : proposition à valider par l'équipe.** Les parties marquées « à préciser » seront complétées par la personne qui développe la fonctionnalité. Toute modification du modèle se fait dans ce fichier **et** dans le code dans la même PR.
+> Toute modification du modèle se fait dans ce fichier **et** dans le code, dans la même PR.
 
 ## Principes
 
@@ -17,15 +17,23 @@ games/{gameId}
 tournaments/{tournamentId}
   ├── phases/{phaseId}
   ├── participants/{participantId}
-  └── matches/{matchId}            (les manches sont dans le match)
+  ├── matches/{matchId}            (les manches sont dans le match)
+  ├── pickems/{questionId}
+  ├── crowd/{matchId}              (répartition du public)
+  └── live/standings               (pronostiqueurs du tournoi)
+predictions/{predictionId}         (pronostics, match par match ou arbre complet)
+pickemAnswers/{answerId}
+leaderboard/general                (et leaderboard/season_{saison})
+pointsHistory/{id}                 (points modifiés par une correction)
+groups/{groupId}
+groupInvites/{code}                (jamais lu par les clients)
 auditLog/{entryId}
 notifications/{notificationId}
+disputeEvidence/{id}               (pièces jointes des litiges, jamais lues par les clients)
 fileImports/{importId}             (historique des imports CSV/JSON, pour l'annulation)
-tournamentSecrets/{tournamentId}   (code d'invitation — jamais lu par les clients)
-teamInvites/{token}                (liens d'invitation d'équipe — jamais lus par les clients)
+tournamentSecrets/{tournamentId}   (code d'invitation, jamais lu par les clients)
+teamInvites/{token}                (liens d'invitation d'équipe, jamais lus par les clients)
 ```
-
-Les collections pour les pronostics, les Pick'em, les classements et les groupes sont à préciser (voir la fin du document).
 
 ## `tournaments/{tournamentId}`
 
@@ -134,7 +142,7 @@ Champs supplémentaires des tournois internes (`MatchDoc` dans `model.ts`) :
 | `skipped`                    | boolean                                                                                                     | Match pas joué (revanche de grande finale inutile).                                                                   |
 | `resetOf`                    | string \| null                                                                                              | Revanche de grande finale : id de la grande finale.                                                                   |
 | `durationMinutes`, `station` | number \| null, string \| null                                                                              | Planning : durée estimée, poste / table / terrain.                                                                    |
-| `reports`                    | `{ [participantId]: { scores, ranking, by, at } }`                                                          | Déclarations des participants (double confirmation).                                                                  |
+| `reports`                    | `{ [participantId]: { scores, ranking, games, by, at } }`                                                   | Déclarations des participants (double confirmation).                                                                  |
 | `dispute`                    | `{ status: 'open' \| 'resolved', reason, evidenceUrl, evidenceFile, openedBy, openedAt, decision }` \| null | Litige. `evidenceFile` : `{ id, name, type, size }` de la pièce jointe (contenu dans `disputeEvidence/{id}`) ou null. |
 | `forfeitReason`              | `'forfeit' \| 'disqualification' \| 'late'` \| null                                                         |                                                                                                                       |
 
@@ -165,13 +173,13 @@ L'API vérifie chaque statistique envoyée dans un résultat : clé déclarée, 
 
 ## `users/{uid}`
 
-Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'` ou `'spectator'`). L'API le lit avec `requireUser` / `requireAdmin` (`backend/src/auth.ts`) ; un compte sans rôle est traité comme spectateur. Le document contient `displayName`, `role` (copie du claim, pour l'affichage) et `updatedAt`. Lisible par son propriétaire et par les admins. Le mot de passe est géré (haché) par Firebase Authentication, jamais par la plateforme.
+Le rôle est porté par le _custom claim_ Firebase `role` (`'admin'`, `'player'` ou `'spectator'`). L'API le lit avec `requireUser` / `requireAdmin` (`backend/src/auth.ts`) ; un compte sans rôle est traité comme spectateur. Le document contient `displayName`, `role` (copie du claim, pour l'affichage), `suspended` (compte suspendu par un admin) et `updatedAt`. Lisible par son propriétaire et par les admins. Le mot de passe est géré (haché) par Firebase Authentication, jamais par la plateforme.
 
 ## `auditLog/{entryId}`
 
 Journal des actions sensibles : `action`, `userId`, `tournamentId`, `at`, `details`. Écrit avec `audit()` (`backend/src/audit.ts`), lisible par les admins uniquement.
 
-Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `file_import`, `file_import_undo`, `role_change` ; Pick'em : `pickem_created`, `pickem_resolved`, `pickem_cancelled`. Les personnes 2 et 3 ajoutent les leurs (création et résolution de Pick'em…) dans le type `AuditAction`.
+Actions des tournois internes : `score_correction` (avant/après), `result_invalidated` (résultat effacé par un recalcul en cascade), `dispute_decision`, `forfeit`, `disqualification`, `participant_removed`, `file_import`, `file_import_undo`, `role_change` ; Pick'em : `pickem_created`, `pickem_resolved`, `pickem_cancelled` ; comptes : `account_renamed`, `account_suspended`, `account_restored`. Une nouvelle action s'ajoute au type `AuditAction` et aux libellés de `frontend/src/lib/audit.ts`.
 
 ## `notifications/{notificationId}`
 
@@ -205,11 +213,15 @@ Une réponse : `tournamentId`, `questionId`, `userId`, `answer`, `answeredAt`, `
 
 ## Pronostics
 
-Voir [pronostics.md](pronostics.md). Barème : champ `scoring` du tournoi (`winnerPoints`, `exactScoreBonus`, `bracketPoints`, `roundGrowth`), barème par défaut s'il est absent.
+Voir [pronostics.md](pronostics.md). Barème : champ `scoring` du tournoi (`winnerPoints`, `exactScoreBonus`, `bracketPoints`, `roundGrowth`), barème par défaut s'il est absent. Mode : champ `predictions` du tournoi (`{ mode, phases }`, avec `mode` = `'match'`, `'bracket'` ou `'both'`), match par match s'il est absent. Un match porte `bracketOnly: true` si sa phase n'accepte que les arbres complets.
 
 ### `predictions/{tournamentId}_{userId}_{matchId}`
 
 `tournamentId`, `userId`, `kind` (`'match'`), `matchId`, `winnerId`, `score` (`{ winner, loser }`, vu du vainqueur, ou null), `updatedAt`, puis le résultat écrit par l'API : `outcome` (`pending`, `correct`, `wrong`, `void`), `points`, `exact`. Chacun ne lit que les siens.
+
+### `predictions/{tournamentId}_{userId}_bracket_{phaseId}`
+
+L'arbre complet d'une phase : `tournamentId`, `userId`, `kind` (`'bracket'`), `phaseId`, `picks` (`{ [matchId]: participantId }`), `updatedAt`, `outcome` (`pending` tant que la phase n'est pas finie, puis `scored`), `points`, `correct`, `wrong`. Chacun ne lit que les siens.
 
 ### `tournaments/{id}/crowd/{matchId}`
 
@@ -217,15 +229,23 @@ Répartition du public : `shares` (`{ participantId, votes, percent }[]`, la som
 
 ### `tournaments/{id}/live/standings`
 
-Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), le détail `predictionTotals` et `pickemTotals`, `scored` (signature de chaque match noté : seuls les pronostics des matchs dont la signature change sont relus), `players`, `updatedAt`. Public.
+Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), `badges` (`{ [userId]: badge[] }`, une fois le tournoi terminé), le détail `predictionTotals`, `bracketTotals` et `pickemTotals`, `scored` (signature de chaque match noté : seuls les pronostics des matchs dont la signature change sont relus), `players`, `updatedAt`. Public.
 
-### `leaderboard/general`
+### `leaderboard/general` et `leaderboard/season_{saison}`
 
-Classement général, tous tournois confondus : `rows` (top 20, même forme), `players`, `updatedAt`. Public.
+Classement général, tous tournois confondus, et un classement par saison (ex. `season_2026-2027`, de septembre à août) : `rows` (top 20, même forme, plus `title` : le badge le plus prestigieux), `totals` (comme ci-dessus, tout le monde), `badges` (`{ [userId]: { [badge]: nombre } }`), `players`, `updatedAt`. Le général contient aussi `seasons`, la liste des saisons. Public.
 
 ### `pointsHistory/{id}`
 
 Points d'un pronostic modifiés par une correction de score : `userId`, `tournamentId`, `predictionId`, `matchId`, `before`, `after`, `reason`, `at`. Chacun lit les siennes.
+
+## `groups/{groupId}`
+
+Groupe d'amis privé : `name`, `ownerId`, `memberIds` (pour les règles et la requête `array-contains`), `members` (`{ userId, name }[]`), `createdAt`. Lisible par ses membres uniquement. Le classement du groupe n'est pas stocké : il est calculé à partir des `totals`.
+
+## `groupInvites/{code}`
+
+Le lien d'invitation d'un groupe : `groupId`. Jamais lu par les clients : un membre le demande à l'API.
 
 ## `disputeEvidence/{id}`
 
@@ -234,9 +254,3 @@ Pièce jointe d'un litige : `tournamentId`, `matchId`, `uploadedBy`, `name`, `ty
 ## `fileImports/{importId}`
 
 Un import CSV/JSON : `tournamentId`, `by`, `at`, `format`, `summary` (aperçu), `undone`, et l'état d'avant (`before`, `addedParticipantIds`, `matchIdsBefore`) pour pouvoir l'annuler. Admins uniquement.
-
-## À préciser plus tard
-
-| Données                                  | Responsable |
-| ---------------------------------------- | ----------- |
-| Pronostics, classements, groupes, badges | Personne 3  |

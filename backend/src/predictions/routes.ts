@@ -1,16 +1,19 @@
-// Routes des pronostics match par match : pronostiquer (tout utilisateur connecté) et
-// barème du tournoi (admin).
+// Routes des pronostics : pronostiquer un match ou un arbre complet (tout utilisateur connecté),
+// barème et mode de pronostic du tournoi (admin).
 
 import { Router } from 'express';
 import { z } from 'zod';
 import { currentUser, requireAdmin, requireUser } from '../auth.js';
 import { HttpError } from '../errors.js';
 import { onResultsChanged } from '../results/onResultsChanged.js';
-import { tournamentRef } from '../tournaments/store.js';
+import type { MatchDoc } from '../tournaments/model.js';
+import { loadTournament, tournamentRef } from '../tournaments/store.js';
 import { parse } from '../validation.js';
-import { isMatchLocked } from './lock.js';
+import { walkBracket } from './bracket.js';
+import { isMatchLocked, isPhaseLocked } from './lock.js';
+import { isElimination, modeOf } from './modes.js';
 import { validateRules } from './rules.js';
-import { predictionRef, scheduleCrowd, toMatchResult } from './store.js';
+import { predictionRef, saveBracket, scheduleCrowd, toMatchResult } from './store.js';
 
 export const predictionsRouter = Router({ mergeParams: true });
 
@@ -39,6 +42,82 @@ predictionsRouter.put<Params>('/scoring', requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
+const mode = z.enum(['match', 'bracket', 'both'], { error: 'Mode de pronostic inconnu' });
+
+// PUT /tournaments/:id/predictions/modes { mode, phases } → mode du tournoi et de ses phases
+predictionsRouter.put<Params>('/modes', requireAdmin, async (req, res) => {
+  const body = parse(z.object({ mode, phases: z.record(z.string(), mode).default({}) }), req.body);
+  const tournament = await loadTournament(req.params.tournamentId);
+  if (tournament.data.readOnly) {
+    throw new HttpError(
+      409,
+      'Tournoi importé : la source ne donne pas les liens de l’arbre, seul le mode match par match est possible',
+    );
+  }
+  // Une fois l'arbre généré, des spectateurs ont pu pronostiquer : le mode ne change plus.
+  if (tournament.matches.length > 0) {
+    throw new HttpError(409, 'Le tournoi est lancé : le mode de pronostic ne peut plus changer');
+  }
+  for (const phaseId of Object.keys(body.phases)) {
+    const phase = tournament.phases.find((p) => p.id === phaseId);
+    if (!phase) throw new HttpError(400, 'Phase introuvable dans ce tournoi');
+    if (!isElimination(phase.format) && body.phases[phaseId] !== 'match') {
+      throw new HttpError(400, `« ${phase.name} » n’a pas d’arbre : match par match uniquement`, {
+        [`phases.${phaseId}`]: 'Pas d’arbre dans cette phase',
+      });
+    }
+  }
+  await tournamentRef(tournament.id).set({ predictions: body }, { merge: true });
+  res.json(body);
+});
+
+// PUT /tournaments/:id/predictions/brackets/:phaseId { picks } → pronostiquer tout un arbre
+predictionsRouter.put<Params & { phaseId: string }>(
+  '/brackets/:phaseId',
+  requireUser,
+  async (req, res) => {
+    const user = currentUser(res);
+    const { tournamentId, phaseId } = req.params;
+    const { picks } = parse(z.object({ picks: z.record(z.string(), z.string()) }), req.body);
+
+    const ref = tournamentRef(tournamentId);
+    const [tournament, phase, snapshot] = await Promise.all([
+      ref.get(),
+      ref.collection('phases').doc(phaseId).get(),
+      ref.collection('matches').where('phaseId', '==', phaseId).get(),
+    ]);
+    if (!tournament.exists || !phase.exists) throw new HttpError(404, 'Phase introuvable');
+    const format = String(phase.data()!.format);
+    if (modeOf(tournament.data()!.predictions, { id: phaseId, format }) === 'match') {
+      throw new HttpError(409, 'Cette phase se pronostique match par match');
+    }
+    const matches = snapshot.docs.map((doc) => ({ ...(doc.data() as MatchDoc), id: doc.id }));
+    const played = matches.filter((m) => !m.bye);
+    const waiting = played.some((m) =>
+      m.slots.some((s) => s.source?.type === 'qualified' && s.participantId === null),
+    );
+    if (matches.length === 0 || waiting) {
+      throw new HttpError(409, 'Les participants de cet arbre ne sont pas encore connus');
+    }
+    // Verrouillage sur l'horloge du serveur, au premier match de la phase.
+    if (isPhaseLocked(played.map(toMatchResult as never), new Date())) {
+      throw new HttpError(409, 'La phase a commencé : son arbre ne se pronostique plus');
+    }
+
+    const steps = walkBracket(matches, picks);
+    const toPick = steps.filter((step) => step.toPick);
+    const missing = steps.filter((step) => step.winnerId === undefined);
+    if (missing.length > 0) {
+      throw new HttpError(400, 'Arbre incomplet : choisissez un vainqueur pour chaque match', {
+        picks: `Il manque ${missing.length} match${missing.length > 1 ? 's' : ''}`,
+      });
+    }
+    const clean = Object.fromEntries(toPick.map((step) => [step.match.id, step.winnerId!]));
+    await saveBracket(tournamentId, user.uid, phaseId, clean);
+    res.json({ picks: clean });
+  },
+);
+
 const predictionSchema = z.object({
   winnerId: z.string().min(1, 'Choisissez le vainqueur'),
   /** Score exact facultatif, vu du vainqueur : 2-1 = { winner: 2, loser: 1 }. */
@@ -62,6 +141,9 @@ predictionsRouter.put<Params & { matchId: string }>('/:matchId', requireUser, as
   if (!snapshot.exists) throw new HttpError(404, 'Match introuvable');
   const data = snapshot.data()!;
   const match = toMatchResult({ ...data, id: matchId });
+  if (data.bracketOnly) {
+    throw new HttpError(409, 'Cette phase se pronostique en arbre complet, avant son début');
+  }
 
   // Verrouillage sur l'horloge du serveur, jamais celle du client.
   if (isMatchLocked(match, new Date())) {

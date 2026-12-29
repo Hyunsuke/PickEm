@@ -1,0 +1,413 @@
+<!doctype html>
+<!--
+  Mini-charte NOSTRA : 2 pages A4, à partir de docs/charte-graphique.md.
+  Pour refaire le PDF, depuis la racine (après npm install dans frontend) :
+  google-chrome --headless=new --no-pdf-header-footer --allow-file-access-from-files \
+    --print-to-pdf=docs/charte/mini-charte-nostra.pdf docs/charte/source/mini-charte.html
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>NOSTRA – Mini-charte graphique</title>
+    <link
+      rel="stylesheet"
+      href="../../../frontend/node_modules/@fontsource-variable/archivo/index.css"
+    />
+    <link
+      rel="stylesheet"
+      href="../../../frontend/node_modules/@fontsource-variable/big-shoulders-display/index.css"
+    />
+    <link
+      rel="stylesheet"
+      href="../../../frontend/node_modules/@fontsource/ibm-plex-mono/500.css"
+    />
+    <link
+      rel="stylesheet"
+      href="../../../frontend/node_modules/@fontsource/ibm-plex-mono/600.css"
+    />
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      body {
+        font:
+          12pt/1.5 'Archivo Variable',
+          sans-serif;
+      }
+      .page {
+        width: 210mm;
+        height: 297mm;
+        padding: 14mm 15mm 12mm;
+        display: flex;
+        flex-direction: column;
+        gap: 11mm;
+        overflow: hidden;
+        break-after: page;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .page:last-child {
+        break-after: auto;
+      }
+      .dark {
+        --bg: #0f0f0d;
+        --surface: #1a1a17;
+        --line: #34342e;
+        --strong: #6e6b61;
+        --text: #f1eee4;
+        --muted: #a29f94;
+        --danger: #ff4f5e;
+      }
+      .light {
+        --bg: #f1eee4;
+        --surface: #e4e0d3;
+        --line: #cfcbbe;
+        --strong: #7c786d;
+        --text: #0f0f0d;
+        --muted: #5c5a52;
+        --danger: #b3261e;
+      }
+      h1,
+      h2 {
+        font-family: 'Big Shoulders Display Variable', sans-serif;
+        font-weight: 800;
+        text-transform: uppercase;
+        line-height: 1;
+      }
+      h2 {
+        font-size: 19pt;
+        padding-bottom: 2mm;
+        margin-bottom: 3mm;
+        border-bottom: 2px solid var(--strong);
+      }
+      .mono {
+        font-family: 'IBM Plex Mono', monospace;
+      }
+      .small {
+        font-size: 10pt;
+        color: var(--muted);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7mm;
+      }
+      ul {
+        list-style: none;
+      }
+      li {
+        padding-left: 6mm;
+        position: relative;
+        margin-bottom: 1mm;
+      }
+      li::before {
+        content: attr(data-mark);
+        position: absolute;
+        left: 0;
+        font-weight: 700;
+      }
+      footer {
+        margin-top: auto;
+        display: flex;
+        justify-content: space-between;
+        font:
+          500 10pt 'IBM Plex Mono',
+          monospace;
+        color: var(--muted);
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 2.5mm;
+      }
+      .swatch {
+        border: 2px solid var(--strong);
+      }
+      .swatch i {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        height: 18mm;
+      }
+      .swatch div {
+        padding: 1.5mm 2mm;
+        font-size: 10pt;
+        line-height: 1.3;
+        background: var(--surface);
+      }
+      .swatch b,
+      .swatch span {
+        display: block;
+      }
+      .btn {
+        display: inline-block;
+        padding: 2.6mm 5mm;
+        border: 2px solid #ffc21a;
+        background: #ffc21a;
+        color: #0f0f0d;
+        font-weight: 700;
+        font-size: 10pt;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .btn.alt {
+        background: none;
+        border-color: var(--strong);
+        color: var(--text);
+      }
+      .btn.locked {
+        border-color: var(--strong);
+        color: var(--text);
+        background: repeating-linear-gradient(135deg, var(--bg) 0 3px, var(--line) 3px 6px);
+      }
+      .btn.locked span {
+        background: var(--bg);
+        padding: 0 1.5mm;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3mm;
+        margin-bottom: 3mm;
+      }
+      .match {
+        border: 2px solid var(--strong);
+        background: var(--surface);
+      }
+      .match p {
+        display: flex;
+        justify-content: space-between;
+        padding: 2mm 3mm;
+        border-top: 2px solid var(--line);
+        font-weight: 600;
+      }
+      .match p:first-child {
+        border: 0;
+        font-size: 10pt;
+      }
+      .match .mine {
+        background: #ffc21a;
+        color: #0f0f0d;
+      }
+      .type {
+        display: grid;
+        grid-template-columns: 62mm 1fr;
+        align-items: center;
+        gap: 6mm;
+        padding: 2.5mm 0;
+        border-bottom: 2px solid var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page dark">
+      <header>
+        <img
+          src="../logo-nostra-sombre.svg"
+          alt="NOSTRA"
+          style="width: 92mm; display: block; margin-left: -1.8mm"
+        />
+        <h1 style="font-size: 25pt; margin: 5mm 0 2mm">Mini-charte graphique</h1>
+        <p style="max-width: 165mm">
+          NOSTRA est une plateforme de tournois et de pronostics en direct. Le nom vient de
+          Nostradamus. L’identité reprend <strong>la feuille de match</strong> : arbres imprimés,
+          tableaux de score, scotch de sol jaune. Sombre, compétitive, sans effet décoratif.
+        </p>
+      </header>
+
+      <div>
+        <h2>Logo</h2>
+        <div class="two">
+          <div style="display: grid; grid-template-columns: 1fr 1fr 24mm; gap: 3mm">
+            <div
+              style="
+                border: 2px solid var(--strong);
+                display: grid;
+                place-items: center;
+                height: 24mm;
+                padding: 2mm;
+              "
+            >
+              <img src="../logo-nostra-sombre.svg" alt="Logo sur fond sombre" style="width: 100%" />
+            </div>
+            <div
+              style="
+                background: #f1eee4;
+                display: grid;
+                place-items: center;
+                height: 24mm;
+                padding: 2mm;
+              "
+            >
+              <img src="../logo-nostra-clair.svg" alt="Logo sur fond clair" style="width: 100%" />
+            </div>
+            <img
+              src="../icone-nostra.svg"
+              alt="Icône"
+              style="width: 24mm; border: 2px solid var(--strong)"
+            />
+          </div>
+          <ul>
+            <li data-mark="✓">Autour : la hauteur du « O » en espace libre</li>
+            <li data-mark="✓">80 px de large minimum, 16 px pour l’icône</li>
+            <li data-mark="✕">Déformation, ombre, dégradé</li>
+            <li data-mark="✕">Autre couleur de pupille</li>
+          </ul>
+        </div>
+      </div>
+
+      <div>
+        <h2>
+          Couleurs
+          <span
+            class="small"
+            style="font-family: 'Archivo Variable'; font-weight: 400; text-transform: none"
+            >thème sombre par défaut | thème clair selon le système</span
+          >
+        </h2>
+        <div class="swatches" id="swatches">
+          <div class="swatch">
+            <i><s style="background: #0f0f0d"></s><s style="background: #f1eee4"></s></i>
+            <div><b>Fond</b><span class="mono">#0F0F0D</span><span class="mono">#F1EEE4</span></div>
+          </div>
+          <div class="swatch">
+            <i><s style="background: #1a1a17"></s><s style="background: #e4e0d3"></s></i>
+            <div>
+              <b>Surface</b><span class="mono">#1A1A17</span><span class="mono">#E4E0D3</span>
+            </div>
+          </div>
+          <div class="swatch">
+            <i><s style="background: #6e6b61"></s><s style="background: #7c786d"></s></i>
+            <div>
+              <b>Trait fort</b><span class="mono">#6E6B61</span><span class="mono">#7C786D</span>
+            </div>
+          </div>
+          <div class="swatch">
+            <i><s style="background: #ffc21a"></s><s style="background: #ffc21a"></s></i>
+            <div>
+              <b>Accent (fond)</b><span class="mono">#FFC21A</span><span class="mono">#FFC21A</span>
+            </div>
+          </div>
+          <div class="swatch">
+            <i><s style="background: #ff4f5e"></s><s style="background: #b3261e"></s></i>
+            <div>
+              <b>Alerte</b><span class="mono">#FF4F5E</span><span class="mono">#B3261E</span>
+            </div>
+          </div>
+        </div>
+        <p style="margin-top: 3mm">
+          <strong>Un seul accent, le jaune sodium</strong> : action principale, votre pronostic, le
+          direct. Jamais en texte sur fond clair : on prend <span class="mono">#7A5A00</span>.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contrastes (WCAG 2.2 AA)</h2>
+        <div class="two">
+          <p>
+            Texte sur fond : <b class="mono">16,5:1</b><br />Texte sur bouton jaune :
+            <b class="mono">11,9:1</b>
+          </p>
+          <p>
+            Alerte, au plus faible : <b class="mono">5,4:1</b><br />Focus en thème clair :
+            <b class="mono">5,5:1</b>
+          </p>
+        </div>
+      </div>
+      <footer><span>NOSTRA, mini-charte</span><span>1/2</span></footer>
+    </section>
+
+    <section class="page light">
+      <div>
+        <h2>Typographie</h2>
+        <div class="type">
+          <span style="font: 800 29pt/1 'Big Shoulders Display Variable'; text-transform: uppercase"
+            >Grande finale</span
+          >
+          <p>
+            <strong>Big Shoulders Display</strong>, 800, majuscules<br /><span class="small"
+              >Titres, noms d’équipe sur le dashboard</span
+            >
+          </p>
+        </div>
+        <div class="type">
+          <span style="font-size: 15pt">Pronostiquez le vainqueur</span>
+          <p>
+            <strong>Archivo</strong><br /><span class="small"
+              >Texte courant, formulaires, boutons. 16 px minimum à l’écran</span
+            >
+          </p>
+        </div>
+        <div class="type">
+          <span class="mono" style="font-size: 21pt; font-weight: 600">2–1 14:30</span>
+          <p>
+            <strong>IBM Plex Mono</strong><br /><span class="small"
+              >Scores, horaires, points : les chiffres restent alignés en direct</span
+            >
+          </p>
+        </div>
+        <p class="small" style="margin-top: 2mm">
+          Polices libres (SIL OFL), hébergées avec le site : elles fonctionnent hors ligne, en LAN.
+        </p>
+      </div>
+
+      <div>
+        <h2>Éléments d’interface</h2>
+        <div class="two">
+          <div>
+            <div class="buttons">
+              <span class="btn">Principal</span><span class="btn alt">Secondaire</span>
+              <span class="btn locked"><span>Verrouillé</span></span>
+            </div>
+            <p>
+              Angles droits, bordure de 2 px, 44 px de haut minimum. Au survol, les couleurs
+              s’inversent.
+            </p>
+          </div>
+          <div class="match">
+            <p><span>■ EN DIRECT</span><span class="mono">Demi-finale</span></p>
+            <p class="mine"><span>✓ Alpha, votre pronostic</span><span class="mono">2</span></p>
+            <p><span>Beta</span><span class="mono">1</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2>Règles</h2>
+        <div class="two">
+          <ul>
+            <li data-mark="✓">Aplats de couleur, traits de 2 px</li>
+            <li data-mark="✓">
+              Un état = une forme et un texte : ✓ Juste, ✕ Faux, hachures = verrouillé, ■ = en
+              direct
+            </li>
+            <li data-mark="✓">Focus clavier toujours visible, contour de 3 px</li>
+          </ul>
+          <ul>
+            <li data-mark="✕">Dégradés, ombres, halos, effet verre</li>
+            <li data-mark="✕">Une information portée par la couleur seule</li>
+            <li data-mark="✕">Une deuxième couleur d’accent</li>
+            <li data-mark="✕">Des animations sur chaque bouton</li>
+          </ul>
+        </div>
+      </div>
+
+      <div>
+        <h2>Déclinaisons</h2>
+        <p><strong>Web</strong> : thème sombre par défaut, clair selon le système.</p>
+        <p><strong>Dashboard</strong> : toujours sombre, projeté en salle, chiffres très grands.</p>
+        <p><strong>Mobile</strong> : mêmes couleurs et polices, zones tactiles de 48 dp minimum.</p>
+      </div>
+      <footer><span>Version détaillée : docs/charte-graphique.md</span><span>2/2</span></footer>
+    </section>
+  </body>
+</html>

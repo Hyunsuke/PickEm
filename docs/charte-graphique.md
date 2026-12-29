@@ -6,7 +6,8 @@
 
 La fonctionnalité de questions personnalisées garde son nom générique, « Pick'em ».
 
-> Version visuelle à présenter (11 pages, avec exemples et maquettes) : [`charte/charte-graphique-nostra.pdf`](charte/charte-graphique-nostra.pdf).
+> - **À rendre et à présenter** : la mini-charte de 2 pages, [`charte/mini-charte-nostra.pdf`](charte/mini-charte-nostra.pdf) (source : [`charte/source/mini-charte.html`](charte/source/mini-charte.html)).
+> - Version détaillée, avec exemples et maquettes (11 pages) : [`charte/charte-graphique-nostra.pdf`](charte/charte-graphique-nostra.pdf).
 
 ## Concept : la feuille de match
 
@@ -115,6 +116,9 @@ La charte est appliquée à tout le site. Deux feuilles de style globales, charg
 | Format, source, statut                    | `<span class="tag">` ; ton pronostic : `tag tag-mine` ; litige : `tag tag-danger`     |
 | En direct                                 | `<span class="live">En direct</span>` (carré plein + texte)                           |
 | Chiffres (scores, points, horaires)       | `class="mono"`, ou `<time>` / `<data>` (monospace automatique)                        |
+| Liste d'éléments avec actions à droite    | `<ul class="items">` ; suite d'étiquettes : `<div class="tags">`                      |
+| Champ court (points, nombre)              | `class="short"` sur le champ                                                          |
+| Page d'administration d'un tournoi        | `<AdminTournamentNav {tournament} title="…" />` : contexte, titre et menu             |
 | Bloc sombre quel que soit le thème        | `data-theme="dark"` sur le bloc (utilisé par le dashboard)                            |
 
 Composants de marque : `Logo` et `LockIcon` (`frontend/src/lib/brand/`), `SiteHeader` et `TournamentList` (`frontend/src/lib/components/`), `MatchCard` (`frontend/src/lib/home/`).
