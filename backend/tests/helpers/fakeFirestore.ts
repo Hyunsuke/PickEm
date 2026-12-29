@@ -1,6 +1,6 @@
 // Fausse base Firestore en mémoire pour les tests (aucune connexion, aucun identifiant).
 // Couvre ce que le code utilise : collection, doc, add, get, set (merge), update, delete,
-// where('champ', '==' | 'in' | '!=', valeur) chaînables, orderBy, limit, batch,
+// where('champ', '==' | 'in' | '!=' | 'array-contains', valeur) chaînables, orderBy, limit, batch,
 // runTransaction et bulkWriter. À compléter si besoin.
 //
 // Utilisation :
@@ -9,7 +9,7 @@
 //   fake.docs.get('tournaments/abc') → contenu du document
 
 type Data = Record<string, unknown>;
-type Filter = { field: string; op: '==' | 'in' | '!='; value: unknown };
+type Filter = { field: string; op: '==' | 'in' | '!=' | 'array-contains'; value: unknown };
 
 export function createFakeFirestore() {
   const docs = new Map<string, Data>();
@@ -70,6 +70,7 @@ export function createFakeFirestore() {
         filters.every(({ field, op, value }) => {
           const actual = docs.get(key)?.[field];
           if (op === 'in') return (value as unknown[]).includes(actual);
+          if (op === 'array-contains') return Array.isArray(actual) && actual.includes(value);
           if (op === '!=') return actual !== value;
           return actual === value;
         }),

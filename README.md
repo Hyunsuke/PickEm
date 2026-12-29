@@ -35,7 +35,7 @@
 NOSTRA réunit deux choses :
 
 - **l'organisation de tournois** : jeux vidéo, jeux de plateau, babyfoot, échecs… en élimination simple ou double, poules, ronde suisse ou FFA, avec inscriptions solo ou en équipe, check-in, planning et gestion des litiges ;
-- **les pronostics du public** : vainqueurs, scores exacts, arbre complet et questions « Pick'em » (personnage le plus joué, meilleur joueur, oui/non…), résolus automatiquement.
+- **les pronostics du public** : vainqueurs, scores exacts, arbre complet et questions « Pick'em » (personnage le plus joué, meilleur joueur, oui/non…), résolus automatiquement, avec groupes d'amis privés, classements par saison et badges.
 
 Chaque résultat de match, saisi sur la plateforme ou récupéré depuis [start.gg](https://www.start.gg), fait avancer l'arbre, résout les pronostics et met à jour les classements en temps réel.
 
@@ -83,12 +83,13 @@ PickEm/
 
 ## Prérequis
 
-| Outil                         | Version                    | Utilité                 |
-| ----------------------------- | -------------------------- | ----------------------- |
-| [Node.js](https://nodejs.org) | 24 ou plus (voir `.nvmrc`) | Web et API              |
-| npm                           | fourni avec Node           | Gestion des dépendances |
+| Outil                              | Version                    | Utilité                              |
+| ---------------------------------- | -------------------------- | ------------------------------------ |
+| [Node.js](https://nodejs.org)      | 24 ou plus (voir `.nvmrc`) | Web et API                           |
+| npm                                | fourni avec Node           | Gestion des dépendances              |
+| [Java (JDK)](https://adoptium.net) | 25 ou plus                 | Émulateur Firestore (`npm run demo`) |
 
-Un accès au projet Firebase de l'équipe est nécessaire (demander les identifiants à un membre du groupe).
+Aucun identifiant n'est nécessaire pour lancer la plateforme avec des tournois simulés.
 
 ## Installation
 
@@ -100,15 +101,29 @@ cd PickEm
 npm run setup
 ```
 
-`npm run setup` installe les dépendances (racine, `backend/`, `frontend/`), crée les fichiers `.env` à partir des `.env.example` et importe les données de démo. Il peut être relancé sans risque : rien n'est écrasé.
+`npm run setup` installe les dépendances (racine, `backend/`, `frontend/`), crée les fichiers `.env` à partir des `.env.example` et importe les données de démo si les identifiants de l'équipe sont renseignés. Il peut être relancé sans risque : rien n'est écrasé.
 
-La première fois, il s'arrête en indiquant les **identifiants manquants** dans `backend/.env` (compte de service Firebase et jeton start.gg) : demandez-les à un membre de l'équipe, complétez `backend/.env`, puis relancez `npm run setup`.
-
-L'installation active aussi le hook **pre-commit** : à chaque commit, les fichiers modifiés sont formatés avec Prettier et tous les tests sont lancés. Si un test échoue, le commit est refusé.
+L'installation active aussi le hook **pre-commit** : à chaque commit, les fichiers modifiés sont vérifiés par ESLint, formatés avec Prettier, et tous les tests sont lancés. Si une vérification échoue, le commit est refusé.
 
 ## Lancement
 
-Dans deux terminaux :
+### Démo locale, sans identifiants
+
+```bash
+npm run demo
+```
+
+Cette commande lance les émulateurs Firebase, l'API et le site, puis joue les tournois simulés : une ronde suisse, une double élimination et une FFA terminées, puis un tournoi **en direct** qui commence 2 minutes plus tard. La première fois, elle télécharge environ 400 Mo.
+
+- Site : http://localhost:5173
+- Compte administrateur : `admin@demo.invalid` / `nostra-demo`
+- `Ctrl+C` arrête tout et efface les données de la démo.
+
+Tout reste sur votre machine : le projet Firebase de l'équipe n'est jamais contacté et **aucun quota n'est consommé**, même si `backend/.env` contient de vrais identifiants. L'import start.gg demande un jeton (`STARTGG_API_TOKEN` dans `backend/.env`).
+
+### Avec le projet Firebase de l'équipe
+
+Demandez à un membre de l'équipe les valeurs de `backend/.env` (compte de service Firebase et jeton start.gg), relancez `npm run setup`, puis dans deux terminaux :
 
 ```bash
 # 1. API Express — http://localhost:3000
@@ -142,8 +157,9 @@ Le simulateur crée des tournois internes avec des joueurs et spectateurs fictif
 cd backend
 npm run simulate                        # un tournoi en accéléré (double élimination, 16 joueurs)
 npm run simulate -- --format swiss      # autre format : single_elimination, round_robin, swiss, ffa
+npm run simulate -- --team-size 3 --mode both  # équipes de 3, matchs et arbre complet
 npm run simulate -- --speed live        # temps réel : début dans 5 min, 60 s pour pronostiquer chaque match, matchs de 1 à 2 min
-npm run simulate:demo                   # les 3 tournois de la démo (suisse, double élimination, FFA)
+npm run simulate:demo                   # les 4 tournois de la démo (suisse, double élimination, FFA, équipes de 3)
 npm run simulate:load -- --spectators 500  # test de charge (500 au plus sur le quota gratuit)
 npm run simulate:clean                  # supprime les tournois de test (--demo, --accounts)
 ```
@@ -181,6 +197,8 @@ npm test
 | `cd backend && npx vitest run tests/health.test.ts` | Un seul fichier de test                                               |
 | `cd backend && npx vitest run tests/tournaments`    | Tests des tournois internes (moteur d'arbres, API, import de fichier) |
 | `cd frontend && npm run check`                      | Vérification des types Svelte/TypeScript                              |
+| `npm run lint` (racine)                             | Vérifie tout le dépôt avec ESLint                                     |
+| `npm run demo -- --audit` (racine)                  | Audit d'accessibilité de toutes les pages, sur la démo locale         |
 | `npm run format` (racine)                           | Formate tout le dépôt avec Prettier                                   |
 
 ## Variables d'environnement
@@ -203,14 +221,14 @@ Copier `.env.example` en `.env` dans chaque dossier concerné. Aucun secret (jet
 
 Tout est dans [`/docs`](docs/) :
 
-- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [pronostics](docs/technique/pronostics.md), [Pick'em](docs/technique/pickem.md), [simulateur](docs/technique/simulateur.md), [tests de charge](docs/technique/tests-de-charge.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
+- **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [pronostics](docs/technique/pronostics.md), [Pick'em](docs/technique/pickem.md), [temps réel](docs/technique/temps-reel.md), [simulateur](docs/technique/simulateur.md), [tests de charge](docs/technique/tests-de-charge.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
 - **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
 - **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md), [configurer les pronostics](docs/utilisateur/admin/configurer-les-pronostics.md), [afficher le dashboard](docs/utilisateur/admin/afficher-le-dashboard.md)
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
-- **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md)
+- **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md), [groupes d'amis et badges](docs/utilisateur/spectateur/groupes-et-badges.md)
 - **Accessibilité** : [rapport d'audit](docs/accessibilite/audit.md), déclaration sur la plateforme (page `/accessibilite`)
 - **Décisions d'architecture (ADR)** : [docs/adr/](docs/adr/README.md) · **Plateforme en ligne** : [deploy/README.md](deploy/README.md)
-- _À venir_ : reste de la documentation spectateur (groupes d'amis), temps réel, mobile
+- _À venir_ : application mobile
 
 ## Contribuer
 
@@ -229,6 +247,10 @@ Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Claude Code (Anthropic) | Rédaction du README et des ADR ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                    |
 | Claude (Anthropic)      | Code, tests et documentation des tournois internes : comptes et rôles, jeux, moteur des formats, inscriptions, équipes, check-in, matchs et litiges, import de fichier (backend et web) |
+| Claude (Anthropic)      | Visuels : identité NOSTRA (logo, icône, charte graphique) et maquettes de l'accueil                                                                                                     |
+| Claude (Anthropic)      | Code, tests et documentation du simulateur : comptes fictifs, résultats réalistes, tournois de démo, tests de charge                                                                    |
+| Claude (Anthropic)      | Démo locale sur l'émulateur Firebase, configuration d'ESLint, limite de requêtes de l'API, script et rapport d'audit d'accessibilité, relecture et corrections de la page d'accueil     |
+| Claude (Anthropic)      | Arbre complet, groupes d'amis, classements par saison, badges, tournois simulés en équipe (backend et web), documentation du temps réel                                                 |
 
 Tout contenu généré est relu, testé et passe par une pull request comme le reste du code. Chaque membre du groupe doit pouvoir expliquer n'importe quelle partie du projet.
 

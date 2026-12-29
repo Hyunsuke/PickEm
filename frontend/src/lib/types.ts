@@ -2,6 +2,7 @@
 // Référence : docs/technique/modele-donnees.md (même forme que backend/src/connectors/types.ts).
 // Les champs facultatifs (?) n'existent que pour les tournois internes.
 import type { Timestamp } from 'firebase/firestore';
+import type { PredictionMode } from './fullBracket.ts';
 
 export type Status = 'upcoming' | 'ongoing' | 'finished';
 
@@ -39,6 +40,8 @@ export interface Tournament {
   isTemplate?: boolean;
   /** Barème des pronostics (absent = barème par défaut). */
   scoring?: Scoring | null;
+  /** Mode de pronostic (absent = match par match). */
+  predictions?: { mode: PredictionMode; phases: Record<string, PredictionMode> } | null;
 }
 
 export interface Scoring {
@@ -124,6 +127,8 @@ export interface Slot {
   participantId: string | null;
   score: number | null;
   placement?: number | null;
+  /** D'où vient l'occupant de la place (tournois internes). */
+  source?: { type: 'winner' | 'loser' | 'qualified'; matchId?: string } | null;
 }
 
 export interface Dispute {
@@ -154,6 +159,10 @@ export interface Match {
   bestOf?: number;
   bye?: boolean;
   skipped?: boolean;
+  /** Revanche de grande finale : id de la grande finale. */
+  resetOf?: string | null;
+  /** Se pronostique seulement dans l'arbre complet de sa phase. */
+  bracketOnly?: boolean;
   durationMinutes?: number | null;
   station?: string | null;
   reports?: Record<string, { scores: number[] | null; ranking: string[] | null; by: string }>;

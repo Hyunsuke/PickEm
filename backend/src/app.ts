@@ -1,26 +1,30 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
-import { db } from './firebase.js';
 import { HttpError } from './errors.js';
 import { gamesRouter } from './games/routes.js';
+import { groupsRouter } from './groups/routes.js';
 import { importsRouter } from './imports/routes.js';
 import { pickemsRouter } from './pickems/routes.js';
 import { predictionsRouter } from './predictions/routes.js';
+import { securityHeaders } from './security.js';
 import { tournamentsRouter } from './tournaments/routes.js';
 import { usersRouter } from './users/routes.js';
 
 export const app = express();
+app.disable('x-powered-by');
+app.use(securityHeaders);
 app.use(cors());
 // 1 Mo : laisse passer une pièce jointe de litige (500 Ko, un peu plus une fois encodée).
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/health', async (_req, res) => {
-  await db.collection('health').doc('ping').set({ at: new Date() });
+// Route publique : elle ne touche pas à Firestore, sinon n'importe qui pourrait épuiser le quota.
+app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
 app.use('/imports', importsRouter);
 app.use('/games', gamesRouter);
+app.use('/groups', groupsRouter);
 app.use('/tournaments/:tournamentId/pickems', pickemsRouter);
 app.use('/tournaments/:tournamentId/predictions', predictionsRouter);
 app.use('/tournaments', tournamentsRouter);

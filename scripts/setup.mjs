@@ -46,7 +46,10 @@ const missing = required.filter((name) => !env[name] || env[name] === example[na
 
 if (missing.length > 0) {
   console.log(`
-⚠ Installation faite, mais il manque des identifiants dans backend/.env :
+✔ Installation faite. Pour lancer la plateforme avec des tournois simulés, sans identifiants :
+    npm run demo                  → http://localhost:5173 (Java 25 ou plus nécessaire)
+
+  Pour travailler sur le projet Firebase de l'équipe, il manque dans backend/.env :
   ${missing.join(', ')}
   → Demandez-les à un membre de l'équipe (jamais dans le dépôt), complétez backend/.env,
     puis relancez : npm run setup`);

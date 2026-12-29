@@ -2,6 +2,7 @@
 // Utilisation dans un composant :
 //   const live = new LiveTournament();
 //   $effect(() => live.watch(page.params.id!));
+/* eslint-disable svelte/prefer-svelte-reactivity -- la Map est recréée à chaque changement et le Set est local : rien à observer dedans */
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Match, Participant, Phase, Tournament } from './types';

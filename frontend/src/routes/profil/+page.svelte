@@ -1,6 +1,10 @@
-<!-- Profil : pseudo et rôle (joueur ou spectateur). -->
+<!-- Profil : pseudo, rôle (joueur ou spectateur) et badges gagnés. -->
 <script lang="ts">
+  import { doc, onSnapshot } from 'firebase/firestore';
   import { api, fieldError } from '#lib/api.ts';
+  import type { BadgeCounts } from '#lib/badges.ts';
+  import BadgeList from '#lib/components/BadgeList.svelte';
+  import { db } from '#lib/firebase.ts';
   import { refreshRole, session } from '#lib/session.svelte.ts';
 
   let displayName = $state('');
@@ -32,6 +36,15 @@
       busy = false;
     }
   }
+
+  let badges = $state<BadgeCounts | undefined>();
+  $effect(() => {
+    const uid = session.user?.uid;
+    if (!uid) return;
+    return onSnapshot(doc(db, 'leaderboard', 'general'), (snap) => {
+      badges = snap.data()?.badges?.[uid];
+    });
+  });
 
   const nameError = $derived(fieldError(error, 'displayName'));
 </script>
@@ -80,3 +93,11 @@
     </form>
   {/if}
 </div>
+
+{#if session.user}
+  <section class="card narrow" aria-labelledby="badges-title">
+    <h2 id="badges-title">Mes badges</h2>
+    <BadgeList counts={badges} empty="Pas encore de badge : pronostiquez pour en gagner." />
+    <p><a href="/classements#badges">Tous les badges</a></p>
+  </section>
+{/if}

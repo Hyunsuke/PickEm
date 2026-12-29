@@ -9,6 +9,7 @@ import { audit } from '../audit.js';
 import { currentUser, requireAdmin, requireUser } from '../auth.js';
 import { HttpError } from '../errors.js';
 import { auth, db } from '../firebase.js';
+import { renameInGroups } from '../groups/routes.js';
 import { parse } from '../validation.js';
 
 export const usersRouter = Router();
@@ -41,10 +42,10 @@ usersRouter.put('/me', requireUser, async (req, res) => {
   const role = user.role === 'admin' ? 'admin' : body.role;
 
   await auth.setCustomUserClaims(user.uid, { role });
-  await db
-    .collection('users')
-    .doc(user.uid)
-    .set({ displayName: body.displayName, role, updatedAt: new Date() }, { merge: true });
+  const ref = db.collection('users').doc(user.uid);
+  const previousName = (await ref.get()).data()?.displayName;
+  await ref.set({ displayName: body.displayName, role, updatedAt: new Date() }, { merge: true });
+  if (previousName !== body.displayName) await renameInGroups(user.uid, body.displayName);
   // Le client doit rafraîchir son jeton (getIdToken(true)) pour que le rôle soit pris en compte.
   res.json({ uid: user.uid, displayName: body.displayName, role });
 });

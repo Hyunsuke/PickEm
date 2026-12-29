@@ -39,6 +39,7 @@ backend/
 │   ├── results/
 │   ├── simulator/            Simulateur : comptes générés, résultats réalistes (play.ts), tournoi joué via l'API (run.ts)
 │   │   └── onResultsChanged.ts  Chaîne de traitement d'un résultat (à appeler après tout résultat)
+│   ├── groups/routes.ts      Groupes d'amis : invitation, membres, pronostics verrouillés des amis
 │   ├── users/routes.ts       Profil et rôle (/me), rôles gérés par l'admin
 │   ├── games/routes.ts       Jeux et statistiques (admin)
 │   ├── tournaments/
@@ -98,9 +99,11 @@ frontend/src/
     ├── maquette/accueil/     Maquette de l'accueil connecté (données d'exemple)
     ├── connexion/, inscription/, profil/, notifications/
     ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
+    ├── classements/          Classements général et par saison, liste des badges
+    ├── groupes/              Groupes d'amis ; [id]/ classement et pronostics du groupe ; rejoindre/ lien d'invitation
     ├── dashboard/[id]/       Dashboard en direct, plein écran (matchs, arbre, classements, public, Pick'em)
     ├── admin/pickem/[id]/    Constructeur de Pick'em (admin)
-    ├── admin/pronostics/[id]/ Barème des pronostics (admin)
+    ├── admin/pronostics/[id]/ Mode et barème des pronostics (admin)
     ├── admin/imports/        Import start.gg (admin)
     ├── admin/jeux/           Jeux et statistiques (admin)
     └── admin/tournois/       Tournois internes : création, [id]/ configuration, participants, matchs, import
@@ -134,7 +137,7 @@ résultat enregistré
   → classements mis à jour
 ```
 
-**Règle :** cette suite sera regroupée dans **une seule fonction** (par exemple `onResultsChanged(tournamentId)`), que tout le monde appelle après avoir écrit un résultat. Personne ne réimplémente la chaîne dans son coin. Si une étape change (par exemple l'ajout des badges), on ne la modifie qu'à un seul endroit.
+**Règle :** cette suite est regroupée dans **une seule fonction**, que tout le monde appelle après avoir écrit un résultat. Personne ne réimplémente la chaîne dans son coin. La suite, jusqu'à l'écran des spectateurs : [temps-reel.md](temps-reel.md).
 
 C'est `onResultsChanged(tournamentId, actorId?)` dans [`backend/src/results/onResultsChanged.ts`](../../backend/src/results/onResultsChanged.ts). Elle est appelée par toutes les routes qui écrivent un résultat (saisie, double confirmation, litige, forfait, disqualification, import de fichier, lancement) et à la fin de `syncTournament`. Étapes en place : 1. l'arbre (`refreshTournament`, qui ne fait rien pour un tournoi importé) ; 2. les Pick'em (`resolvePickems`) ; 3. les points des pronostics et les classements du tournoi et général (`resolvePredictions`).
 
@@ -190,7 +193,8 @@ Fonctionnement :
 ### Déploiement
 
 - **Automatique à chaque merge sur `main`** (job `deploy` de `.github/workflows/ci.yml`, après format, backend et frontend) : règles Firestore (`npm run deploy-rules`) puis données de démo (`npm run import-demo`). Les identifiants viennent des **secrets GitHub** (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `STARTGG_API_TOKEN`). Ne jamais déployer les règles depuis une branche non mergée : elles s'appliquent à toute l'équipe.
-- **Nouveau développeur** : `npm run setup` à la racine (`scripts/setup.mjs`) installe tout, crée les `.env` et importe la démo.
+- **Nouveau développeur** : `npm run setup` à la racine (`scripts/setup.mjs`) installe tout et crée les `.env`, puis `npm run demo` (`scripts/demo.mjs`) lance la plateforme sur l'**émulateur Firebase** avec des tournois simulés, sans identifiants. Le projet `demo-nostra` n'existe pas chez Firebase (préfixe réservé `demo-`) : aucun quota n'est consommé. `backend/src/firebase.ts` refuse de démarrer si un émulateur est configuré avec un vrai projet. La CI rejoue ce parcours à chaque push (job `newcomer`), avec l'audit d'accessibilité.
+- **Protection de l'API** (`backend/src/security.ts`) : en-têtes de sécurité, et 300 requêtes par minute et par compte (429 au-delà, admins exemptés). La limite est par compte et non par IP, car le public d'une salle partage la même adresse.
 - **Plateforme en ligne** : une image Docker (`Dockerfile`) où l'API sert aussi le site construit (`WEB_DIR`, API sous `/api`, port 6100), publiée sur GitHub Container Registry par le job `docker` de la CI, puis installée sur le Mac mini par Watchtower (`deploy/`). Voir l'[ADR 0002](../adr/0002-deploiement.md).
 - **Migrations** : `npm run migrate` (`backend/src/scripts/migrate.ts`), lancé par le job de déploiement après les règles. Chaque migration est sans effet si elle est déjà faite.
 - La synchro automatique tourne dans le serveur Express (`setInterval`) : il faut un hébergement où **le serveur reste allumé**. Sur un hébergement qui met le serveur en veille ou le lance à la demande, la synchro ne tournerait pas.

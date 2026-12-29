@@ -9,6 +9,7 @@
   import { db } from '#lib/firebase.ts';
   import { isElimination } from '#lib/bracket.ts';
   import Bracket from '#lib/components/Bracket.svelte';
+  import FullBracketSection from '#lib/components/FullBracketSection.svelte';
   import MatchList from '#lib/components/MatchList.svelte';
   import MyMatches from '#lib/components/MyMatches.svelte';
   import MyRegistration from '#lib/components/MyRegistration.svelte';
@@ -97,7 +98,7 @@
       <li><a href="#pickem">Pick'em</a></li>
       {#if session.role === 'admin'}
         <li><a href="/admin/pickem/{t.id}">Gérer les Pick'em</a></li>
-        <li><a href="/admin/pronostics/{t.id}">Barème des pronostics</a></li>
+        <li><a href="/admin/pronostics/{t.id}">Régler les pronostics</a></li>
       {/if}
     </ul>
     <a class="btn btn-sm" href="/dashboard/{t.id}">Dashboard en direct</a>
@@ -106,6 +107,13 @@
   <SourceInfo tournament={t} />
 
   <PredictionSection tournamentId={t.id} matches={live.matches} nameOf={live.nameOf} />
+
+  <FullBracketSection
+    tournament={t}
+    phases={live.sortedPhases}
+    matches={live.matches}
+    nameOf={live.nameOf}
+  />
 
   <PickemSection tournamentId={t.id} participants={live.participants} nameOf={live.nameOf} />
 

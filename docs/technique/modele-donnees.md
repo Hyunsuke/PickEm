@@ -205,11 +205,15 @@ Une réponse : `tournamentId`, `questionId`, `userId`, `answer`, `answeredAt`, `
 
 ## Pronostics
 
-Voir [pronostics.md](pronostics.md). Barème : champ `scoring` du tournoi (`winnerPoints`, `exactScoreBonus`, `bracketPoints`, `roundGrowth`), barème par défaut s'il est absent.
+Voir [pronostics.md](pronostics.md). Barème : champ `scoring` du tournoi (`winnerPoints`, `exactScoreBonus`, `bracketPoints`, `roundGrowth`), barème par défaut s'il est absent. Mode : champ `predictions` du tournoi (`{ mode, phases }`, avec `mode` = `'match'`, `'bracket'` ou `'both'`), match par match s'il est absent. Un match porte `bracketOnly: true` si sa phase n'accepte que les arbres complets.
 
 ### `predictions/{tournamentId}_{userId}_{matchId}`
 
 `tournamentId`, `userId`, `kind` (`'match'`), `matchId`, `winnerId`, `score` (`{ winner, loser }`, vu du vainqueur, ou null), `updatedAt`, puis le résultat écrit par l'API : `outcome` (`pending`, `correct`, `wrong`, `void`), `points`, `exact`. Chacun ne lit que les siens.
+
+### `predictions/{tournamentId}_{userId}_bracket_{phaseId}`
+
+L'arbre complet d'une phase : `tournamentId`, `userId`, `kind` (`'bracket'`), `phaseId`, `picks` (`{ [matchId]: participantId }`), `updatedAt`, `outcome` (`pending` tant que la phase n'est pas finie, puis `scored`), `points`, `correct`, `wrong`. Chacun ne lit que les siens.
 
 ### `tournaments/{id}/crowd/{matchId}`
 
@@ -217,15 +221,23 @@ Répartition du public : `shares` (`{ participantId, votes, percent }[]`, la som
 
 ### `tournaments/{id}/live/standings`
 
-Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), le détail `predictionTotals` et `pickemTotals`, `scored` (signature de chaque match noté : seuls les pronostics des matchs dont la signature change sont relus), `players`, `updatedAt`. Public.
+Classement des pronostiqueurs du tournoi (pronostics + Pick'em) : `rows` (top 20 : `userId`, `name`, `rank`, `points`, `correct`, `exact`, `wrong`), `totals` (`{ [userId]: { points, correct, exact, wrong } }` pour tout le monde), `badges` (`{ [userId]: badge[] }`, une fois le tournoi terminé), le détail `predictionTotals`, `bracketTotals` et `pickemTotals`, `scored` (signature de chaque match noté : seuls les pronostics des matchs dont la signature change sont relus), `players`, `updatedAt`. Public.
 
-### `leaderboard/general`
+### `leaderboard/general` et `leaderboard/season_{saison}`
 
-Classement général, tous tournois confondus : `rows` (top 20, même forme), `players`, `updatedAt`. Public.
+Classement général, tous tournois confondus, et un classement par saison (ex. `season_2026-2027`, de septembre à août) : `rows` (top 20, même forme, plus `title` : le badge le plus prestigieux), `totals` (comme ci-dessus, tout le monde), `badges` (`{ [userId]: { [badge]: nombre } }`), `players`, `updatedAt`. Le général contient aussi `seasons`, la liste des saisons. Public.
 
 ### `pointsHistory/{id}`
 
 Points d'un pronostic modifiés par une correction de score : `userId`, `tournamentId`, `predictionId`, `matchId`, `before`, `after`, `reason`, `at`. Chacun lit les siennes.
+
+## `groups/{groupId}`
+
+Groupe d'amis privé : `name`, `ownerId`, `memberIds` (pour les règles et la requête `array-contains`), `members` (`{ userId, name }[]`), `createdAt`. Lisible par ses membres uniquement. Le classement du groupe n'est pas stocké : il est calculé à partir des `totals`.
+
+## `groupInvites/{code}`
+
+Le lien d'invitation d'un groupe : `groupId`. Jamais lu par les clients : un membre le demande à l'API.
 
 ## `disputeEvidence/{id}`
 
@@ -234,9 +246,3 @@ Pièce jointe d'un litige : `tournamentId`, `matchId`, `uploadedBy`, `name`, `ty
 ## `fileImports/{importId}`
 
 Un import CSV/JSON : `tournamentId`, `by`, `at`, `format`, `summary` (aperçu), `undone`, et l'état d'avant (`before`, `addedParticipantIds`, `matchIdsBefore`) pour pouvoir l'annuler. Admins uniquement.
-
-## À préciser plus tard
-
-| Données                                  | Responsable |
-| ---------------------------------------- | ----------- |
-| Pronostics, classements, groupes, badges | Personne 3  |

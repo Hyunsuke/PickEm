@@ -13,6 +13,9 @@ info:
     validation (400) ajoute `fields` : un message par champ du formulaire, ex.
     `{ "error": "…", "fields": { "teamSize.max": "…" } }`.
 
+    Limite : 300 requêtes par minute et par compte (administrateurs exemptés). Au-delà, réponse
+    429 avec l'en-tête `Retry-After` (secondes à attendre).
+
     Après chaque écriture de résultat, l'API lance la chaîne de recalcul
     (arbre, qualifiés, pronostics, classements). Les clients voient le résultat en temps réel
     dans Firestore.
@@ -36,7 +39,9 @@ tags:
   - name: Import de fichier
     description: Import CSV / JSON dans un tournoi interne. Réservé aux administrateurs.
   - name: Pronostics
-    description: Pronostics match par match, verrouillés sur l'horloge du serveur. Voir docs/technique/pronostics.md.
+    description: Pronostics match par match ou arbre complet, verrouillés sur l'horloge du serveur. Voir docs/technique/pronostics.md.
+  - name: Groupes
+    description: Groupes d'amis privés. Le classement du groupe se lit dans les totaux des classements publics.
   - name: Pick'em
     description: Questions sur tout un tournoi (interne ou importé), résolues automatiquement. Voir docs/technique/pickem.md.
 
@@ -44,7 +49,7 @@ paths:
   /health:
     get:
       tags: [Système]
-      summary: Vérifier que l'API et Firestore répondent
+      summary: Vérifier que l'API répond (sans accès à Firestore)
       responses:
         '200':
           description: API opérationnelle
@@ -849,9 +854,108 @@ paths:
         '200': { description: Barème enregistré }
         '400': { description: Valeur invalide (un message par champ dans fields) }
 
+  /tournaments/{tournamentId}/predictions/modes:
+    parameters: [{ $ref: '#/components/parameters/tournamentId' }]
+    put:
+      tags: [Pronostics]
+      summary: Mode de pronostic du tournoi et de ses phases (admin), avant le lancement
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { mode: both, phases: { phaseId: bracket } }
+      responses:
+        '200': { description: Mode enregistré }
+        '400': { description: Mode inconnu ou phase absente du tournoi }
+        '409': { description: Tournoi déjà lancé ou importé }
+
+  /tournaments/{tournamentId}/predictions/brackets/{phaseId}:
+    parameters:
+      - { $ref: '#/components/parameters/tournamentId' }
+      - { name: phaseId, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Pronostics]
+      summary: Pronostiquer l'arbre complet d'une phase ou le modifier, jusqu'au début de son premier match
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { picks: { matchId: participantId } }
+      responses:
+        '200': { description: Arbre enregistré }
+        '400':
+          { description: Arbre incomplet ou incohérent avec les tours précédents (fields.picks) }
+        '409':
+          {
+            description: 'Phase commencée (horloge du serveur), pas encore tirée, ou mode match par match',
+          }
+
+  /groups:
+    post:
+      tags: [Groupes]
+      summary: Créer un groupe d'amis (tout utilisateur connecté)
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { name: Les amis du mardi }
+      responses:
+        '201': { description: Groupe créé (id) }
+        '409': { description: Trop de groupes }
+
+  /groups/join:
+    post:
+      tags: [Groupes]
+      summary: Rejoindre un groupe avec le code de son lien d'invitation
+      security: [{ firebaseToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            example: { code: codeInvitation }
+      responses:
+        '200': { description: Groupe rejoint (id) }
+        '404': { description: Lien inconnu ou remplacé }
+        '409': { description: Groupe complet ou trop de groupes }
+
+  /groups/{groupId}/invite:
+    parameters: [{ $ref: '#/components/parameters/groupId' }]
+    get:
+      tags: [Groupes]
+      summary: Code d'invitation du groupe (membres)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: Code d'invitation }
+        '404': { description: Groupe inconnu ou dont on n'est pas membre }
+
+  /groups/{groupId}/members/{userId}:
+    parameters:
+      - { $ref: '#/components/parameters/groupId' }
+      - { name: userId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [Groupes]
+      summary: Quitter le groupe, ou retirer un membre (propriétaire ; le lien d'invitation change)
+      security: [{ firebaseToken: [] }]
+      responses:
+        '204': { description: Membre retiré }
+        '403': { description: Seul le propriétaire retire un autre membre }
+        '404': { description: Groupe ou membre inconnu }
+
+  /groups/{groupId}/predictions/{tournamentId}:
+    parameters:
+      - { $ref: '#/components/parameters/groupId' }
+      - { $ref: '#/components/parameters/tournamentId' }
+    get:
+      tags: [Groupes]
+      summary: Pronostics des membres sur un tournoi, uniquement ceux déjà verrouillés
+      security: [{ firebaseToken: [] }]
+      responses:
+        '200': { description: 'predictions (matchs) et brackets (arbres complets)' }
+        '404': { description: Groupe inconnu ou dont on n'est pas membre }
+
 components:
   parameters:
     tournamentId: { name: tournamentId, in: path, required: true, schema: { type: string } }
+    groupId: { name: groupId, in: path, required: true, schema: { type: string } }
     matchId: { name: matchId, in: path, required: true, schema: { type: string } }
   securitySchemes:
     firebaseToken:

@@ -12,6 +12,8 @@
 
   const links = $derived([
     { href: '/tournois', label: 'Tournois' },
+    { href: '/classements', label: 'Classements' },
+    ...(session.user ? [{ href: '/groupes', label: 'Groupes' }] : []),
     ...(session.user ? [{ href: '/notifications', label: 'Notifications' }] : []),
   ]);
   const adminLinks = [
