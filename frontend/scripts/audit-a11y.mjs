@@ -37,7 +37,6 @@ const publicPages = [
   '/inscription',
   '/classements',
   '/accessibilite',
-  '/maquette/accueil',
   ...tournaments.flatMap((id) => [`/tournois/${id}`, `/dashboard/${id}`]),
 ];
 const adminPages = [
@@ -45,6 +44,8 @@ const adminPages = [
   '/admin/tournois/nouveau',
   '/admin/jeux',
   '/admin/imports',
+  '/admin/comptes',
+  '/admin/journal',
   '/profil',
   '/notifications',
   '/groupes',
@@ -260,17 +261,19 @@ async function journeys() {
   );
 
   // Un spectateur simulé rejoint le groupe (l'émulateur accepte un jeton non signé).
-  const signedIn = await fetch(
-    `http://${process.env.AUDIT_AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=demo`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        token: JSON.stringify({ uid: 'sim-spectator-0001' }),
-        returnSecureToken: true,
-      }),
-    },
-  ).then((res) => res.json());
+  const signIn = () =>
+    fetch(
+      `http://${process.env.AUDIT_AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=demo`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: JSON.stringify({ uid: 'sim-spectator-0001' }),
+          returnSecureToken: true,
+        }),
+      },
+    );
+  const signedIn = await (await signIn()).json();
   const joined = await fetch(`${process.env.AUDIT_API}/groups/join`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signedIn.idToken}` },
@@ -292,6 +295,35 @@ async function journeys() {
   await expectJs(
     'ceux d’un match encore ouvert restent cachés',
     `${text(friends)}.includes('Aucun pronostic verrouillé')`,
+  );
+
+  // Modération : suspendre puis rétablir ce spectateur, et le retrouver dans le journal.
+  await go('/admin/comptes');
+  await fill('#search', 'sim-spectator-0001');
+  await click('main form button[type=submit]');
+  await expectJs(
+    'la recherche trouve le compte',
+    `document.querySelectorAll('tbody tr').length === 1`,
+  );
+  await click('tbody button');
+  for (const [state, allowed] of [
+    ['suspendu', false],
+    ['rétabli', true],
+  ]) {
+    await expectJs('le compte est ouvert', `document.querySelector('#suspension-reason')`);
+    await fill('#suspension-reason', 'Parcours automatique');
+    await js(`document.querySelector('#suspension-reason').form.requestSubmit()`);
+    await expectJs(`le compte est ${state}`, `${text('main')}.includes('Compte ${state}.')`);
+    if ((await signIn()).ok !== allowed)
+      throw new Error(
+        `Parcours : la connexion d'un compte ${state} doit ${allowed ? '' : 'ne pas '}marcher`,
+      );
+  }
+  await go('/admin/journal');
+  await expectJs(
+    'le journal montre la suspension et sa raison',
+    `[...document.querySelectorAll('tbody tr')].some((row) =>
+      row.textContent.includes('Compte suspendu') && row.textContent.includes('Parcours automatique'))`,
   );
   return path;
 }

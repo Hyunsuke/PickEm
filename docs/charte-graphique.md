@@ -6,7 +6,8 @@
 
 La fonctionnalité de questions personnalisées garde son nom générique, « Pick'em ».
 
-> Version visuelle à présenter (11 pages, avec exemples et maquettes) : [`charte/charte-graphique-nostra.pdf`](charte/charte-graphique-nostra.pdf).
+> - **À rendre et à présenter** : la mini-charte de 2 pages, [`charte/mini-charte-nostra.pdf`](charte/mini-charte-nostra.pdf) (source : [`charte/source/mini-charte.html`](charte/source/mini-charte.html)).
+> - Version détaillée, avec exemples et maquettes (11 pages) : [`charte/charte-graphique-nostra.pdf`](charte/charte-graphique-nostra.pdf).
 
 ## Concept : la feuille de match
 

@@ -72,7 +72,7 @@ frontend/src/
 ├── lib/
 │   ├── styles/               Charte NOSTRA : nostra.css (variables, boutons, étiquettes) + polices
 │   ├── brand/                Logo et icône de cadenas (Logo.svelte, LockIcon.svelte)
-│   ├── home/                 Carte de match (MatchCard, match-card.ts testé), maquette de l'accueil connecté
+│   ├── home/                 Carte de match (MatchCard, match-card.ts testé)
 │   ├── firebase.ts           Firebase côté navigateur (auth, db)
 │   ├── session.svelte.ts     Utilisateur connecté (réactif)
 │   ├── api.ts                Appels à l'API avec le jeton de l'utilisateur
@@ -96,12 +96,13 @@ frontend/src/
     ├── +layout.ts            ssr = false : application 100 % navigateur
     ├── +layout.svelte        Charte, en-tête, lien d'évitement, pied de page, focus rendu après un envoi
     ├── +page.svelte          Accueil : match en direct, tournois, comment ça marche, meilleurs pronostiqueurs
-    ├── maquette/accueil/     Maquette de l'accueil connecté (données d'exemple)
     ├── connexion/, inscription/, profil/, notifications/
     ├── tournois/             Liste publique ; [id]/ page d'un tournoi ; [id]/rejoindre/ lien d'équipe
     ├── classements/          Classements général et par saison, liste des badges
     ├── groupes/              Groupes d'amis ; [id]/ classement et pronostics du groupe ; rejoindre/ lien d'invitation
     ├── dashboard/[id]/       Dashboard en direct, plein écran (matchs, arbre, classements, public, Pick'em)
+    ├── admin/comptes/        Modération des comptes (admin)
+    ├── admin/journal/        Journal d'audit (admin)
     ├── admin/pickem/[id]/    Constructeur de Pick'em (admin)
     ├── admin/pronostics/[id]/ Mode et barème des pronostics (admin)
     ├── admin/imports/        Import start.gg (admin)
@@ -175,7 +176,8 @@ Fonctionnement :
 - **Synchro automatique** : toutes les 2 minutes, pour chaque tournoi importé qui n'est pas terminé (`status != 'finished'`). Un tournoi terminé ne se synchronise plus qu'avec la route `/sync`.
 - **Peu d'écritures** : Firestore facture chaque écriture, donc la synchro ne réécrit que les documents qui ont changé. Elle garde en mémoire la dernière version écrite ; au redémarrage du serveur, la première synchro réécrit tout. Un import (ou réimport) réécrit toujours tout.
 - **Mode dégradé** : si la source échoue, rien n'est effacé, les données déjà en base restent affichées. L'erreur est notée dans `syncError` et `lastSyncedAt` garde la date de la dernière synchro réussie ; `SourceInfo` affiche alors « données du <date>, source indisponible ». La synchro suivante réessaie toute seule, et `syncError` repasse à `null` dès qu'elle réussit.
-- **Limites connues** : un match supprimé chez la source reste en base (cas rare). `POST /imports` attend la fin de l'import : quelques secondes pour un tournoi de démo, quelques minutes pour un très gros tournoi.
+- **La source fait foi** : un match ou un participant qu'elle ne renvoie plus est supprimé. Un match renuméroté (même phase, même tour, mêmes adversaires) garde ses pronostics, un résultat corrigé est noté dans le journal d'audit. Par prudence, une réponse sans aucun match ne supprime rien. Les pronostics d'un match vraiment supprimé restent dans leur dernier état.
+- **Limite connue** : `POST /imports` attend la fin de l'import : quelques secondes pour un tournoi de démo, quelques minutes pour un très gros tournoi.
 
 ### Spécificités de start.gg
 

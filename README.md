@@ -61,13 +61,13 @@ Tournois de démo générés par le simulateur (données fictives) et tournois i
 
 ## Stack technique
 
-| Composant                    | Technologie                                                                                            | Statut     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------ | ---------- |
-| Web                          | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript                                                  | Initialisé |
-| API                          | [Express](https://expressjs.com) + TypeScript, validation [zod](https://zod.dev)                       | En place   |
-| Base de données & temps réel | [Cloud Firestore](https://firebase.google.com/docs/firestore)                                          | En place   |
-| Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                                       | En place   |
-| Mobile                       | [React Native](https://reactnative.dev) + TypeScript ([ADR 0003](docs/adr/0003-application-mobile.md)) | À venir    |
+| Composant                    | Technologie                                                                                            | Statut   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ | -------- |
+| Web                          | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript                                                  | En place |
+| API                          | [Express](https://expressjs.com) + TypeScript, validation [zod](https://zod.dev)                       | En place |
+| Base de données & temps réel | [Cloud Firestore](https://firebase.google.com/docs/firestore)                                          | En place |
+| Authentification             | [Firebase Authentication](https://firebase.google.com/docs/auth)                                       | En place |
+| Mobile                       | [React Native](https://reactnative.dev) + TypeScript ([ADR 0003](docs/adr/0003-application-mobile.md)) | À venir  |
 
 Les choix de stack sont justifiés dans les [ADR](docs/adr/README.md).
 
@@ -223,7 +223,7 @@ Tout est dans [`/docs`](docs/) :
 
 - **Technique** : [architecture et code réutilisable](docs/technique/architecture.md), [modèle de données](docs/technique/modele-donnees.md), [formats de tournoi et moteur d'arbres](docs/technique/formats.md), [pronostics](docs/technique/pronostics.md), [Pick'em](docs/technique/pickem.md), [temps réel](docs/technique/temps-reel.md), [simulateur](docs/technique/simulateur.md), [tests de charge](docs/technique/tests-de-charge.md), [référence de l'API (OpenAPI)](docs/api/openapi.yaml)
 - **Guide du développeur de connecteurs** : [docs/connecteurs/guide.md](docs/connecteurs/guide.md)
-- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md), [configurer les pronostics](docs/utilisateur/admin/configurer-les-pronostics.md), [afficher le dashboard](docs/utilisateur/admin/afficher-le-dashboard.md)
+- **Utilisateur — administrateur** : [déclarer un jeu](docs/utilisateur/admin/declarer-un-jeu.md), [créer un tournoi et ses étapes](docs/utilisateur/admin/creer-un-tournoi.md), [inscriptions et check-in](docs/utilisateur/admin/inscriptions-et-check-in.md), [matchs, scores et litiges](docs/utilisateur/admin/gerer-les-matchs-et-litiges.md), [importer un fichier](docs/utilisateur/admin/importer-un-fichier.md), [importer un tournoi start.gg](docs/utilisateur/admin/importer-un-tournoi-startgg.md), [créer des Pick'em](docs/utilisateur/admin/creer-des-pickem.md), [configurer les pronostics](docs/utilisateur/admin/configurer-les-pronostics.md), [afficher le dashboard](docs/utilisateur/admin/afficher-le-dashboard.md), [modérer les comptes](docs/utilisateur/admin/moderer-les-comptes.md)
 - **Utilisateur — joueur** : [guide du joueur](docs/utilisateur/joueur/guide-du-joueur.md) (inscription, équipe, check-in, score, litige)
 - **Utilisateur — spectateur** : [pronostiquer](docs/utilisateur/spectateur/pronostiquer.md), [répondre aux Pick'em](docs/utilisateur/spectateur/repondre-aux-pickem.md), [groupes d'amis et badges](docs/utilisateur/spectateur/groupes-et-badges.md)
 - **Accessibilité** : [rapport d'audit](docs/accessibilite/audit.md), déclaration sur la plateforme (page `/accessibilite`)
@@ -247,7 +247,7 @@ Les changements de chaque version sont dans le [CHANGELOG](CHANGELOG.md).
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Claude Code (Anthropic) | Rédaction du README et des ADR ; code, tests et documentation du connecteur start.gg et de l'import (backend et web)                                                                    |
 | Claude (Anthropic)      | Code, tests et documentation des tournois internes : comptes et rôles, jeux, moteur des formats, inscriptions, équipes, check-in, matchs et litiges, import de fichier (backend et web) |
-| Claude (Anthropic)      | Visuels : identité NOSTRA (logo, icône, charte graphique) et maquettes de l'accueil                                                                                                     |
+| Claude (Anthropic)      | Visuels : identité NOSTRA (logo, icône, charte graphique) et page d'accueil                                                                                                             |
 | Claude (Anthropic)      | Code, tests et documentation du simulateur : comptes fictifs, résultats réalistes, tournois de démo, tests de charge                                                                    |
 | Claude (Anthropic)      | Démo locale sur l'émulateur Firebase, configuration d'ESLint, limite de requêtes de l'API, script et rapport d'audit d'accessibilité, relecture et corrections de la page d'accueil     |
 | Claude (Anthropic)      | Arbre complet, groupes d'amis, classements par saison, badges, tournois simulés en équipe (backend et web), documentation du temps réel                                                 |
