@@ -101,6 +101,32 @@ Après corrections, refait sur la page du tournoi : Pick'em envoyé vide → foc
 - **Pronostic d'un match** : le formulaire n'était pas ouvert pendant le parcours, car la finale est appelée dès la fin des demi-finales. Son balisage a déjà été relevé lors de l'audit précédent ; la correction (3) a été vérifiée dans le code.
 - **Admin** : parcours fait à la lecture du code, sans compte administrateur de test.
 
+## Audit du 26 décembre 2026 : charte NOSTRA appliquée
+
+La charte graphique (`docs/charte-graphique.md`) est maintenant appliquée à tout le site : thème sombre par défaut, thème clair si le système le demande, dashboard toujours sombre. Les couleurs, le focus et plusieurs composants ont changé : l'audit automatique a été relancé **dans les deux thèmes**.
+
+Environnement : Chromium 140 sous Linux (WSL), axe-core 4.14, site en développement, données réelles du projet.
+
+### Résultat
+
+- **Thème sombre** : 11 pages sur 11 sans problème (accueil, tournois, connexion, inscription, déclaration ; page et dashboard de 3 tournois : double élimination, ronde suisse, import start.gg).
+- **Thème clair** (`prefers-color-scheme: light` émulé) : 7 pages sur 7 sans problème.
+- Contrastes de la charte revérifiés par axe sur les deux thèmes (texte, texte secondaire, accent en texte, alerte, bordures des champs).
+
+Changements qui touchent l'accessibilité, vérifiés à la lecture :
+
+- **Focus** : contour de 3 px, sodium en thème sombre et plus foncé (`#7A5A00`) en thème clair, plus un liseré de la couleur du fond pour rester visible sur un aplat sodium.
+- **Boutons désactivés** : hachures (et non une simple opacité), en plus de l'attribut `disabled`.
+- **Liste des tournois** (accueil et `/tournois`) : chaque carte a un vrai titre qui porte le lien ; le filtre passe d'une liste déroulante à des boutons `aria-pressed` groupés (`role="group"`, « Afficher »).
+- **Pronostic d'un match** : les boutons radio restent de vrais `input type="radio"`, présentés en grandes tuiles (56 px de haut) ; la barre de répartition du public est décorative (`aria-hidden`), le pourcentage reste écrit.
+- **En direct** : carré plein **et** texte « En direct » ; litige : étiquette avec le mot « Litige ».
+- Pas d'en-tête fixe en haut de l'écran : rien ne masque l'élément qui a le focus (2.4.11).
+
+### Limites
+
+- **Pages d'administration** : pas de compte administrateur de test, elles n'ont pas été repassées dans le script. Leur rendu a été vérifié en captures d'écran ; elles utilisent les mêmes composants communs (`app.css`) que les pages auditées.
+- Pas de nouvelle écoute au lecteur d'écran : la structure (titres, noms, formulaires) n'a pas changé, sauf les points listés ci-dessus.
+
 ## À faire
 
 ### Application mobile

@@ -191,7 +191,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   finished: 'Terminé',
 };
 
-export const SOURCE_LABELS: Record<string, string> = { startgg: 'start.gg', internal: 'PickEm' };
+export const SOURCE_LABELS: Record<string, string> = { startgg: 'start.gg', internal: 'NOSTRA' };
 
 export const FORMAT_LABELS: Record<string, string> = {
   single_elimination: 'Élimination simple',

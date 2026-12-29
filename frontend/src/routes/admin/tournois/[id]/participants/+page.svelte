@@ -107,7 +107,7 @@
 </script>
 
 <svelte:head>
-  <title>Participants – {t?.name ?? 'Tournoi'} – PickEm</title>
+  <title>Participants – {t?.name ?? 'Tournoi'} – NOSTRA</title>
 </svelte:head>
 
 <AdminOnly>

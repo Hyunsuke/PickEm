@@ -1,294 +1,259 @@
 /*
-  Styles de base du site : sobres, lisibles, accessibles.
-  Couleurs choisies pour un contraste d'au moins 4,5:1 sur fond blanc.
-  La charte graphique définitive remplacera ces valeurs (variables ci-dessous).
+  Composants communs du site (cartes, formulaires, tableaux, messages), aux couleurs de la
+  charte NOSTRA. Les variables (--color-*, --font-*, --space-*) et les boutons sont définis
+  dans src/lib/styles/nostra.css, chargé avant ce fichier.
+  Règle : jamais de couleur en dur, toujours une variable de la charte.
 */
 
-:root {
-  --text: #1f2937;
-  --muted: #4b5563;
-  --border: #d1d5db;
-  --background: #f3f4f6;
-  --surface: #ffffff;
-  --accent: #1d4ed8;
-  --accent-text: #ffffff;
-  --error: #b91c1c;
-  --warning-bg: #fef3c7;
-  --warning-text: #78350f;
-  --radius: 6px;
+/* ---------- Mise en page ---------- */
 
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--background);
-}
-
+/* Pied de page toujours en bas, même sur une page courte */
 body {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
-
-/* Contenu centré, largeur de lecture confortable */
-.container {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 0 1rem;
-}
-
 main {
-  padding-block: 1.5rem 3rem;
+  flex: 1;
+  width: 100%;
+  padding-block: var(--space-8) var(--space-12);
 }
 
-h1 {
+/* Lien d'évitement : invisible tant qu'il n'a pas le focus clavier */
+.skip-link {
+  position: absolute;
+  z-index: 20;
+  left: var(--space-4);
+  top: -4rem;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+/* Bloc qui regroupe une partie de page */
+.card {
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  border: var(--border) solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.card > :first-child {
   margin-top: 0;
 }
-
-a {
-  color: var(--accent);
+.card > :last-child {
+  margin-bottom: 0;
+}
+/* Lignes de lecture confortables, même sur un écran large */
+.card p,
+.card li,
+.card dd {
+  max-width: 75ch;
+}
+@media (max-width: 40rem) {
+  .card {
+    padding: var(--space-4);
+  }
 }
 
-:focus-visible,
+.muted {
+  color: var(--color-text-muted);
+}
+
+/* ---------- Formulaires ---------- */
+
+label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border) solid var(--color-line-strong);
+  border-radius: var(--radius-field);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-text);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-muted);
+}
 /* Champs : toujours un focus visible. Les dates placent le focus dans une sous-partie du champ :
    :focus-within le détecte. */
 input:focus,
 input:focus-within,
 select:focus,
 textarea:focus {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-/* Lien d'évitement : invisible tant qu'il n'a pas le focus clavier */
-.skip-link {
-  position: absolute;
-  left: 1rem;
-  top: -3rem;
-  padding: 0.5rem 1rem;
-  background: var(--surface);
-}
-.skip-link:focus {
-  top: 0.5rem;
-}
-
-/* En-tête */
-.site-header {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.site-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding-block: 0.75rem;
-}
-.site-header ul {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.brand {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text);
-  text-decoration: none;
-}
-.user {
-  margin-left: auto;
-  color: var(--muted);
-}
-
-/* Pied de page */
-.site-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  padding-block: 0.75rem;
-}
-.site-footer p {
-  margin: 0;
-}
-
-/* Bloc blanc qui regroupe une partie de page */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-}
-.card > h2:first-child,
-.card > h3:first-child {
-  margin-top: 0;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-/* Formulaires */
-label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-}
-input,
-select,
-textarea {
-  font: inherit;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
-  width: 100%;
-  box-sizing: border-box;
 }
 input[type='checkbox'],
 input[type='radio'] {
-  width: auto;
-  margin-right: 0.4rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  flex: none;
+  margin: 0 var(--space-2) 0 0;
+  accent-color: var(--color-accent);
+}
+input[type='file'] {
+  padding: var(--space-1);
+}
+input[type='file']::file-selector-button {
+  margin-right: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border) solid var(--color-text);
+  background: transparent;
+  color: var(--color-text);
+  font: 700 0.75rem / 1 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
 }
 select[aria-invalid='true'],
 textarea[aria-invalid='true'],
 input[aria-invalid='true'] {
-  border: 2px solid var(--error);
+  border-color: var(--color-danger);
 }
 .field {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 .hint {
-  margin: 0 0 0.5rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 fieldset {
-  border: 1px solid var(--border);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border) solid var(--color-line);
   border-radius: var(--radius);
-  padding: 0.75rem 1rem;
 }
 legend {
+  padding: 0 var(--space-2);
   font-weight: 600;
-  padding: 0 0.25rem;
 }
 /* Case à cocher ou bouton radio avec son libellé sur la même ligne */
 label.choice {
   display: flex;
   align-items: center;
+  min-height: 44px;
+  margin: 0;
   font-weight: 400;
 }
 /* Champs côte à côte (passent les uns sous les autres sur mobile) */
 .row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0 1rem;
+  gap: 0 var(--space-4);
 }
 /* Bloc étroit (formulaires de connexion, profil) */
 .narrow {
-  max-width: 28rem;
-  margin: 2rem auto;
+  max-width: 30rem;
+  margin: var(--space-8) auto;
 }
 /* Boutons d'une même action groupés */
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
 }
 /* Champ et bouton sur la même ligne */
 .inline-form {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
-
-/* Boutons */
-button {
-  font: inherit;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-text);
-  cursor: pointer;
+.inline-form button {
+  flex: none;
   white-space: nowrap;
 }
-button.secondary {
-  background: var(--surface);
-  color: var(--accent);
+/* Choix d'affichage (vue arbre / vue liste) : boutons accolés */
+.toggle-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
 }
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.toggle-group button + button {
+  margin-left: calc(-1 * var(--border));
 }
 
-/* Messages */
+/* Dépliable (règlement, matchs d'une poule) */
+summary {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Messages ---------- */
+
 .error {
-  color: var(--error);
+  color: var(--color-danger);
   font-weight: 600;
 }
+/* Avertissement : bande sodium (ruban de sol) + texte, sans dépendre de la couleur */
 .notice {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  border-radius: var(--radius);
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border) solid var(--color-line-strong);
+  border-left: 6px solid var(--color-accent);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
-/* Tableaux */
+/* ---------- Tableaux ---------- */
+
 .table-wrapper {
   overflow-x: auto;
 }
 table {
   width: 100%;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  padding-bottom: var(--space-3);
+  font: 800 var(--text-lg) / 1.1 var(--font-display);
+  text-align: left;
+  text-transform: uppercase;
 }
 th,
 td {
+  padding: var(--space-3);
+  border-bottom: var(--border) solid var(--color-line);
   text-align: left;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
-th {
-  background: var(--background);
+thead th {
+  border-bottom-color: var(--color-line-strong);
+  color: var(--color-text-muted);
+  font: 600 0.6875rem / 1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  vertical-align: bottom;
 }
-
 /* Grille de blocs (tours d'un arbre…) */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 .grid ul {
   margin: 0;
-  padding-left: 1.25rem;
-}
-.grid h5 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-}
-
-/* Animations réduites si l'utilisateur le demande */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Texte lu par les lecteurs d'écran mais invisible à l'écran */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  padding-left: var(--space-6);
 }

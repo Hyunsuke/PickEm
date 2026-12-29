@@ -55,7 +55,7 @@
                       ? 'Exempt'
                       : nameOf(slot.participantId)}</span
                   >
-                  <span class="score">
+                  <span class="score mono">
                     {#if winner}<span aria-hidden="true">✓</span><span class="visually-hidden"
                         >vainqueur</span
                       >{/if}
@@ -63,9 +63,15 @@
                   </span>
                 </div>
               {/each}
-              {#if match.forfeit}<p class="tag">Forfait</p>{/if}
-              {#if match.status === 'ongoing'}<p class="tag">En cours</p>{/if}
-              {#if match.dispute?.status === 'open'}<p class="tag">Litige en cours</p>{/if}
+              {#if match.forfeit || match.status === 'ongoing' || match.dispute?.status === 'open'}
+                <p class="states">
+                  {#if match.status === 'ongoing'}<span class="live">En cours</span>{/if}
+                  {#if match.forfeit}<span class="tag">Forfait</span>{/if}
+                  {#if match.dispute?.status === 'open'}<span class="tag tag-danger"
+                      >Litige en cours</span
+                    >{/if}
+                </p>
+              {/if}
             </li>
           {/each}
         </ol>
@@ -80,18 +86,24 @@
        (sinon ils élargissent toute la page, problème au zoom 200 %). */
     position: relative;
     display: flex;
-    gap: 1rem;
+    gap: var(--space-6);
     overflow-x: auto;
-    padding-bottom: 0.5rem;
+    padding-bottom: var(--space-3);
   }
   .round {
-    min-width: 13rem;
+    min-width: 14rem;
     display: flex;
     flex-direction: column;
   }
-  .round :is(h3, h4, h5) {
-    margin: 0 0 0.5rem;
-    font-size: 0.95rem;
+  /* Nom du tour : libellé technique, souligné d'un trait comme une colonne de feuille de match */
+  .round :is(h3, h4, h5, h6) {
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border) solid var(--color-line-strong);
+    color: var(--color-text-muted);
+    font: 600 0.75rem / 1.3 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
   ol {
     list-style: none;
@@ -101,34 +113,47 @@
     flex-direction: column;
     justify-content: space-around;
     flex: 1;
-    gap: 0.5rem;
+    gap: var(--space-3);
   }
   .match {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
+    border: var(--border) solid var(--color-line);
+    background: var(--color-bg);
   }
   .match.bye {
     border-style: dashed;
-    color: var(--muted);
+    color: var(--color-text-muted);
   }
   .slot {
     display: flex;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.25rem 0.5rem;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-3);
   }
   .slot + .slot {
-    border-top: 1px solid var(--border);
+    border-top: var(--border) solid var(--color-line);
   }
+  .name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .score {
+    flex: none;
+    font-weight: 600;
+  }
+  /* Vainqueur : trait plein à gauche, en gras, avec ✓ (jamais la couleur seule) */
   .slot.winner {
     font-weight: 700;
-    background: var(--background);
+    box-shadow: inset 4px 0 0 var(--color-text);
   }
-  .tag {
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
     margin: 0;
-    padding: 0 0.5rem 0.25rem;
-    font-size: 0.85rem;
-    color: var(--muted);
+    padding: var(--space-2) var(--space-3);
+    border-top: var(--border) solid var(--color-line);
   }
 </style>

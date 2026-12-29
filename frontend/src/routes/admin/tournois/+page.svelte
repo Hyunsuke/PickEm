@@ -44,13 +44,13 @@
 </script>
 
 <svelte:head>
-  <title>Gérer les tournois – PickEm</title>
+  <title>Gérer les tournois – NOSTRA</title>
 </svelte:head>
 
 <h1>Gérer les tournois</h1>
 
 <AdminOnly>
-  <p><a href="/admin/tournois/nouveau">Créer un tournoi</a></p>
+  <p><a class="btn btn-primary" href="/admin/tournois/nouveau">Créer un tournoi</a></p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   <section class="card" aria-labelledby="templates-title">

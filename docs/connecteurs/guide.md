@@ -1,6 +1,6 @@
 # Guide du développeur de connecteurs
 
-Un **connecteur** permet d'importer les tournois d'une plateforme externe (start.gg aujourd'hui). Il récupère les données de la plateforme et les convertit au format de PickEm. Le reste du produit (pages, synchronisation, pronostics, Pick'em, classements) fonctionne alors sans savoir d'où viennent les données.
+Un **connecteur** permet d'importer les tournois d'une plateforme externe (start.gg aujourd'hui). Il récupère les données de la plateforme et les convertit au format de NOSTRA. Le reste du produit (pages, synchronisation, pronostics, Pick'em, classements) fonctionne alors sans savoir d'où viennent les données.
 
 **Brancher une nouvelle plateforme ne demande de modifier aucun fichier du cœur** : on crée un dossier dans `backend/src/connectors/` et on ajoute une ligne dans la liste des connecteurs.
 
@@ -28,7 +28,7 @@ export interface Connector {
 
 Le format complet est décrit dans [le modèle de données](../technique/modele-donnees.md). Les points à respecter :
 
-| Donnée PickEm               | Règle                                                                                                                                        |
+| Donnée NOSTRA               | Règle                                                                                                                                        |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Identifiants (`id`)         | Ceux de la source, **convertis en texte**. Ils deviennent les id des documents Firestore : une synchro réécrit donc les mêmes documents.     |
 | Dates                       | Objets `Date` (ou `null` si inconnues).                                                                                                      |

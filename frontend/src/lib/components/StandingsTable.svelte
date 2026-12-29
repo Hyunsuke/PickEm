@@ -60,16 +60,18 @@
 {/each}
 
 <style>
-  caption {
-    text-align: left;
-    font-weight: 700;
-    padding: 0.5rem 0;
-  }
   tbody th {
-    font-weight: 400;
-    background: none;
+    font-weight: 600;
+  }
+  /* Rang, points, victoires… : chiffres du tableau d'affichage */
+  td {
+    font-family: var(--font-mono);
+  }
+  caption .muted {
+    font: 400 var(--text-sm) / 1 var(--font-body);
+    text-transform: none;
   }
   .table-wrapper + .table-wrapper {
-    margin-top: 1rem;
+    margin-top: var(--space-6);
   }
 </style>

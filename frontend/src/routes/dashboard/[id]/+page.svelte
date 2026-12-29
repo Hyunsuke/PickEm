@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { page } from '$app/state';
+  import Logo from '#lib/brand/Logo.svelte';
   import { collection, doc, onSnapshot } from 'firebase/firestore';
   import { describeMatch, isElimination } from '#lib/bracket.ts';
   import Bracket from '#lib/components/Bracket.svelte';
@@ -112,7 +113,7 @@
 </script>
 
 <svelte:head>
-  <title>Dashboard – {t?.name ?? 'Tournoi'} – PickEm</title>
+  <title>Dashboard – {t?.name ?? 'Tournoi'} – NOSTRA</title>
 </svelte:head>
 
 {#if live.notFound}
@@ -121,15 +122,27 @@
 {:else if !t}
   <p role="status">Chargement du dashboard…</p>
 {:else}
-  <div class="dashboard" class:fullscreen bind:this={screen}>
+  <!-- Toujours en thème sombre : il est projeté en salle (charte). -->
+  <div class="dashboard" class:fullscreen bind:this={screen} data-theme="dark">
     <header class="top">
-      <div>
-        <h1>{t.name}</h1>
-        <p class="muted">{t.game} · {STATUS_LABELS[t.status]} · en direct</p>
+      <div class="title">
+        <!-- Logo seulement en plein écran : le reste du temps, l'en-tête du site le montre. -->
+        {#if fullscreen}<Logo width={136} />{/if}
+        <div>
+          <p class="meta">
+            {#if t.status === 'ongoing'}
+              <span class="live">En direct</span>
+            {:else}
+              <span class="tag">{STATUS_LABELS[t.status]}</span>
+            {/if}
+            <span class="tag">{t.game}</span>
+          </p>
+          <h1>{t.name}</h1>
+        </div>
       </div>
       <div class="actions">
-        <a href="/tournois/{t.id}">Page du tournoi</a>
-        <button type="button" onclick={toggleFullscreen}>
+        <a class="btn btn-sm" href="/tournois/{t.id}">Page du tournoi</a>
+        <button type="button" class="btn-sm" onclick={toggleFullscreen}>
           {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
         </button>
       </div>
@@ -141,7 +154,7 @@
         <h2 id="dash-matches">Matchs</h2>
         <h3>En cours ({ongoing.length})</h3>
         {#if ongoing.length === 0}<p class="muted">Aucun match en cours.</p>{/if}
-        <ul>
+        <ul class="matches">
           {#each ongoing as m (m.id)}
             <li>
               <strong>{m.roundName}</strong> : {describeMatch(m, live.nameOf)}{m.station
@@ -152,17 +165,17 @@
         </ul>
         <h3>À venir</h3>
         {#if upcoming.length === 0}<p class="muted">Aucun match prévu.</p>{/if}
-        <ul>
+        <ul class="matches">
           {#each upcoming as m (m.id)}
             <li>
               <strong>{m.roundName}</strong> : {describeMatch(m, live.nameOf)}
-              {#if m.startAt}<span class="muted">— {formatDate(m.startAt)}</span>{/if}
+              {#if m.startAt}<span class="muted mono">— {formatDate(m.startAt)}</span>{/if}
             </li>
           {/each}
         </ul>
         <h3>Derniers résultats</h3>
         {#if recent.length === 0}<p class="muted">Pas encore de résultat.</p>{/if}
-        <ul>
+        <ul class="matches">
           {#each recent as m (m.id)}
             <li><strong>{m.roundName}</strong> : {describeMatch(m, live.nameOf)}</li>
           {/each}
@@ -176,10 +189,10 @@
             <StandingsTable {phase} nameOf={live.nameOf} />
           {/if}
           {#if isElimination(phase)}
-            <div class="actions" role="group" aria-label="Affichage de {phase.name}">
+            <div class="toggle-group" role="group" aria-label="Affichage de {phase.name}">
               <button
                 type="button"
-                class="secondary"
+                class="secondary btn-sm"
                 aria-pressed={view === 'graphic'}
                 onclick={() => (view = 'graphic')}
               >
@@ -187,7 +200,7 @@
               </button>
               <button
                 type="button"
-                class="secondary"
+                class="secondary btn-sm"
                 aria-pressed={view === 'list'}
                 onclick={() => (view = 'list')}
               >
@@ -216,17 +229,17 @@
                 <tr>
                   <th scope="col">Rang</th>
                   <th scope="col">Pseudo</th>
-                  <th scope="col">Points</th>
-                  <th scope="col">Bons pronostics</th>
+                  <th scope="col" class="num">Points</th>
+                  <th scope="col" class="num">Bons pronostics</th>
                 </tr>
               </thead>
               <tbody>
                 {#each board.data?.rows.slice(0, 10) ?? [] as row (row.userId)}
                   <tr>
-                    <td>{row.rank}</td>
+                    <td class="mono">{row.rank}</td>
                     <td>{row.name}</td>
-                    <td>{row.points}</td>
-                    <td>{row.correct}</td>
+                    <td class="mono num">{row.points}</td>
+                    <td class="mono num">{row.correct}</td>
                   </tr>
                 {:else}
                   <tr><td colspan="4">Pas encore de points.</td></tr>
@@ -248,7 +261,9 @@
           <ul class="bars">
             {#each crowd.shares as share (share.participantId)}
               <li>
-                <span>{share.percent} % voient {live.nameOf(share.participantId)} gagner</span>
+                <span
+                  ><b class="mono">{share.percent} %</b> voient {live.nameOf(share.participantId)} gagner</span
+                >
                 <span class="bar" style="width: {share.percent}%" aria-hidden="true"></span>
               </li>
             {/each}
@@ -257,7 +272,7 @@
 
         <h2>Pick’em</h2>
         {#if questions.length === 0}<p class="muted">Aucune question.</p>{/if}
-        <ul>
+        <ul class="matches">
           {#each resolved as q (q.id)}
             <li>{q.title} — <strong>{successText(q.stats)}</strong></li>
           {/each}
@@ -271,12 +286,19 @@
 {/if}
 
 <style>
+  /* Bloc sombre même si le reste du site est en thème clair (data-theme="dark") */
   .dashboard {
-    background: var(--background);
+    padding: var(--space-6) 0;
+  }
+  @media (prefers-color-scheme: light) {
+    .dashboard {
+      padding-inline: var(--space-4);
+    }
   }
   /* En plein écran : toute la surface, texte plus grand pour être lu de loin. */
   .dashboard.fullscreen {
-    padding: 1.5rem;
+    margin: 0;
+    padding: var(--space-6);
     overflow: auto;
     font-size: 1.25rem;
   }
@@ -284,31 +306,82 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
+    align-items: end;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--border) solid var(--color-text);
+  }
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-4) var(--space-8);
+    min-width: 0;
+  }
+  .title :global(svg) {
+    margin-bottom: 0.35em;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
   }
   .top h1 {
-    margin-bottom: 0;
+    margin: 0;
+    font-size: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
   }
   .panels {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr));
+    grid-auto-flow: dense;
+    gap: var(--space-4);
+  }
+  .table-wrapper + .table-wrapper {
+    margin-top: var(--space-8);
+  }
+  .panels .card {
+    margin: 0;
   }
   .wide {
     grid-column: 1 / -1;
   }
-  .bars {
-    list-style: none;
+  h3 {
+    margin: var(--space-6) 0 var(--space-2);
+  }
+  h2 + h3 {
+    margin-top: 0;
+  }
+  .matches {
+    margin: 0;
     padding: 0;
+    list-style: none;
+  }
+  .matches li {
+    padding: var(--space-2) 0;
+    border-bottom: var(--border) solid var(--color-line);
+  }
+  .num {
+    text-align: right;
+  }
+  .bars {
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    list-style: none;
   }
   .bars li {
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-3);
   }
+  .bars b {
+    font-size: 1.125em;
+  }
+  /* Barre de répartition : redite visuelle du pourcentage écrit à côté */
   .bar {
     display: block;
-    height: 0.6rem;
-    background: var(--accent);
-    border-radius: var(--radius);
+    height: 10px;
+    margin-top: var(--space-1);
+    background: var(--color-text);
+    box-shadow: 0 0 0 var(--border) var(--color-line);
   }
 </style>

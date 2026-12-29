@@ -87,7 +87,7 @@
 </script>
 
 <svelte:head>
-  <title>Pronostics – {tournament?.name ?? 'Tournoi'} – PickEm</title>
+  <title>Pronostics – {tournament?.name ?? 'Tournoi'} – NOSTRA</title>
 </svelte:head>
 
 <AdminOnly>

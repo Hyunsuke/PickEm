@@ -323,17 +323,16 @@
     margin: 0;
   }
   .my-matches > li + li {
-    border-top: 1px solid var(--border);
-    margin-top: 1rem;
-    padding-top: 1rem;
+    border-top: var(--border) solid var(--color-line);
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
   }
   .my-matches h3 {
-    margin: 0 0 0.25rem;
-    font-size: 1.05rem;
+    margin: 0 0 var(--space-1);
   }
   .scores {
     display: flex;
-    gap: 1rem;
+    gap: var(--space-4);
     flex-wrap: wrap;
   }
   .scores .field {
