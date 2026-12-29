@@ -199,6 +199,56 @@ paths:
         '200': { description: Rôle modifié }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /users:
+    get:
+      tags: [Comptes]
+      summary: Lister ou rechercher des comptes (admin)
+      description: Sans `q`, tous les comptes, 25 par page. Avec `q`, 25 résultats au plus.
+      security: [{ firebaseToken: [] }]
+      parameters:
+        - name: q
+          in: query
+          description: Début du pseudo ou partie de l'e-mail
+          schema: { type: string }
+        - name: page
+          in: query
+          description: Valeur de `nextPage` de la réponse précédente
+          schema: { type: string }
+      responses:
+        '200':
+          description: '{ users: { uid, name, email, role, suspended, createdAt, lastSignInAt }[], nextPage }'
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/{uid}/name:
+    put:
+      tags: [Comptes]
+      summary: Remplacer un pseudo inapproprié (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      parameters: [{ name: uid, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            example: { displayName: Nouveau pseudo, reason: Pseudo insultant }
+      responses:
+        '200': { description: Pseudo remplacé }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/{uid}/suspension:
+    put:
+      tags: [Comptes]
+      summary: Suspendre ou rétablir un compte (admin, journalisé)
+      security: [{ firebaseToken: [] }]
+      parameters: [{ name: uid, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            example: { suspended: true, reason: Triche répétée }
+      responses:
+        '200': { description: Compte suspendu ou rétabli }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /games:
     post:
       tags: [Jeux]

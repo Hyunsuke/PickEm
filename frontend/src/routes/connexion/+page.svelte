@@ -19,9 +19,11 @@
     } catch (e) {
       const code = (e as { code?: string }).code;
       error =
-        code === 'auth/invalid-credential' || code === 'auth/invalid-email'
-          ? 'E-mail ou mot de passe incorrect. Vérifiez l’adresse et réessayez.'
-          : 'Connexion impossible pour le moment. Réessayez dans quelques instants.';
+        code === 'auth/user-disabled'
+          ? 'Ce compte est suspendu : contactez un administrateur.'
+          : code === 'auth/invalid-credential' || code === 'auth/invalid-email'
+            ? 'E-mail ou mot de passe incorrect. Vérifiez l’adresse et réessayez.'
+            : 'Connexion impossible pour le moment. Réessayez dans quelques instants.';
     } finally {
       loading = false;
     }

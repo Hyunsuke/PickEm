@@ -20,6 +20,8 @@
     { href: '/admin/tournois', label: 'Gérer les tournois' },
     { href: '/admin/jeux', label: 'Jeux' },
     { href: '/admin/imports', label: 'Importer de start.gg' },
+    { href: '/admin/comptes', label: 'Comptes' },
+    { href: '/admin/journal', label: 'Journal' },
   ];
 
   // Page en cours : le lien exact ou une de ses sous-pages (/tournois/abc → Tournois).

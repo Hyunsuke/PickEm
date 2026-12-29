@@ -1,11 +1,21 @@
-<!-- Profil : pseudo, rôle (joueur ou spectateur) et badges gagnés. -->
+<!-- Profil : pseudo, rôle (joueur ou spectateur), badges gagnés et points corrigés. -->
 <script lang="ts">
-  import { doc, onSnapshot } from 'firebase/firestore';
+  import {
+    collection,
+    doc,
+    getDoc,
+    onSnapshot,
+    query,
+    where,
+    type Timestamp,
+  } from 'firebase/firestore';
+  import { SvelteMap } from 'svelte/reactivity';
   import { api, fieldError } from '#lib/api.ts';
   import type { BadgeCounts } from '#lib/badges.ts';
   import BadgeList from '#lib/components/BadgeList.svelte';
   import { db } from '#lib/firebase.ts';
   import { refreshRole, session } from '#lib/session.svelte.ts';
+  import { formatDate } from '#lib/types.ts';
 
   let displayName = $state('');
   let role = $state<'player' | 'spectator'>('player');
@@ -44,6 +54,38 @@
     return onSnapshot(doc(db, 'leaderboard', 'general'), (snap) => {
       badges = snap.data()?.badges?.[uid];
     });
+  });
+
+  // Points modifiés après coup, quand le résultat d'un match est corrigé.
+  interface Correction {
+    id: string;
+    tournamentId: string;
+    before: number;
+    after: number;
+    reason: string;
+    at: Timestamp;
+  }
+  let corrections = $state<Correction[] | null>(null);
+  const tournamentNames = new SvelteMap<string, string>();
+  $effect(() => {
+    const uid = session.user?.uid;
+    if (!uid) return;
+    return onSnapshot(
+      query(collection(db, 'pointsHistory'), where('userId', '==', uid)),
+      (snap) => {
+        corrections = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }) as Correction)
+          .sort((a, b) => b.at.toMillis() - a.at.toMillis());
+        for (const id of new Set(corrections.map((c) => c.tournamentId))) {
+          if (tournamentNames.has(id)) continue;
+          tournamentNames.set(id, 'Tournoi');
+          getDoc(doc(db, 'tournaments', id)).then(
+            (t) => tournamentNames.set(id, t.data()?.name ?? 'Tournoi supprimé'),
+            () => {},
+          );
+        }
+      },
+    );
   });
 
   const nameError = $derived(fieldError(error, 'displayName'));
@@ -99,5 +141,34 @@
     <h2 id="badges-title">Mes badges</h2>
     <BadgeList counts={badges} empty="Pas encore de badge : pronostiquez pour en gagner." />
     <p><a href="/classements#badges">Tous les badges</a></p>
+  </section>
+
+  <section class="card narrow" aria-labelledby="corrections-title">
+    <h2 id="corrections-title">Points corrigés</h2>
+    <p>Quand le résultat d’un match est corrigé, vos points sont recalculés. Rien n’est caché.</p>
+    {#if !corrections}
+      <p role="status">Chargement…</p>
+    {:else if corrections.length === 0}
+      <p>Aucune correction : tous vos points sont ceux du premier résultat.</p>
+    {:else}
+      <ul>
+        {#each corrections as correction (correction.id)}
+          <li>
+            <a href="/tournois/{correction.tournamentId}"
+              >{tournamentNames.get(correction.tournamentId)}</a
+            >
+            : <span class="mono">{correction.before}</span>
+            <span aria-hidden="true">→</span><span class="visually-hidden">devenu</span>
+            <span class="mono">{correction.after}</span> points<br />
+            <span class="muted">
+              {correction.reason},
+              <time datetime={correction.at.toDate().toISOString()}
+                >{formatDate(correction.at)}</time
+              >
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </section>
 {/if}
