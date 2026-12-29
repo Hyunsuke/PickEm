@@ -227,7 +227,13 @@ export type MatchDoc = EngineMatch & {
   /** Déclarations des participants, par participantId (double confirmation). */
   reports: Record<
     string,
-    { scores: number[] | null; ranking: string[] | null; by: string; at: Date }
+    {
+      scores: number[] | null;
+      ranking: string[] | null;
+      games?: EngineMatch['games'];
+      by: string;
+      at: Date;
+    }
   >;
   dispute: {
     status: 'open' | 'resolved';

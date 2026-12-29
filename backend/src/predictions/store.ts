@@ -242,6 +242,38 @@ export async function flushCrowd() {
 
 // ---------- Points, historique et classements ----------
 
+/** Un match importé a changé d'identifiant chez la source : ses pronostics le suivent. */
+export async function movePredictions(tournamentId: string, fromId: string, toId: string) {
+  const batch = chunkedBatch();
+  const already = new Set((await predictionsOf(tournamentId, [toId])).map((p) => p.userId));
+  for (const { id: _id, ref, ...prediction } of await predictionsOf(tournamentId, [fromId])) {
+    // Déjà un pronostic sur le nouveau match : c'est le plus récent, on le garde.
+    if (!already.has(prediction.userId)) {
+      batch.set(predictionRef(tournamentId, prediction.userId, toId), {
+        ...prediction,
+        matchId: toId,
+      });
+    }
+    batch.delete(ref);
+  }
+  const crowd = tournamentRef(tournamentId).collection('crowd');
+  const shares = (await crowd.doc(fromId).get()).data();
+  if (shares) {
+    if (already.size === 0) batch.set(crowd.doc(toId), shares);
+    batch.delete(crowd.doc(fromId));
+  }
+  // La signature suit aussi : sinon des points déjà comptés seraient comptés deux fois.
+  const standings = (await standingsRef(tournamentId).get()).data();
+  const { [fromId]: signature, ...scored } = (standings?.scored ?? {}) as Record<string, string>;
+  if (signature !== undefined && already.size === 0) {
+    batch.set(standingsRef(tournamentId), {
+      ...standings,
+      scored: { ...scored, [toId]: signature },
+    });
+  }
+  await batch.commit();
+}
+
 /** Pseudos publics de ces comptes, lus en parallèle (une vingtaine au plus). */
 const displayNames = async (userIds: string[]) =>
   new Map(await Promise.all(userIds.map(async (uid) => [uid, await publicName(uid)] as const)));

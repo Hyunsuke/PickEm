@@ -2,6 +2,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Bracket from './Bracket.svelte';
+import GamesEditor from './GamesEditor.svelte';
 import StandingsTable from './StandingsTable.svelte';
 import type { Match, Phase } from '#lib/types.ts';
 
@@ -48,6 +49,36 @@ describe('Bracket', () => {
     expect(body).toContain('aria-label="Finale"');
     expect(body).toMatch(/Alpha[\s\S]*vainqueur/);
     expect(body).toContain('À déterminer');
+  });
+});
+
+describe('GamesEditor', () => {
+  it('reprend les manches déjà relevées', () => {
+    const match = {
+      id: 'm1',
+      bestOf: 3,
+      slots: [
+        { participantId: 'a', score: 2 },
+        { participantId: 'b', score: 0 },
+      ],
+    } as Match;
+    const { body } = render(GamesEditor, {
+      props: {
+        match,
+        stats: [{ key: 'kills', label: 'Kills', type: 'number', choices: [] }],
+        nameOf,
+        games: [
+          {
+            number: 1,
+            winnerId: 'a',
+            map: 'Dust',
+            stats: [{ participantId: 'a', key: 'kills', value: 17 }],
+          },
+        ],
+      },
+    });
+    expect(body).toContain('value="Dust"');
+    expect(body).toContain('value="17"');
   });
 });
 

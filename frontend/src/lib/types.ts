@@ -141,6 +141,14 @@ export interface Dispute {
   decision: string | null;
 }
 
+/** Une manche jouée (aussi la forme envoyée à l'API). */
+export interface PlayedGame {
+  number: number;
+  winnerId: string | null;
+  map: string | null;
+  stats: { participantId: string; key: string; value: string | number }[];
+}
+
 export interface Match {
   id: string;
   phaseId: string;
@@ -165,7 +173,12 @@ export interface Match {
   bracketOnly?: boolean;
   durationMinutes?: number | null;
   station?: string | null;
-  reports?: Record<string, { scores: number[] | null; ranking: string[] | null; by: string }>;
+  reports?: Record<
+    string,
+    { scores: number[] | null; ranking: string[] | null; games?: PlayedGame[]; by: string }
+  >;
+  /** Manches relevées et leurs statistiques. */
+  games?: PlayedGame[];
   dispute?: Dispute | null;
   forfeitReason?: 'forfeit' | 'disqualification' | 'late' | null;
 }
@@ -230,6 +243,12 @@ export const TIEBREAKER_LABELS: Record<Tiebreaker, string> = {
   games_won: 'Manches gagnées',
   buchholz: 'Buchholz (force des adversaires)',
   seed: 'Seed',
+};
+
+export const ROLE_LABELS: Record<string, string> = {
+  spectator: 'Spectateur',
+  player: 'Joueur',
+  admin: 'Administrateur',
 };
 
 export const formatDate = (date: Timestamp | null | undefined) =>
