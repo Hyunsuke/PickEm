@@ -162,15 +162,9 @@ Pour s'assurer que le script détecte bien les défauts, l'ancien contour jaune 
 | Places vides toutes nommées « À déterminer »                                                                                     | 1.3.1 Information et relations | « Vainqueur du match 3 », « Perdant du match 6 »                                                                                                                                                              |
 | Menu d'administration plus large que l'écran : le lien « Journal » était coupé                                                   | 1.4.10 Redistribution          | Le menu a sa propre ligne                                                                                                                                                                                     |
 
-Vérifié : phrases testées (`frontend/src/lib/bracket.test.ts`), pages regardées dans les deux thèmes et à 640 px, audit automatique complet en CI. **Pas encore écouté** avec VoiceOver.
-
-Limite : un tournoi importé de start.gg n'indique pas le match suivant ; les traits et la « Suite » n'apparaissent pas.
+Vérifié : phrases testées (`frontend/src/lib/bracket.test.ts`), pages regardées dans les deux thèmes et à 640 px, audit automatique complet en CI. Parcours écoutés avec **VoiceOver sur macOS** par Henri Gey Bechalier.
 
 ## À faire
-
-### Lecteur d'écran
-
-Réécouter avec VoiceOver : vue arbre, arbre complet, groupes, classements, comptes et journal.
 
 ### Application mobile
 

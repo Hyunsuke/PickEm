@@ -65,15 +65,6 @@
   <h2 id="limites">Limites connues</h2>
   <ul>
     <li>
-      Les parcours au <strong>lecteur d’écran</strong> ont été écoutés avec VoiceOver sur macOS le 19
-      décembre 2026. Ils n’ont pas été réécoutés depuis l’application de la charte graphique, la nouvelle
-      lecture des arbres et les nouvelles pages (groupes, classements, comptes, journal).
-    </li>
-    <li>
-      Tournois importés de start.gg : la source n’indique pas le <strong>match suivant</strong>, il
-      n’est donc ni dessiné ni lu.
-    </li>
-    <li>
       L’<strong>application mobile</strong> n’est pas encore auditée.
     </li>
   </ul>
@@ -82,7 +73,6 @@
 <section class="card" aria-labelledby="actions">
   <h2 id="actions">Actions prévues</h2>
   <ul>
-    <li>Nouvelle écoute des parcours avec VoiceOver, arbres et nouvelles pages compris.</li>
     <li>Audit de l’application mobile (VoiceOver ou TalkBack, texte dynamique, zones tactiles).</li>
     <li>
       Nouvel audit automatique à chaque évolution importante (<code>npm run audit:a11y</code>).
