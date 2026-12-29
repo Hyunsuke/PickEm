@@ -25,8 +25,8 @@
   <h2 id="resultats">Résultats des tests</h2>
   <p>
     Audits du 17 et du 19 décembre 2026, sur 24 pages (publiques et d’administration), dont les
-    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 28 décembre 2026,
-    après l’application de la charte graphique, l’audit automatique a été refait sur 37 pages
+    formulaires de pronostic et de Pick’em ouverts sur un tournoi en cours. Le 29 décembre 2026,
+    après l’application de la charte graphique, l’audit automatique a été refait sur 38 pages
     (publiques, connectées et d’administration), en thème sombre et en thème clair. Il est rejoué à
     chaque modification du site :
   </p>
@@ -38,6 +38,9 @@
     <li>
       <strong>Navigation au clavier</strong> : toutes les pages sont utilisables au clavier, avec un focus
       toujours visible et contrasté, et un lien « Aller au contenu ».
+    </li>
+    <li>
+      <strong>Lecteur d’écran</strong> : parcours complets écoutés avec VoiceOver sur macOS.
     </li>
     <li>
       <strong>Zoom à 200 %</strong> : aucune perte de contenu ni défilement horizontal de la page (les
